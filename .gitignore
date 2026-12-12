@@ -1,0 +1,11 @@
+identity/*.pem
+flopops/__pycache__/
+identity/technocore-log-*.json
+did-wallet-verify.txt
+faucet-room-after.txt
+lobby-after.txt
+identity/*keystore.json
+identity/*.enc
+state/
+test-results/
+*.log

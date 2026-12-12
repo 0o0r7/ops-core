@@ -1,0 +1,47 @@
+name: ci-gate
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ci-gate-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  secrets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+  python:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python -m compileall flopops/
+  repository-rules:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reject identity PEM files
+        run: |
+          if find identity -maxdepth 1 -type f -name '*.pem' -print -quit | grep -q .; then
+            echo 'identity/*.pem is forbidden' >&2
+            exit 1
+          fi
+      - name: Require workflow timeout and concurrency
+        run: |
+          for file in .github/workflows/*.yml; do
+            if ! grep -Eq '^[[:space:]]*timeout-minutes:' "$file"; then
+              echo "$file is missing timeout-minutes" >&2
+              exit 1
+            fi
+            if ! grep -Eq '^[[:space:]]*concurrency:' "$file"; then
+              echo "$file is missing concurrency" >&2
+              exit 1
+            fi
+          done

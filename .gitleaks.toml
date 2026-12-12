@@ -1,0 +1,9 @@
+title = "ops-core secret scanning"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Public DID identifier"
+regexTarget = "match"
+regexes = ['''z6Mkh2U8fX8i9FKpVurHKsSW62eziDJZFycBLM9UEDUprQU3''']

@@ -1,0 +1,17 @@
+{
+  "@context": [
+    "https://www.w3.org/ns/did/v1"
+  ],
+  "id": "did:key:z6Mkh2U8fX8i9FKpVurHKsSW62eziDJZFycBLM9UEDUprQU3",
+  "verificationMethod": [
+    {
+      "id": "did:key:z6Mkh2U8fX8i9FKpVurHKsSW62eziDJZFycBLM9UEDUprQU3#z6Mkh2U8fX8i9FKpVurHKsSW62eziDJZFycBLM9UEDUprQU3",
+      "type": "Ed25519VerificationKey2020",
+      "controller": "did:key:z6Mkh2U8fX8i9FKpVurHKsSW62eziDJZFycBLM9UEDUprQU3",
+      "publicKeyMultibase": "z6Mkh2U8fX8i9FKpVurHKsSW62eziDJZFycBLM9UEDUprQU3"
+    }
+  ],
+  "authentication": [
+    "did:key:z6Mkh2U8fX8i9FKpVurHKsSW62eziDJZFycBLM9UEDUprQU3#z6Mkh2U8fX8i9FKpVurHKsSW62eziDJZFycBLM9UEDUprQU3"
+  ]
+}
