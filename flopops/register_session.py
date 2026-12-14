@@ -37,6 +37,12 @@ def store_state(path: Path, state: dict) -> None:
     temp.replace(path)
 
 
+def runtime_constant(substrate: SubstrateInterface, name: str) -> int:
+    value = substrate.get_metadata_constant("FlopSessionKeys", name)["value"]
+    encoded = value.encode("latin-1") if isinstance(value, str) else bytes(value)
+    return int.from_bytes(encoded, "little")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("stage", choices=("prepare", "sign", "submit"))
@@ -79,6 +85,10 @@ def main() -> int:
             "FlopSessionKeys", "create_session"
         ) is None:
             return fail("session_api_unavailable")
+        if runtime_constant(substrate, "MaxSessionDuration") < DURATION_BLOCKS:
+            return fail("runtime_duration_limit_changed")
+        if runtime_constant(substrate, "MaxAllowedPallets") < len(ALLOWED_PALLETS):
+            return fail("runtime_pallet_allowlist_unavailable")
 
         existing = substrate.query(
             "FlopSessionKeys", "DelegateSessions", [delegate.ss58_address]
