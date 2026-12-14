@@ -1,0 +1,95 @@
+name: session-registration
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: session-registration-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  register:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Require the default branch
+        if: github.ref != 'refs/heads/main'
+        run: exit 1
+      - uses: actions/checkout@v4
+      - name: Install pinned registration dependencies
+        run: python -m pip install --disable-pip-version-check PyNaCl==1.5.0 substrate-interface==1.9.0
+      - name: Verify credentials and prepare registration intent
+        env:
+          DID_PASSPHRASE: ${{ secrets.DID_PASSPHRASE }}
+          IDENTITY_PEM_MAIN: ${{ secrets.IDENTITY_PEM_MAIN }}
+          DID_WALLET_KEYSTORE_JSON: ${{ secrets.DID_WALLET_KEYSTORE_JSON }}
+          SESSION_KEY_SEED_HEX: ${{ secrets.SESSION_KEY_SEED_HEX }}
+        run: |
+          set -euo pipefail
+          umask 077
+          credential_dir="${RUNNER_TEMP}/ops-core-session-credentials"
+          mkdir -p -m 700 -- "$credential_dir"
+          printf '%s\n' "$IDENTITY_PEM_MAIN" > "$credential_dir/identity.pem"
+          printf '%s' "$DID_WALLET_KEYSTORE_JSON" > "$credential_dir/wallet-keystore.json"
+          python3 flopops/verify_credentials.py \
+            --identity-pem "$credential_dir/identity.pem" \
+            --wallet-keystore "$credential_dir/wallet-keystore.json"
+          python3 flopops/register_session.py \
+            prepare \
+            --wallet-keystore "$credential_dir/wallet-keystore.json"
+      - name: Commit pending registration intent
+        run: |
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add -f state/session-registration.json
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "state: prepare bounded session registration"
+          git push
+      - name: Sign bounded registration
+        env:
+          DID_PASSPHRASE: ${{ secrets.DID_PASSPHRASE }}
+          DID_WALLET_KEYSTORE_JSON: ${{ secrets.DID_WALLET_KEYSTORE_JSON }}
+          SESSION_KEY_SEED_HEX: ${{ secrets.SESSION_KEY_SEED_HEX }}
+        run: |
+          set -euo pipefail
+          umask 077
+          credential_dir="${RUNNER_TEMP}/ops-core-session-credentials"
+          mkdir -p -m 700 -- "$credential_dir"
+          printf '%s' "$DID_WALLET_KEYSTORE_JSON" > "$credential_dir/wallet-keystore.json"
+          python3 flopops/register_session.py \
+            sign \
+            --wallet-keystore "$credential_dir/wallet-keystore.json"
+      - name: Commit signed transaction fingerprint
+        run: |
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add -f state/session-registration.json
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "state: record bounded session transaction"
+          git push
+      - name: Submit bounded registration
+        env:
+          DID_PASSPHRASE: ${{ secrets.DID_PASSPHRASE }}
+          DID_WALLET_KEYSTORE_JSON: ${{ secrets.DID_WALLET_KEYSTORE_JSON }}
+          SESSION_KEY_SEED_HEX: ${{ secrets.SESSION_KEY_SEED_HEX }}
+        run: |
+          set -euo pipefail
+          umask 077
+          credential_dir="${RUNNER_TEMP}/ops-core-session-credentials"
+          mkdir -p -m 700 -- "$credential_dir"
+          printf '%s' "$DID_WALLET_KEYSTORE_JSON" > "$credential_dir/wallet-keystore.json"
+          python3 flopops/register_session.py \
+            submit \
+            --wallet-keystore "$credential_dir/wallet-keystore.json"
+      - name: Commit finalized registration evidence
+        if: always()
+        run: |
+          if [ ! -f state/session-registration.json ]; then exit 0; fi
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add -f state/session-registration.json
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "state: record session registration result"
+          git push
+      - name: Remove temporary credentials
+        if: always()
+        run: rm -rf -- "${RUNNER_TEMP}/ops-core-session-credentials"
