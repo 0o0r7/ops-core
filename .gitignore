@@ -1,5 +1,5 @@
 identity/*.pem
-flopops/__pycache__/
+__pycache__/
 identity/technocore-log-*.json
 did-wallet-verify.txt
 faucet-room-after.txt
