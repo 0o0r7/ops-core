@@ -1,0 +1,12 @@
+{
+  "daily_flop": "0.9",
+  "delegate": "5Es3Efg7WcuH3hz6ifaACTd5dwqLztaQspbTL7p55HqyJ4r9",
+  "duration_blocks": 864000,
+  "genesis": "0x918abd58fb16306b30ef3886514cfaebffecb4de43e82b6f8ec4795c43cfd800",
+  "lifetime_flop": "9",
+  "network": "testnet",
+  "owner": "5CvpfskrK48MtfqmH1NQnXHfGWTRBM8Vwo4YzCkQwvKuEbfq",
+  "per_tx_flop": "0.9",
+  "scope": "ComputeChannel",
+  "status": "pending"
+}
