@@ -8,5 +8,6 @@
   "owner": "5CvpfskrK48MtfqmH1NQnXHfGWTRBM8Vwo4YzCkQwvKuEbfq",
   "per_tx_flop": "0.9",
   "scope": "ComputeChannel",
-  "status": "pending"
+  "status": "pending",
+  "submitted_extrinsic_hash": "0xb904477ab91df00a70480d360d711a34c12f75e414ddfa2e7352493d1cf5b456"
 }
