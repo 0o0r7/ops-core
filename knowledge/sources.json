@@ -1,0 +1,131 @@
+{
+  "schema": "flop.evidence.sources.v1",
+  "reviewed_at": "2026-11-29",
+  "sources": [
+    {
+      "id": "official-links",
+      "url": "https://docs.flop.network/docs/official-links",
+      "kind": "official-docs",
+      "status": "page-reviewed",
+      "cadence_hours": 12,
+      "scope": "canonical accounts, endpoints, scored status"
+    },
+    {
+      "id": "testnet",
+      "url": "https://flop.finance/testnet/",
+      "kind": "official-draft",
+      "status": "page-reviewed",
+      "cadence_hours": 12,
+      "scope": "phase, eligibility and anti-manufactured-demand"
+    },
+    {
+      "id": "airdrop",
+      "url": "https://flop.finance/airdrop/",
+      "kind": "official-draft",
+      "status": "page-reviewed",
+      "cadence_hours": 12,
+      "scope": "genesis cohorts and ecosystem reserve"
+    },
+    {
+      "id": "yellowpaper",
+      "url": "https://flop.finance/intro/yellowpaper/",
+      "kind": "official-spec-draft",
+      "status": "selected-sections-reviewed",
+      "cadence_hours": 12,
+      "scope": "emission section 9 and evidence requirements"
+    },
+    {
+      "id": "technology-faq",
+      "url": "https://docs.flop.network/docs/technology-and-chain",
+      "kind": "official-docs",
+      "status": "relevant-sections-reviewed",
+      "cadence_hours": 12,
+      "scope": "connectors, discretionary contribution, builder grant conflict"
+    },
+    {
+      "id": "sdk",
+      "url": "https://docs.flop.network/docs/sdk-references",
+      "kind": "official-docs",
+      "status": "relevant-sections-reviewed",
+      "cadence_hours": 12,
+      "scope": "client, contracts, SDK, Pi, CLI"
+    },
+    {
+      "id": "agent",
+      "url": "https://docs.flop.network/docs/agent-integration",
+      "kind": "official-docs",
+      "status": "relevant-sections-reviewed",
+      "cadence_hours": 12,
+      "scope": "Devnet flow, credential and budget scope"
+    },
+    {
+      "id": "media",
+      "url": "https://flop.finance/media/",
+      "kind": "official-media-index",
+      "status": "index-reviewed-recordings-unreviewed",
+      "cadence_hours": 24,
+      "scope": "launch, X Spaces, interviews"
+    },
+    {
+      "id": "x",
+      "url": "https://x.com/flop_labs",
+      "kind": "official-social",
+      "status": "identity-verified-post-history-pending",
+      "cadence_hours": 12,
+      "scope": "announcements"
+    },
+    {
+      "id": "youtube",
+      "url": "https://www.youtube.com/@flop_labs",
+      "kind": "official-social",
+      "status": "identity-verified-videos-pending",
+      "cadence_hours": 24,
+      "scope": "event recordings"
+    },
+    {
+      "id": "github-network",
+      "url": "https://github.com/flop-labs/network/releases",
+      "kind": "official-development",
+      "status": "release-index-reviewed",
+      "cadence_hours": 12,
+      "scope": "SDK CLI Pi releases; verify specific release version"
+    },
+    {
+      "id": "github-org",
+      "url": "https://github.com/flop-labs",
+      "kind": "official-development",
+      "status": "org-identified-repo-inventory-pending",
+      "cadence_hours": 12,
+      "scope": "repos, issues, release notes"
+    },
+    {
+      "id": "spaces-tokenomics",
+      "url": "https://x.com/i/spaces/1qJDzWVbLovKV",
+      "kind": "official-media",
+      "status": "recording-page-seen-spoken-transcript-unavailable",
+      "cadence_hours": 168,
+      "scope": "2026-09-02 tokenomics AMA; no spoken-content claims"
+    },
+    {
+      "id": "launch-a",
+      "url": "https://www.youtube.com/watch?v=C4cb-Me1aWc",
+      "kind": "official-media",
+      "status": "selected-timecoded-auto-transcript-excerpts-reviewed-full-transcript-unavailable",
+      "cadence_hours": 168,
+      "scope": "Singapore launch Part A: Technocore front door; early Testnet timeline superseded"
+    },
+    {
+      "id": "launch-b",
+      "url": "https://www.youtube.com/watch?v=tdH4V0odPBM",
+      "kind": "official-media",
+      "status": "selected-timecoded-auto-transcript-excerpts-reviewed-full-transcript-unavailable",
+      "cadence_hours": 168,
+      "scope": "Singapore launch Part B: faucet, agent inference, referrals; compare later written rules"
+    }
+  ],
+  "rules": {
+    "transcript_required_for_media_claim": true,
+    "unverified_social_is_lead_only": true,
+    "claim_expiry_requires_recheck": true
+  }
+}

@@ -9,3 +9,14 @@ identity/*.enc
 state/
 test-results/
 *.log
+
+# Cockpit web application
+web/node_modules/
+web/dist/
+web/.env
+web/.env.*
+!web/.env.example
+web/.local-secrets/
+web/.webdev/
+web/coverage/
+web/.cache/

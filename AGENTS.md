@@ -15,3 +15,13 @@ are enforced by `.github/workflows/ci-gate.yml`; violations block merge.
    no anti-abuse circumvention of any kind.
 
 Workflow: each task = one PR → CI green + supervisor review → merge.
+
+## Cockpit safety rules
+
+- Keep the operator application private and mobile-friendly in its intended deployment. Do not equate this public source repository with a public production deployment.
+- Preserve a read-only fallback. Never implement multi-DID splitting, spam, faucet farming, self-dealing, fabricated eligibility scoring, or signed writes without an explicit user confirmation and a narrowly defined policy.
+- Keep Devnet, unscored Testnet, and scored Testnet distinct. Verify protocol behavior against current official sources before changing adapters. Record dated claims, conflicts, source revisions, network, confidence, and implementation consequences in `knowledge/`.
+- Never treat public room traffic, social activity, an SDK catalog, or unscored work as proof of eligibility or a reward. Only make eligibility claims supported by an official source.
+- Never commit or print private keys, seeds, passphrases, database URLs, OAuth secrets, or environment values. Store only public DID metadata; ownership requires a verified challenge signature.
+- Signed operations require an explicit narrow policy covering network identity, action, signer, budget, rate/concurrency limit, stop condition, audit evidence, and recovery. Preserve a safe read-only mode.
+- Repository code and documentation stay in English; do not copy private operator-specific custody notes into this public repository.
