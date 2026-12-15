@@ -9,6 +9,7 @@ identity/*.enc
 state/
 test-results/
 *.log
+flopops/node_modules/
 
 # Cockpit web application
 web/node_modules/

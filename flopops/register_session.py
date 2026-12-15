@@ -12,7 +12,10 @@ from pathlib import Path
 
 from substrateinterface import Keypair, KeypairType, SubstrateInterface
 
-import flopops
+try:
+    from .credentials import wallet_decrypt
+except ImportError:  # Running this module directly from its file path.
+    from credentials import wallet_decrypt
 
 RPC = "wss://testnet.flop.network/"
 TESTNET_GENESIS = "0x918abd58fb16306b30ef3886514cfaebffecb4de43e82b6f8ec4795c43cfd800"
@@ -62,7 +65,7 @@ def main() -> int:
         # wallet_decrypt reads only the passphrase from the environment and
         # returns the encrypted keystore's PKCS#8 payload in memory.
         os.environ["WALLET_PASSPHRASE"] = os.environ["DID_PASSPHRASE"]
-        wallet_plaintext = flopops.wallet_decrypt(str(args.wallet_keystore))
+        wallet_plaintext = wallet_decrypt(args.wallet_keystore)
         owner_seed = wallet_plaintext[16:48]
         owner = Keypair.create_from_seed(
             owner_seed, crypto_type=KeypairType.ED25519, ss58_format=42

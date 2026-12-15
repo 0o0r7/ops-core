@@ -1,0 +1,115 @@
+name: flop-daily
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Grant window (claim, presence, balance and gated spend) or read-only probe
+        type: choice
+        options: [grant, probe]
+        default: grant
+        required: true
+      miner:
+        description: Public Testnet miner SS58 account (manual grant only)
+        type: string
+        required: false
+      model:
+        description: Verified model registry name or model hash
+        type: string
+        required: false
+      endpoint_ad_json:
+        description: Fresh public signed endpoint advertisement JSON; never a secret
+        type: string
+        required: false
+  schedule:
+    # Positive random delay (0–40 minutes) yields 19:03–19:43 UTC, centered
+    # on the ~19:23 grant block. Probe is centered around 07:00 UTC.
+    - cron: '3 19 * * *'
+    - cron: '40 6 * * *'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: flop-daily-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  daily:
+    if: github.ref == 'refs/heads/main' && (github.event_name != 'schedule' || vars.T4_HUMANIZED_DAILY_SCHEDULE_APPROVED == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install pinned runtime dependencies
+        run: |
+          python -m pip install --disable-pip-version-check PyNaCl==1.5.0 substrate-interface==1.9.0
+          npm ci --prefix flopops --ignore-scripts --no-audit --no-fund
+      - name: Materialize temporary credentials
+        env:
+          DID_PASSPHRASE: ${{ secrets.DID_PASSPHRASE }}
+          IDENTITY_PEM_MAIN: ${{ secrets.IDENTITY_PEM_MAIN }}
+          DID_WALLET_KEYSTORE_JSON: ${{ secrets.DID_WALLET_KEYSTORE_JSON }}
+        run: |
+          set -euo pipefail
+          umask 077
+          credential_dir="${RUNNER_TEMP}/ops-core-credentials"
+          mkdir -m 700 -- "$credential_dir"
+          printf '%s' "$IDENTITY_PEM_MAIN" > "$credential_dir/identity.pem"
+          printf '%s' "$DID_WALLET_KEYSTORE_JSON" > "$credential_dir/wallet-keystore.json"
+          printf 'OPS_CORE_CREDENTIAL_DIR=%s\n' "$credential_dir" >> "$GITHUB_ENV"
+          chmod 600 "$credential_dir/identity.pem" "$credential_dir/wallet-keystore.json"
+      - name: Validate credentials and run bounded cycle
+        env:
+          DID_PASSPHRASE: ${{ secrets.DID_PASSPHRASE }}
+          DID_WALLET_KEYSTORE_JSON: ${{ secrets.DID_WALLET_KEYSTORE_JSON }}
+          SESSION_KEY_SEED_HEX: ${{ secrets.SESSION_KEY_SEED_HEX }}
+          FLOP_MODE_INPUT: ${{ inputs.mode }}
+          FLOP_MINER_INPUT: ${{ inputs.miner }}
+          FLOP_MODEL_INPUT: ${{ inputs.model }}
+          FLOP_ENDPOINT_AD_INPUT: ${{ inputs.endpoint_ad_json }}
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" == schedule ]]; then
+            case "$GITHUB_EVENT_SCHEDULE" in
+              '3 19 * * *') mode=grant ;;
+              '40 6 * * *') mode=probe ;;
+              *) echo 'FINAL|mode=invalid|reason=unknown_schedule' ; exit 2 ;;
+            esac
+            jitter_max=2400
+          else
+            mode="${FLOP_MODE_INPUT:-grant}"
+            jitter_max=0
+          fi
+          export FLOP_MINER_ACCOUNT="$FLOP_MINER_INPUT"
+          export FLOP_MODEL_ID="${FLOP_MODEL_INPUT:-qwen/qwen3-14b}"
+          export FLOP_ENDPOINT_AD_JSON="$FLOP_ENDPOINT_AD_INPUT"
+          python -m flopops.daily_cycle --mode "$mode" --jitter-min-seconds 0 --jitter-max-seconds "$jitter_max"
+      - name: Commit sanitized FINAL state
+        if: always()
+        run: |
+          set -euo pipefail
+          if [[ ! -s state/faucet.log ]]; then
+            echo 'No sanitized state record was produced.'
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -f state/faucet.log
+          if git diff --cached --quiet; then
+            echo 'No new state record to commit.'
+            exit 0
+          fi
+          git commit -m 'flopops: record sanitized daily result'
+          git push origin main
+      - name: Remove temporary credentials
+        if: always()
+        run: rm -rf -- "${RUNNER_TEMP}/ops-core-credentials"

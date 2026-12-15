@@ -6,22 +6,27 @@ import html
 import json
 import re
 import sys
-import urllib.error
-import urllib.request
 from pathlib import Path
+
+try:
+    from .http_helper import HTTPClientError, request
+except ImportError:  # Running this module directly from its file path.
+    from http_helper import HTTPClientError, request
 
 SOURCES = [
     ("Official documentation", "https://docs.flop.network/docs/official-links", "docs"),
     ("Official GitHub releases", "https://api.github.com/repos/flop-labs/network/releases?per_page=5", "github"),
     ("Official FLOP X account", "https://x.com/flop_labs", "x"),
+    # Publisher-linked identity lead only; not a FLOP-controlled channel.
+    ("Arthur Hayes X identity lead (publisher-linked)", "https://x.com/CryptoHayes", "x"),
 ]
 UA = "ops-core-knowledge-daily/1.0 (+https://github.com/0o0r7/ops-core)"
 
 
 def get(url):
-    req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "application/json,text/html"})
-    with urllib.request.urlopen(req, timeout=20) as response:
-        return response.read(2_000_000).decode("utf-8", "replace")
+    response = request(url, headers={"User-Agent": UA, "Accept": "application/json,text/html"},
+                       timeout=20, max_response_bytes=2_000_000)
+    return response.body.decode("utf-8", "replace")
 
 
 def digest(value):
@@ -44,8 +49,13 @@ def collect(source):
         # X page text is treated as source metadata only; no claims are extracted from markup.
         clean = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", body))
         return title, url, digest(body), [f"- Public account page retrieved ({len(clean)} normalized characters); review posts manually before recording claims."]
-    except Exception as exc:
-        reason = getattr(exc, "code", type(exc).__name__)
+    except HTTPClientError as exc:
+        reason = exc.status or exc.reason
+        if exc.retry_after_seconds is not None:
+            reason = f"{reason}; Retry-After={exc.retry_after_seconds}s"
+        return title, url, None, [f"- Source unavailable during this run ({reason}); no claims recorded."]
+    except Exception:
+        reason = "source_error"
         return title, url, None, [f"- Source unavailable during this run ({reason}); no claims recorded."]
 
 

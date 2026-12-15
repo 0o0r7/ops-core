@@ -5,17 +5,17 @@ supplied credentials. It never prints private key material or API responses.
 """
 
 import argparse
-import base64
 import hashlib
 import json
 import os
-import struct
 import subprocess
 import sys
 from pathlib import Path
 
-from nacl.secret import SecretBox
-from nacl.signing import SigningKey
+try:
+    from .credentials import wallet_decrypt
+except ImportError:  # Running this module directly from its file path.
+    from credentials import wallet_decrypt
 
 
 ALPHABET = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
@@ -48,24 +48,8 @@ def identity_did(pem: Path) -> str:
 
 def wallet_address(keystore: Path) -> tuple[str, str]:
     data = json.loads(keystore.read_text(encoding="utf-8"))
-    encrypted = base64.b64decode(data["encoded"], validate=True)
-    if len(encrypted) < 68:
-        raise ValueError("wallet keystore is incomplete")
-    salt = encrypted[:32]
-    n, p, r = struct.unpack("<III", encrypted[32:44])
-    if not (n and n & (n - 1) == 0 and n <= 131072 and 1 <= p <= 16 and 1 <= r <= 16):
-        raise ValueError("wallet keystore has unsupported scrypt parameters")
-    passphrase = os.environ["DID_PASSPHRASE"]
-    key = hashlib.scrypt(
-        passphrase.encode(), salt=salt, n=n, r=r, p=p, dklen=64,
-        maxmem=256 * 1024 * 1024,
-    )[:32]
-    plaintext = SecretBox(key).decrypt(encrypted[44:])
-    if len(plaintext) != 117:
-        raise ValueError("wallet keystore has an unexpected key layout")
-    seed, public_key = plaintext[16:48], plaintext[-32:]
-    if bytes(SigningKey(seed).verify_key) != public_key:
-        raise ValueError("wallet keystore public key does not match its seed")
+    plaintext = wallet_decrypt(keystore)
+    public_key = plaintext[-32:]
     payload = b"\x2a" + public_key  # SS58 prefix 42.
     checksum = hashlib.blake2b(b"SS58PRE" + payload, digest_size=64).digest()[:2]
     return base58_encode(payload + checksum), data["address"]
