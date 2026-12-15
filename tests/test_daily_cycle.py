@@ -3,7 +3,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from flopops.daily_cycle import _claim_cooldown, _format_final, _run_spend, read_state
+from flopops.daily_cycle import (
+    TESTNET_GENESIS, _claim_cooldown, _format_final, _run_spend,
+    faucet_readiness, read_state,
+)
 
 
 class DailyCycleTests(unittest.TestCase):
@@ -44,6 +47,20 @@ class DailyCycleTests(unittest.TestCase):
         self.assertEqual(_claim_cooldown(recent, now), "claim_cooldown")
         unknown = [{"timestamp": "2026-12-01T00:00:00Z", "claim": "unknown"}]
         self.assertEqual(_claim_cooldown(unknown, now), "claim_requires_reconciliation")
+
+    def test_faucet_readiness_reads_nested_status_and_fails_closed(self):
+        limits = {
+            "network": "testnet", "stale": False, "signingHeld": False,
+            "claimService": {"genesisHash": TESTNET_GENESIS, "indexerReady": True},
+            "faucet": {"status": "open", "funded": True,
+                       "agent": {"claimPath": "/v1/testnet/agent-claims"}},
+        }
+        self.assertEqual(faucet_readiness(limits), "open")
+        limits["stale"] = True
+        self.assertEqual(faucet_readiness(limits), "stale")
+        limits["stale"] = False
+        limits["faucet"]["agent"]["claimPath"] = "/unexpected"
+        self.assertEqual(faucet_readiness(limits), "metadata_invalid")
 
 
 if __name__ == "__main__":

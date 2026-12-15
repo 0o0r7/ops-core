@@ -124,6 +124,33 @@ def fetch_faucet_metadata() -> tuple[dict[str, Any], dict[str, Any]]:
     return chain, limits
 
 
+def faucet_readiness(limits: dict[str, Any]) -> str:
+    """Interpret the documented nested /limits state without guessing defaults."""
+    faucet = limits.get("faucet")
+    claim_service = limits.get("claimService")
+    if (limits.get("network") != "testnet" or not isinstance(faucet, dict)
+            or not isinstance(claim_service, dict)):
+        return "metadata_invalid"
+    agent = faucet.get("agent")
+    service_genesis = claim_service.get("genesisHash")
+    if (not isinstance(agent, dict) or agent.get("claimPath") != FAUCET_CLAIM_PATH
+            or not isinstance(service_genesis, str)
+            or service_genesis.lower() != TESTNET_GENESIS):
+        return "metadata_invalid"
+    status = faucet.get("status")
+    if status != "open":
+        return "closed" if isinstance(status, str) else "metadata_invalid"
+    if limits.get("stale") is not False:
+        return "stale"
+    if limits.get("signingHeld") is not False:
+        return "signing_held"
+    if faucet.get("funded") is not True:
+        return "unfunded"
+    if claim_service.get("indexerReady") is not True:
+        return "indexer_unavailable"
+    return "open"
+
+
 def _claim_cooldown(records: list[dict[str, str]], now: dt.datetime) -> str | None:
     attempted = {"finalized", "pending", "unknown", "rate_limited", "refused", "failed"}
     prior = next((record for record in reversed(records) if record.get("claim") in attempted), None)
@@ -143,13 +170,10 @@ def claim_faucet(address: str, keystore_path: Path, records: list[dict[str, str]
     cooldown = _claim_cooldown(records, now)
     if cooldown:
         return "skipped", cooldown, None, None
-    chain, limits = fetch_faucet_metadata()
-    agent_limits = limits.get("agent") if isinstance(limits.get("agent"), dict) else {}
-    if limits.get("status") != "open" or agent_limits.get("enabled") is False:
-        return "skipped", "faucet_not_open", None, None
-    claim_path = chain.get("agentClaimPath") or chain.get("agent_claim_path")
-    if claim_path is not None and claim_path != FAUCET_CLAIM_PATH:
-        return "skipped", "claim_path_changed", None, None
+    _, limits = fetch_faucet_metadata()
+    readiness = faucet_readiness(limits)
+    if readiness != "open":
+        return "skipped", f"faucet_{readiness}", None, None
 
     seed = wallet_signing_seed(keystore_path)
     nonce = str(int(now.timestamp() * 1000))
@@ -388,7 +412,7 @@ def run(mode: str, *, state_path: Path = DEFAULT_STATE,
         if mode == "probe":
             try:
                 _, limits = fetch_faucet_metadata()
-                fields["faucet_status"] = str(limits.get("status", "unknown"))
+                fields["faucet_status"] = faucet_readiness(limits)
             except HTTPClientError as exc:
                 fields["faucet_probe"] = exc.reason
             balance = read_balance(owner_address)
