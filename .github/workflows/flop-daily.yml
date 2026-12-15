@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: Grant window (claim, presence, balance and gated spend) or read-only probe
+        description: Grant, read-only probe, or one-time same-nonce reconciliation
         type: choice
-        options: [grant, probe]
+        options: [grant, probe, reconcile]
         default: grant
         required: true
       miner:
