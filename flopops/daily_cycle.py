@@ -25,7 +25,7 @@ except ImportError:  # Running this module directly from its file path.
     from http_helper import HTTPClientError, HTTPResponse, parse_retry_after, request
     from humanize import sleep_jitter
 
-TESTNET_RPC = "wss://testnet.flop.network/"
+TESTNET_RPC = "https://testnet.flop.network/"
 TESTNET_GENESIS = "0x918abd58fb16306b30ef3886514cfaebffecb4de43e82b6f8ec4795c43cfd800"
 FAUCET = "https://faucet.flop.network"
 FAUCET_CLAIM_PATH = "/v1/testnet/agent-claims"
@@ -166,9 +166,10 @@ def _claim_cooldown(records: list[dict[str, str]], now: dt.datetime) -> str | No
 
 
 def claim_faucet(address: str, keystore_path: Path, records: list[dict[str, str]],
-                 now: dt.datetime) -> tuple[str, str | None, str | None, int | None, str | None]:
-    """Submit one D10 claim. Never retry a rejected, rate-limited or unknown request."""
-    cooldown = _claim_cooldown(records, now)
+                 now: dt.datetime, *, reconcile_nonce: str | None = None
+                 ) -> tuple[str, str | None, str | None, int | None, str | None]:
+    """Submit one D10 request, optionally replaying an exact uncertain nonce once."""
+    cooldown = None if reconcile_nonce is not None else _claim_cooldown(records, now)
     if cooldown:
         return "skipped", cooldown, None, None, None
     chain, limits = fetch_faucet_metadata()
@@ -177,7 +178,9 @@ def claim_faucet(address: str, keystore_path: Path, records: list[dict[str, str]
         return "skipped", f"faucet_{readiness}", None, None, None
 
     seed = wallet_signing_seed(keystore_path)
-    nonce = str(int(now.timestamp() * 1000))
+    nonce = reconcile_nonce if reconcile_nonce is not None else str(int(now.timestamp() * 1000))
+    if not re.fullmatch(r"(?:0|[1-9][0-9]{0,18})", nonce):
+        raise ValueError("claim_nonce_invalid")
     message = f"flop-faucet-agent/v1|{TESTNET_GENESIS}|{address}|{nonce}".encode("utf-8")
     from nacl.signing import SigningKey
 
@@ -250,6 +253,31 @@ def claim_faucet(address: str, keystore_path: Path, records: list[dict[str, str]
     if transfer in {"included", "pending"} or response.status == 202:
         return "pending", "claim_pending", nonce, None, tx_hash
     return "unknown", "claim_status_unrecognized", nonce, None, tx_hash
+
+
+def reconcile_claim(address: str, keystore_path: Path, records: list[dict[str, str]],
+                    now: dt.datetime) -> tuple[str, str | None, str | None, int | None, str | None]:
+    """Replay the original uncertain request once, never with a new nonce."""
+    prior = next((record for record in reversed(records)
+                  if record.get("claim") in {"finalized", "pending", "unknown", "rate_limited", "refused", "failed"}), None)
+    if not prior or not (prior.get("claim") == "unknown" or
+                         prior.get("claim_reason", "").startswith("http_5")):
+        return "skipped", "no_uncertain_claim", None, None, None
+    nonce = prior.get("claim_nonce", "")
+    if not re.fullmatch(r"(?:0|[1-9][0-9]{0,18})", nonce):
+        return "skipped", "claim_nonce_invalid", None, None, None
+    if any(record.get("mode") == "reconcile" and record.get("claim_nonce") == nonce
+           for record in records):
+        return "skipped", "reconcile_already_attempted", nonce, None, None
+    age = _age_seconds(prior, now)
+    retry = prior.get("claim_retry_after_s", "0")
+    wait = int(retry) if retry.isdecimal() else 0
+    if age is None or age < wait:
+        return "skipped", "retry_after_pending", nonce, max(0, wait - (age or 0)), None
+    result = claim_faucet(address, keystore_path, records, now, reconcile_nonce=nonce)
+    if result[0] == "refused":
+        return "unknown", "reconcile_unconfirmed", result[2], result[3], result[4]
+    return result
 
 
 def read_balance(address: str) -> int:
@@ -446,7 +474,31 @@ def run(mode: str, *, state_path: Path = DEFAULT_STATE,
         if not SS58_RE.fullmatch(owner_address) or not did.startswith("did:key:"):
             raise ValueError("public_identity_invalid")
 
-        if mode == "probe":
+        if mode == "reconcile":
+            try:
+                claim, reason, claim_nonce, retry_after, claim_tx = reconcile_claim(
+                    owner_address, keystore_path, records, now,
+                )
+                fields["claim"] = claim
+                if reason:
+                    fields["claim_reason"] = reason
+                if retry_after is not None:
+                    fields["claim_retry_after_s"] = str(retry_after)
+                if claim_tx:
+                    fields["claim_tx"] = claim_tx
+            except HTTPClientError as exc:
+                fields["claim"] = "unknown"
+                fields["claim_reason"] = exc.reason
+            except Exception:
+                fields["claim"] = "unknown"
+                fields["claim_reason"] = "reconcile_operation_failed"
+            try:
+                fields["balance"] = str(read_balance(owner_address))
+            except Exception:
+                fields["balance"] = "unavailable"
+            fields["spend"] = "skipped"
+            fields["spend_skipped"] = "reconcile_mode"
+        elif mode == "probe":
             try:
                 _, limits = fetch_faucet_metadata()
                 fields["faucet_status"] = faucet_readiness(limits)
@@ -549,7 +601,7 @@ def run(mode: str, *, state_path: Path = DEFAULT_STATE,
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--mode", choices=("grant", "probe"), required=True)
+    parser.add_argument("--mode", choices=("grant", "probe", "reconcile"), required=True)
     parser.add_argument("--jitter-min-seconds", type=int, default=0)
     parser.add_argument("--jitter-max-seconds", type=int, default=0)
     parser.add_argument("--state-file", type=Path, default=DEFAULT_STATE)

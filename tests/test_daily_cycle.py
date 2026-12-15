@@ -111,6 +111,23 @@ class DailyCycleTests(unittest.TestCase):
         self.assertEqual(outcome[3], 33)
         self.assertEqual(submit.call_count, 1)
 
+    def test_reconcile_reuses_nonce_once_without_new_claim(self):
+        now = dt.datetime(2026, 12, 15, 15, 0, tzinfo=dt.timezone.utc)
+        prior = {"timestamp": "2026-12-15T14:34:05Z", "mode": "grant", "claim": "refused",
+                 "claim_reason": "http_503", "claim_retry_after_s": "33",
+                 "claim_nonce": "1797345241000"}
+        with patch.object(cycle, "claim_faucet", return_value=("unknown", "http_503",
+                                                                prior["claim_nonce"], 30, None)) as submit:
+            result = cycle.reconcile_claim("test-address", Path("unused"), [prior], now)
+        self.assertEqual(result[0], "unknown")
+        self.assertEqual(submit.call_args.kwargs["reconcile_nonce"], prior["claim_nonce"])
+        later = {"timestamp": "2026-12-15T15:00:00Z", "mode": "reconcile",
+                 "claim": "unknown", "claim_nonce": prior["claim_nonce"]}
+        with patch.object(cycle, "claim_faucet") as submit:
+            result = cycle.reconcile_claim("test-address", Path("unused"), [prior, later], now)
+        self.assertEqual(result[1], "reconcile_already_attempted")
+        submit.assert_not_called()
+
 
 if __name__ == "__main__":
     unittest.main()
