@@ -18,11 +18,11 @@ from typing import Any
 
 try:
     from .credentials import wallet_signing_seed
-    from .http_helper import HTTPClientError, HTTPResponse, request
+    from .http_helper import HTTPClientError, HTTPResponse, parse_retry_after, request
     from .humanize import sleep_jitter
 except ImportError:  # Running this module directly from its file path.
     from credentials import wallet_signing_seed
-    from http_helper import HTTPClientError, HTTPResponse, request
+    from http_helper import HTTPClientError, HTTPResponse, parse_retry_after, request
     from humanize import sleep_jitter
 
 TESTNET_RPC = "wss://testnet.flop.network/"
@@ -156,7 +156,8 @@ def _claim_cooldown(records: list[dict[str, str]], now: dt.datetime) -> str | No
     prior = next((record for record in reversed(records) if record.get("claim") in attempted), None)
     if not prior:
         return None
-    if prior.get("claim") in {"pending", "unknown"}:
+    if prior.get("claim") in {"pending", "unknown"} or (
+            prior.get("claim") == "refused" and prior.get("claim_reason", "").startswith("http_5")):
         return "claim_requires_reconciliation"
     retry_text = prior.get("claim_retry_after_s", "0")
     retry = int(retry_text) if retry_text.isdecimal() else 0
@@ -170,7 +171,7 @@ def claim_faucet(address: str, keystore_path: Path, records: list[dict[str, str]
     cooldown = _claim_cooldown(records, now)
     if cooldown:
         return "skipped", cooldown, None, None
-    _, limits = fetch_faucet_metadata()
+    chain, limits = fetch_faucet_metadata()
     readiness = faucet_readiness(limits)
     if readiness != "open":
         return "skipped", f"faucet_{readiness}", None, None
@@ -187,23 +188,59 @@ def claim_faucet(address: str, keystore_path: Path, records: list[dict[str, str]
         "nonce": nonce,
         "signature": "0x" + signature.hex(),
     }
+    if chain.get("asyncClaims") is True:
+        payload["async"] = True
+    receipt: str | None = None
     try:
         response = _post_request(f"{FAUCET}{FAUCET_CLAIM_PATH}", payload)
+        deadline = time.monotonic() + 120
+        for _ in range(5):
+            if response.status != 202:
+                break
+            try:
+                pending = json.loads(response.body)
+            except (ValueError, TypeError):
+                return "unknown", "claim_response_invalid", nonce, None
+            token = pending.get("receipt") if isinstance(pending, dict) else None
+            if (not payload.get("async") or not isinstance(pending, dict)
+                    or pending.get("status") != "pending" or pending.get("success") is not False
+                    or not isinstance(token, str) or not re.fullmatch(r"0x[0-9a-f]{32}", token)
+                    or (receipt is not None and receipt != token)):
+                return "unknown", "claim_receipt_invalid", nonce, None
+            receipt = token
+            delay = parse_retry_after(response.headers.get("retry-after")) or 3
+            if time.monotonic() + delay + 2 >= deadline:
+                return "pending", "claim_pending", nonce, delay
+            sleep_jitter(delay, delay + 2)
+            response = request(
+                f"{FAUCET}{FAUCET_CLAIM_PATH}/status", method="GET",
+                headers={"Authorization": f"Bearer {receipt}",
+                         "User-Agent": "ops-core-flop-daily/2.0"},
+                timeout=20, max_response_bytes=MAX_CLAIM_RESPONSE,
+            )
+        if response.status == 202:
+            return "pending", "claim_pending", nonce, None
     except HTTPClientError as exc:
+        if receipt is not None:
+            return "unknown", "claim_status_unavailable", nonce, exc.retry_after_seconds
         if exc.status == 429:
             retry = exc.retry_after_seconds
             return "rate_limited", "retry_after", nonce, retry
+        if exc.status is None or exc.status >= 500 or exc.status == 408:
+            return "unknown", exc.reason, nonce, exc.retry_after_seconds
         if exc.status is not None:
             return "refused", f"http_{exc.status}", nonce, exc.retry_after_seconds
-        return "unknown", exc.reason, nonce, exc.retry_after_seconds
-    if response.status not in {200, 202}:
-        return "refused", f"http_{response.status}", nonce, None
+    if response.status != 200:
+        return "unknown" if receipt else "refused", f"http_{response.status}", nonce, None
     try:
         result = json.loads(response.body)
     except (ValueError, TypeError):
         return "unknown", "claim_response_invalid", nonce, None
     if not isinstance(result, dict) or result.get("success") is not True:
-        return "unknown" if response.status == 202 else "refused", "claim_not_confirmed", nonce, None
+        return "unknown" if receipt else "refused", "claim_not_confirmed", nonce, None
+    amount = result.get("amount")
+    if type(amount) is not int or amount <= 0 or amount > 2**53 - 1:
+        return "unknown", "claim_amount_invalid", nonce, None
     tx_hash = result.get("txHash") or result.get("tx_hash")
     if not isinstance(tx_hash, str) or not HEX_TX_RE.fullmatch(tx_hash):
         return "unknown", "claim_tx_missing", nonce, None

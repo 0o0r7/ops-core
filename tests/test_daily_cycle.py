@@ -2,6 +2,9 @@ import datetime as dt
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
+
+import flopops.daily_cycle as cycle
 
 from flopops.daily_cycle import (
     TESTNET_GENESIS, _claim_cooldown, _format_final, _run_spend,
@@ -47,6 +50,9 @@ class DailyCycleTests(unittest.TestCase):
         self.assertEqual(_claim_cooldown(recent, now), "claim_cooldown")
         unknown = [{"timestamp": "2026-12-01T00:00:00Z", "claim": "unknown"}]
         self.assertEqual(_claim_cooldown(unknown, now), "claim_requires_reconciliation")
+        ambiguous_legacy = [{"timestamp": "2026-12-01T00:00:00Z", "claim": "refused",
+                             "claim_reason": "http_503", "claim_nonce": "1797345241000"}]
+        self.assertEqual(_claim_cooldown(ambiguous_legacy, now), "claim_requires_reconciliation")
 
     def test_faucet_readiness_reads_nested_status_and_fails_closed(self):
         limits = {
@@ -61,6 +67,48 @@ class DailyCycleTests(unittest.TestCase):
         limits["stale"] = False
         limits["faucet"]["agent"]["claimPath"] = "/unexpected"
         self.assertEqual(faucet_readiness(limits), "metadata_invalid")
+
+    def test_async_claim_polls_receipt_without_resubmitting(self):
+        limits = {
+            "network": "testnet", "stale": False, "signingHeld": False,
+            "claimService": {"genesisHash": TESTNET_GENESIS, "indexerReady": True},
+            "faucet": {"status": "open", "funded": True,
+                       "agent": {"claimPath": "/v1/testnet/agent-claims"}},
+        }
+        receipt = "0x" + "a" * 32
+        tx_hash = "0x" + "b" * 64
+        pending = cycle.HTTPResponse(202, {"retry-after": "1"},
+                                     ('{"success":false,"status":"pending","receipt":"%s"}' % receipt).encode())
+        settled = cycle.HTTPResponse(200, {},
+                                     ('{"success":true,"amount":1,"status":"finalized","txHash":"%s"}' % tx_hash).encode())
+        with patch.object(cycle, "fetch_faucet_metadata", return_value=({"asyncClaims": True}, limits)), \
+             patch.object(cycle, "wallet_signing_seed", return_value=b"\x01" * 32), \
+             patch.object(cycle, "_post_request", return_value=pending) as submit, \
+             patch.object(cycle, "request", return_value=settled) as status_read, \
+             patch.object(cycle, "sleep_jitter"):
+            outcome = cycle.claim_faucet("test-address", Path("unused"), [],
+                                         dt.datetime(2026, 12, 15, tzinfo=dt.timezone.utc))
+        self.assertEqual(outcome[0], "finalized")
+        self.assertEqual(submit.call_count, 1)
+        self.assertTrue(submit.call_args.args[1]["async"])
+        self.assertEqual(status_read.call_args.kwargs["headers"]["Authorization"], "Bearer " + receipt)
+
+    def test_server_error_is_unknown_and_not_resubmitted(self):
+        limits = {
+            "network": "testnet", "stale": False, "signingHeld": False,
+            "claimService": {"genesisHash": TESTNET_GENESIS, "indexerReady": True},
+            "faucet": {"status": "open", "funded": True,
+                       "agent": {"claimPath": "/v1/testnet/agent-claims"}},
+        }
+        with patch.object(cycle, "fetch_faucet_metadata", return_value=({"asyncClaims": True}, limits)), \
+             patch.object(cycle, "wallet_signing_seed", return_value=b"\x01" * 32), \
+             patch.object(cycle, "_post_request", side_effect=cycle.HTTPClientError(
+                 "http_status_503", status=503, retry_after_seconds=33)) as submit:
+            outcome = cycle.claim_faucet("test-address", Path("unused"), [],
+                                         dt.datetime(2026, 12, 15, tzinfo=dt.timezone.utc))
+        self.assertEqual(outcome[0], "unknown")
+        self.assertEqual(outcome[3], 33)
+        self.assertEqual(submit.call_count, 1)
 
 
 if __name__ == "__main__":
