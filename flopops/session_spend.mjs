@@ -1,0 +1,302 @@
+/*
+ * One direct Testnet inference turn through the T6 session key. HTTP is bridged
+ * through http_helper.py; Substrate RPC remains the pinned SDK's WebSocket API.
+ */
+import { spawn } from "node:child_process";
+import { createRequire } from "node:module";
+import { randomBytes } from "node:crypto";
+import { dirname, join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+
+const FINAL = (status, reason, extra = {}) => {
+  process.stdout.write(`${JSON.stringify({ status, ...(reason ? { reason } : {}), ...extra })}\n`);
+};
+
+// Third-party libraries must never print raw responses, signer data or stack traces.
+console.log = () => {};
+console.info = () => {};
+console.warn = () => {};
+console.error = () => {};
+
+function safeFetch(input, init = {}) {
+  return new Promise(async (resolveFetch) => {
+    let child;
+    let settled = false;
+    let timer;
+    const finish = (response) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      init.signal?.removeEventListener("abort", abort);
+      resolveFetch(response);
+    };
+    const abort = () => {
+      child?.kill("SIGKILL");
+      finish(new Response(null, { status: 599 }));
+    };
+    if (init.signal?.aborted) return abort();
+    timer = setTimeout(abort, 60_000);
+    init.signal?.addEventListener("abort", abort, { once: true });
+    try {
+      const request = new Request(input, init);
+      const body = Buffer.from(await request.arrayBuffer());
+      if (settled) return;
+      const spec = {
+        url: request.url,
+        method: request.method,
+        headers: Object.fromEntries(request.headers.entries()),
+        ...(body.length ? { body_base64: body.toString("base64") } : {}),
+        timeout_seconds: 30,
+        max_response_bytes: 1_048_576,
+      };
+      child = spawn(process.env.PYTHON ?? "python3", ["-m", "flopops.http_helper", "--stdio"], {
+        cwd: process.cwd(), stdio: ["pipe", "pipe", "ignore"],
+        env: { PATH: process.env.PATH ?? "/usr/bin:/bin", PYTHONPATH: process.cwd() },
+      });
+      const chunks = [];
+      let total = 0;
+      child.stdout.on("data", (chunk) => {
+        total += chunk.length;
+        if (total > 1_500_000) child.kill("SIGKILL");
+        else chunks.push(chunk);
+      });
+      child.on("error", () => finish(new Response(null, { status: 599 })));
+      child.on("close", () => {
+        if (settled) return;
+        try {
+          const result = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+      if (!Number.isInteger(result.status) || typeof result.body_base64 !== "string") {
+            finish(new Response(null, { status: 599 }));
+            return;
+          }
+          const headers = new Headers(result.headers ?? {});
+          const responseBody = Buffer.from(result.body_base64, "base64");
+          finish(new Response(result.status === 204 ? null : responseBody,
+            { status: result.status, headers }));
+        } catch {
+          finish(new Response(null, { status: 599 }));
+        }
+      });
+      child.stdin.end(JSON.stringify(spec));
+    } catch {
+      finish(new Response(null, { status: 599 }));
+    }
+  });
+}
+
+globalThis.fetch = safeFetch;
+
+const HEX_32 = /^0x[0-9a-f]{64}$/i;
+const TESTNET_RPC = "wss://testnet.flop.network/";
+const TESTNET_GENESIS = "0x918abd58fb16306b30ef3886514cfaebffecb4de43e82b6f8ec4795c43cfd800";
+const OFFICIAL_INDEXER = "https://mailbox.testnet.flop.network";
+const PER_TX = 900_000_000_000_000_000n;
+const DAILY = 900_000_000_000_000_000n;
+const LIFETIME = 9_000_000_000_000_000_000n;
+const MAX_AD_AGE_MS = 5 * 60_000;
+const CLOCK_SKEW_MS = 30_000;
+const MAX_ESCROW = PER_TX;
+const BLOCK_SCAN_LIMIT = 16;
+
+let api;
+let stage = "configuration";
+let gateFailure;
+
+function sameBytes(a, b) {
+  return Buffer.from(a).equals(Buffer.from(b));
+}
+
+function errorReason() {
+  if (stage === "configuration") return "session_configuration_invalid";
+  if (stage === "chain") return "chain_identity_mismatch";
+  if (stage === "session") return "session_policy_mismatch";
+  if (stage === "offer") return "offer_unavailable";
+  if (stage === "endpoint_ad") return "endpoint_ad_invalid";
+  if (stage === "endpoint_proof") return "endpoint_proof_invalid";
+  if (stage === "calibration") return "miner_not_calibrated";
+  if (stage === "settlement") return "session_reconciliation_required";
+  return "session_failed";
+}
+
+async function main() {
+  const seedHex = process.env.SESSION_KEY_SEED_HEX ?? "";
+  const owner = process.env.DID_WALLET_ADDRESS ?? "";
+  const miner = process.env.FLOP_MINER_ACCOUNT ?? "";
+  const model = process.env.FLOP_MODEL_ID ?? "";
+  const adText = process.env.FLOP_ENDPOINT_AD_JSON ?? "";
+  if (!/^[0-9a-fA-F]{64}$/.test(seedHex) || !owner || !miner || !model || !adText
+      || adText.length > 16_384) return FINAL("skipped", "endpoint_ad_missing");
+
+  const registration = JSON.parse(await (await import("node:fs/promises")).readFile("state/session-registration.json", "utf8"));
+  if (registration.owner !== owner || registration.genesis !== TESTNET_GENESIS
+      || registration.status !== "registered" || registration.scope !== "ComputeChannel"
+      || registration.per_tx_flop !== "0.9" || registration.daily_flop !== "0.9"
+      || registration.lifetime_flop !== "9") return FINAL("skipped", "session_policy_mismatch");
+
+  const require = createRequire(import.meta.url);
+  const sdkEntry = require.resolve("@flop-labs/sdk");
+  const sdkDist = dirname(sdkEntry);
+  const internal = (path) => import(pathToFileURL(resolve(sdkDist, path)).href);
+  const [apiModule, keyringModule, cryptoModule, sdk, admission, direct, directChain,
+    submitters, chainModule] = await Promise.all([
+    import("@polkadot/api"), import("@polkadot/keyring"), import("@polkadot/util-crypto"),
+    import("@flop-labs/sdk"), internal("miner-admission.js"),
+    internal("compute-channel/direct-session.js"), internal("compute-channel/direct-session-chain.js"),
+    internal("compute-channel/flop-submitter.js"), internal("compute-channel/chain.js"),
+  ]);
+  await cryptoModule.cryptoWaitReady();
+  const delegate = new keyringModule.Keyring({ type: "ed25519", ss58Format: 42 })
+    .addFromSeed(Buffer.from(seedHex, "hex"));
+  process.env.SESSION_KEY_SEED_HEX = "";
+  if (delegate.address !== registration.delegate) return FINAL("skipped", "delegate_identity_mismatch");
+
+  stage = "chain";
+  api = await apiModule.ApiPromise.create({
+    provider: new apiModule.WsProvider(TESTNET_RPC), noInitWarn: true,
+  });
+  if (api.genesisHash.toHex().toLowerCase() !== TESTNET_GENESIS) return FINAL("skipped", "chain_identity_mismatch");
+
+  stage = "session";
+  const session = await sdk.getSession(api, owner, delegate.address);
+  const limits = await sdk.checkSessionLimits(api, owner, delegate.address);
+  const palletName = (value) => {
+    if (typeof value === "string") return value.startsWith("0x")
+      ? Buffer.from(value.slice(2), "hex").toString("utf8") : value;
+    if (Array.isArray(value)) return Buffer.from(value).toString("utf8");
+    if (value instanceof Uint8Array) return Buffer.from(value).toString("utf8");
+    return String(value);
+  };
+  const scope = session?.allowedPallets?.map(palletName) ?? [];
+  if (!session || !limits.valid || session.active !== true
+      || session.perTxLimit !== PER_TX || session.dailyCap !== DAILY
+      || session.spendingCap !== LIFETIME || scope.length !== 1 || scope[0] !== "ComputeChannel"
+      || limits.perTxLimit < MAX_ESCROW || limits.dailyRemaining < MAX_ESCROW
+      || limits.lifetimeRemaining < MAX_ESCROW || limits.circuitBreaker?.tripped) {
+    return FINAL("skipped", "spend_cap_reached_or_policy_mismatch");
+  }
+
+  let endpointAd;
+  try { endpointAd = JSON.parse(adText); }
+  catch { stage = "endpoint_ad"; return FINAL("skipped", "endpoint_ad_invalid"); }
+  delete process.env.FLOP_ENDPOINT_AD_JSON;
+  stage = "endpoint_ad";
+  const genesisBytes = api.genesisHash.toU8a();
+  const adFields = admission.verifyMinerEndpointAd(endpointAd, genesisBytes);
+  if (!adFields || !admission.isCanonicalEndpoint(endpointAd.endpoint)
+      || Date.now() - adFields.issuedAtMs > MAX_AD_AGE_MS
+      || adFields.issuedAtMs - Date.now() > CLOCK_SKEW_MS) return FINAL("skipped", "endpoint_ad_stale_or_invalid");
+  const minerKey = cryptoModule.decodeAddress(miner);
+  if (!sameBytes(adFields.account, minerKey)) return FINAL("skipped", "miner_identity_mismatch");
+
+  stage = "offer";
+  const options = {
+    api, signer: delegate, miner, model, maxFlop: MAX_ESCROW, maxTokens: 16,
+    maxDurationSeconds: 1200, via: "offer", endpoint: adFields.endpoint,
+    indexerUrl: OFFICIAL_INDEXER, maxFeeMultiplierRaw: 5_000_000_000_000_000_000n,
+  };
+  const runtime = await directChain.createDirectSessionRuntime(options);
+  const identity = await runtime.resolveIdentity();
+  const offers = await runtime.offers(identity);
+  const offerEntry = offers.find(({ offer }) => !offer.forward
+      && direct.sameSessionAccount(offer.miner, miner)
+      && sameBytes(offer.enclaveKey, adFields.enclaveKey)
+      && sameBytes(offer.modelHash, identity.modelHash)
+      && offer.precision === identity.precision
+      && offer.minEscrow <= MAX_ESCROW
+      && offer.maxDuration >= runtime.maxDuration);
+  if (!offerEntry) return FINAL("skipped", "no_matching_signed_offer");
+
+  stage = "endpoint_proof";
+  const challenge = randomBytes(32);
+  let proof;
+  try {
+    proof = await admission.fetchSessionInfoProof(adFields.endpoint, challenge, safeFetch, 2);
+  } catch {
+    return FINAL("skipped", "endpoint_unreachable");
+  }
+  const verified = admission.verifySessionInfoProof(proof, {
+    challenge, genesisHash: genesisBytes, account: adFields.account,
+    enclaveKey: adFields.enclaveKey, modelIdentityHash: adFields.modelIdentityHash,
+  });
+  if (!verified) return FINAL("skipped", "endpoint_proof_invalid");
+  const proofVerifiedAtMs = Date.now();
+  const served = verified.modelIdentity;
+  if (!sameBytes(served.modelHash, identity.modelHash)
+      || !sameBytes(served.measuredRoot, identity.measuredRoot)
+      || !sameBytes(served.decodePolicyHash, identity.decodePolicyHash)
+      || served.precision !== identity.precision
+      || served.registryModel !== identity.registryModel
+      || served.registryVersion !== identity.registryVersion
+      || served.requestedSlug !== identity.requestedSlug
+      || !sameBytes(admission.modelIdentityHash(served), adFields.modelIdentityHash)) {
+    return FINAL("skipped", "model_identity_mismatch");
+  }
+
+  stage = "calibration";
+  if (!await runtime.minerCalibrated()) return FINAL("skipped", "miner_not_calibrated");
+
+  stage = "settlement";
+  const baseRuntime = runtime;
+  const { ComputeChannelChainClient } = chainModule;
+  const { SessionChainSubmitter } = submitters;
+  baseRuntime.agentAddress = owner;
+  baseRuntime.chain = new ComputeChannelChainClient(
+    new SessionChainSubmitter(api, delegate, owner, true),
+  );
+  baseRuntime.offers = async () => [offerEntry];
+  options.beforeOpen = async (method, args) => {
+    if (Date.now() - adFields.issuedAtMs > MAX_AD_AGE_MS
+        || Date.now() - proofVerifiedAtMs > 60_000) {
+      gateFailure = "admission_evidence_expired";
+      throw new Error(gateFailure);
+    }
+    if (!["openChannelWithOffer", "openChannelWithProfiledOffer"].includes(method)) {
+      gateFailure = "signed_offer_required";
+      throw new Error("signed_offer_required");
+    }
+    const escrow = BigInt(String(args[5]));
+    const freshLimits = await sdk.checkSessionLimits(api, owner, delegate.address);
+    if (!freshLimits.valid || escrow > MAX_ESCROW || escrow > freshLimits.perTxLimit
+        || escrow > freshLimits.dailyRemaining || escrow > freshLimits.lifetimeRemaining
+        || freshLimits.circuitBreaker?.tripped) {
+      gateFailure = "session_budget_unavailable";
+      throw new Error(gateFailure);
+    }
+  };
+  const result = await direct.runDirectSession({
+    ...options,
+    prompt: "Reply with exactly: FLOP Testnet session check.",
+  }, baseRuntime);
+  if (!result.settlement?.cooperative || !HEX_32.test(result.settleTx)) {
+    return FINAL("unknown", "settlement_evidence_unknown",
+      HEX_32.test(result.settleTx ?? "") ? { tx_hash: result.settleTx } : {});
+  }
+  const block = await findFinalizedBlock(api, result.settleTx);
+  if (block === null) return FINAL("unknown", "settlement_block_not_found", { tx_hash: result.settleTx });
+  return FINAL("settled", null, {
+    tx_hash: result.settleTx,
+    block_number: block,
+    miner,
+    max_flop: "0.9",
+    miner_paid_planck: result.settlement.minerPaid.toString(),
+    burned_planck: result.settlement.burned.toString(),
+  });
+}
+
+async function findFinalizedBlock(chainApi, txHash) {
+  const head = await chainApi.rpc.chain.getFinalizedHead();
+  const height = BigInt((await chainApi.rpc.chain.getHeader(head)).number.toString());
+  const start = height > BigInt(BLOCK_SCAN_LIMIT) ? height - BigInt(BLOCK_SCAN_LIMIT) : 0n;
+  for (let first = height; first >= start; first -= 1n) {
+    const hash = await chainApi.rpc.chain.getBlockHash(first.toString());
+    const block = await chainApi.rpc.chain.getBlock(hash);
+    if (block.block.extrinsics.some((extrinsic) => extrinsic.hash.toHex() === txHash)) return Number(first);
+  }
+  return null;
+}
+
+main().catch(() => FINAL(gateFailure ? "skipped" : stage === "settlement" ? "unknown" : "skipped",
+  gateFailure ?? errorReason())).finally(async () => {
+  process.env.SESSION_KEY_SEED_HEX = "";
+  try { await api?.disconnect(); } catch { /* Sanitized final output is already emitted. */ }
+});

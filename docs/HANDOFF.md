@@ -76,8 +76,27 @@ Acceptance: manual run produces a dated file with ≥3 valid sources.
 ### T4 — flop-daily v2 (humanized)
 Two windows/day (grant block ~19:23 UTC + one randomized off-window probe),
 jitter via `humanize.py`, shared timeout-aware HTTP helper, honor Retry-After /
-cooldowns / caps, sanitized state only, main DID only.
-Acceptance: one observed full cycle with a FINAL result + on-chain evidence.
+cooldowns / caps, sanitized state only, main DID only. Schedule activation is
+gated by the repository variable `T4_HUMANIZED_DAILY_SCHEDULE_APPROVED=true`; it is
+unset by default. Manual runs require the default branch and an explicit
+`grant` or read-only `probe` mode. No live run is part of PR review.
+
+| Operation | Preconditions and policy | Failure behavior / evidence |
+| --- | --- | --- |
+| Faucet claim | Testnet metadata reports open; advertised genesis equals the pinned Testnet genesis; one signed claim request only; never retry a 429/unknown response before the faucet's cooldown/`Retry-After`. | Refused/unknown is recorded with status and sanitized reason; no raw response body is logged. |
+| Balance | Query the main DID on the pinned Testnet genesis. | Unavailable balance hard-stops inference spend. |
+| Presence | Main DID only; one signed post to the documented Technocore lobby route per 24 hours. | Cooldown and `Retry-After` are honored; no reward/eligibility inference. |
+| Inference spend | Require a fresh miner-signed endpoint ad verified with the pinned FLOP SDK, matching Testnet genesis, miner account, verified model identity, fresh reachable HTTPS endpoint, fresh session info proof, active calibration, signed mailbox offer, and an active T6 `ComputeChannel` session. Session limits must be exactly 0.9 FLOP/transaction, 0.9 FLOP/day and 9 FLOP lifetime; reserve no more than 0.9 FLOP and stop on cap/circuit-breaker/reconciliation failures. | Any failed gate logs `spend_skipped=<reason>` and still permits claim/presence/balance. No proxy rotation, automatic retry, force-open, or retry storm. Final settlement evidence contains only transaction hash and finalized block. |
+| State and secrets | Append one sanitized `FINAL` line to `state/faucet.log`; Actions secrets are written to mode-0600 temporary files and removed in an `always()` step. Only the exact three existing credential secrets and `SESSION_KEY_SEED_HEX` are read. | No raw wallet/API/miner response, credential, or prompt output enters logs, summaries, or commits. HTTP uses `flopops/http_helper.py`; chain RPC uses the pinned Substrate WebSocket client. |
+
+The official public offer feed currently does not include endpoint ads. A
+scheduled grant therefore performs claim, balance and presence, and skips
+inference spend unless an independently supplied fresh signed ad is present.
+Do not populate the manual ad input with secret data. A post-approval manual
+grant run must be observed before setting `T4_HUMANIZED_DAILY_SCHEDULE_APPROVED=true`.
+Acceptance: supervisor-approved PR; then one observed full cycle with a
+sanitized `FINAL` result and finalized on-chain settlement evidence if all
+spend gates pass. No spend is expected when a gate is unavailable.
 
 ### T5 — Dashboard (read-only)
 `web/` reads public repo data via GitHub API (no client token): DID status,
