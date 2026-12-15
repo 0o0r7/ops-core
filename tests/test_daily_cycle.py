@@ -89,6 +89,7 @@ class DailyCycleTests(unittest.TestCase):
             outcome = cycle.claim_faucet("test-address", Path("unused"), [],
                                          dt.datetime(2026, 12, 15, tzinfo=dt.timezone.utc))
         self.assertEqual(outcome[0], "finalized")
+        self.assertEqual(outcome[4], tx_hash)
         self.assertEqual(submit.call_count, 1)
         self.assertTrue(submit.call_args.args[1]["async"])
         self.assertEqual(status_read.call_args.kwargs["headers"]["Authorization"], "Bearer " + receipt)
