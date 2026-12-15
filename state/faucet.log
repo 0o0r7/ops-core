@@ -1,2 +1,3 @@
 2026-12-15T14:05:06Z|FINAL|mode=probe|chain=testnet|claim=not_attempted|balance=8510982508365363364|presence=not_attempted|spend=not_attempted|faucet_status=unknown
 2026-12-15T14:29:44Z|FINAL|mode=probe|chain=testnet|claim=not_attempted|balance=unavailable|presence=not_attempted|spend=skipped|faucet_status=open|preflight=cycle_failed|spend_reason=cycle_failed
+2026-12-15T14:34:05Z|FINAL|mode=grant|chain=testnet|claim=refused|balance=unavailable|presence=posted|spend=skipped|claim_reason=http_503|claim_retry_after_s=33|spend_reason=balance_unavailable|spend_skipped=balance_unavailable|claim_nonce=1797345241000
