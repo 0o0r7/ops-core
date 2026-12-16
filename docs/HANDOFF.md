@@ -86,7 +86,7 @@ unset by default. Manual runs require the default branch and an explicit
 | Faucet claim | Testnet metadata reports open; advertised genesis equals the pinned Testnet genesis; one signed claim request only; never retry a 429/unknown response before the faucet's cooldown/`Retry-After`. | Refused/unknown is recorded with status and sanitized reason; no raw response body is logged. |
 | Balance | Query the main DID on the pinned Testnet genesis. | Unavailable balance hard-stops inference spend. |
 | Presence | Main DID only; one signed post to the documented Technocore lobby route per 24 hours. | Cooldown and `Retry-After` are honored; no reward/eligibility inference. |
-| Inference spend | Require a fresh miner-signed endpoint ad verified with the pinned FLOP SDK, matching Testnet genesis, miner account, verified model identity, fresh reachable HTTPS endpoint, fresh session info proof, active calibration, signed mailbox offer, and an active T6 `ComputeChannel` session. Session limits must be exactly 0.9 FLOP/transaction, 0.9 FLOP/day and 9 FLOP lifetime; reserve no more than 0.9 FLOP and stop on cap/circuit-breaker/reconciliation failures. | Any failed gate logs `spend_skipped=<reason>` and still permits claim/presence/balance. No proxy rotation, automatic retry, force-open, or retry storm. Final settlement evidence contains only transaction hash and finalized block. |
+| Inference spend | Require a fresh miner-signed endpoint ad verified with the pinned FLOP SDK, matching Testnet genesis, miner account, verified model identity, fresh reachable HTTPS endpoint, fresh session info proof, active calibration, signed mailbox offer, and an active T6 `ComputeChannel` session. The approved runner policy is exactly 3.5 FLOP/transaction, 4 FLOP/day and 9 FLOP lifetime; reserve no more than 3.5 FLOP, bounded further by remaining on-chain limits. The existing registration evidence remains 0.9/0.9/9 and blocks spending until a separately verified on-chain policy migration and stop on cap/circuit-breaker/reconciliation failures. | Any failed gate logs `spend_skipped=<reason>` and still permits claim/presence/balance. No proxy rotation, automatic retry, force-open, or retry storm. Final settlement evidence contains only transaction hash and finalized block. |
 | State and secrets | Append one sanitized `FINAL` line to `state/faucet.log`; Actions secrets are written to mode-0600 temporary files and removed in an `always()` step. Only the exact three existing credential secrets and `SESSION_KEY_SEED_HEX` are read. | No raw wallet/API/miner response, credential, or prompt output enters logs, summaries, or commits. HTTP uses `flopops/http_helper.py`. Since PR #11, balance reads use the Substrate client over HTTPS at `https://testnet.flop.network/` and verify the pinned Testnet genesis. |
 
 The official public offer feed currently does not include endpoint ads. A
@@ -155,6 +155,62 @@ low balance. No escrow or inference settlement was recorded.
   ```
 
 No T4 transaction hashes were recorded in these runs. Cumulative recorded T4 inference spend is 0 FLOP.
+
+#### T4-SPEND m49 preflight — 2026-12-16
+
+A read-only query of the [m49 mailbox offers](https://mailbox.testnet.flop.network/api/session-offers?miner=5DegktgyqcFjEwYZSe9QxSc8rHSz26w9xe3K94yQRoGUmXKG&limit=10)
+found a miner-signed direct offer for `qwen/qwen3-14b` at precision 2. At Testnet
+block `1486621`, the first offer satisfying a minimum escrow of at most 3.5 FLOP
+and an expiry beyond block `1486821` had nonce `4362405242440940985`, minimum
+escrow `470000000000000000` planck, maximum duration `3600` blocks, and expiry
+block `1486970`. The pinned SDK 0.17.1 verified the offer signature against the
+Testnet genesis. The mailbox returned `venue: null` and `venueVerified: false`.
+Offer freshness must be checked again before use because it is block bounded.
+
+Two read-only `chain_getHeader` JSON-RPC requests were sent by HTTP POST to
+identify the current block. No miner endpoint POST or transaction was sent.
+The CLI was initially unavailable, so `@flop-labs/cli@0.12.2` was installed in
+an isolated temporary directory. The requested command, with the selected
+nonce and Testnet profile, exited before its action handler with this complete
+error (no miner POST or transaction occurred):
+
+```json
+{
+  "ok": false,
+  "code": "INVALID_INPUT",
+  "message": "error: unknown option '--offer-nonce'",
+  "retryable": false,
+  "next": "run `flop --help`"
+}
+```
+
+This CLI version cannot pin the selected offer nonce through `session run`.
+The registered T6 session still records 0.9 FLOP per transaction and per day;
+its separately proposed cap revision is not active. No signed endpoint ad gate
+was reached, and there is no new transaction hash from this preflight.
+
+#### Temporary supervisor review — 2026-12-16
+
+The owner delegated supervisor authority for this continuation. PR #13 was
+reviewed and squash-merged as `a8e11fb`; PR #14 was reviewed, its import conflict
+with #13 was resolved while retaining both helpers, and it was squash-merged as
+`38d0a44`. Focused SDK-layout and planck-cap tests passed; all PR CI checks
+passed. Main CI [run 49778245425](https://github.com/0o0r7/ops-core/actions/runs/49778245425)
+passed after the cap revision.
+
+The runner now enforces 3.5/4/9, but `state/session-registration.json` still
+records the original 0.9/0.9/9 registration. `register_session.py` also retains
+the old policy and returns early for an existing delegate; dispatching that
+workflow would not migrate it. No registration workflow was dispatched and no
+on-chain limit update is claimed. A migration must verify existing cumulative
+spend and preserve the 9 FLOP lifetime ceiling across any session replacement.
+
+The [m49 ad request](https://github.com/flop-labs/network/issues/3771#issuecomment-7767575362)
+was visible without an operator reply at this check. Bounded GET requests to the
+m49 mailbox feed failed with `network_unavailable`, including a check outside
+the sandbox; no fresh offer or endpoint advertisement was obtained. No live
+miner POST, escrow, settlement, schedule change or repository-variable change
+was made during this supervisor review.
 
 ### T5 — Dashboard (read-only)
 `web/` reads public repo data via GitHub API (no client token): DID status,
