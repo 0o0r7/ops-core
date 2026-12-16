@@ -156,6 +156,26 @@ low balance. No escrow or inference settlement was recorded.
 
 No T4 transaction hashes were recorded in these runs. Cumulative recorded T4 inference spend is 0 FLOP.
 
+#### T4-SPEND m49 preflight — 2026-12-16
+
+A read-only query of the [m49 mailbox offers](https://mailbox.testnet.flop.network/api/session-offers?miner=5DegktgyqcFjEwYZSe9QxSc8rHSz26w9xe3K94yQRoGUmXKG&limit=10)
+found a miner-signed direct offer for `qwen/qwen3-14b` at precision 2. At Testnet
+block `1486621`, the first offer satisfying a minimum escrow of at most 3.5 FLOP
+and an expiry beyond block `1486821` had nonce `4362405242440940985`, minimum
+escrow `470000000000000000` planck, maximum duration `3600` blocks, and expiry
+block `1486970`. The pinned SDK 0.17.1 verified the offer signature against the
+Testnet genesis. The mailbox returned `venue: null` and `venueVerified: false`.
+Offer freshness must be checked again before use because it is block bounded.
+
+Two read-only `chain_getHeader` JSON-RPC requests were sent by HTTP POST to
+identify the current block. No miner endpoint POST or transaction was sent.
+No live session command was run in this preflight. The `flop` CLI was unavailable
+in the Cloud environment, the registered T6 session still records 0.9 FLOP per
+transaction and per day, and the proposed command can issue a POST for a fresh
+miner proof and submit an escrow transaction. The operator requires explicit
+approval before either action. Consequently there is no CLI error output or new
+transaction hash from this preflight.
+
 ### T5 — Dashboard (read-only)
 `web/` reads public repo data via GitHub API (no client token): DID status,
 claim age, spend, escrow, knowledge index. Deploy to GitHub Pages.
