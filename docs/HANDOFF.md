@@ -169,12 +169,25 @@ Offer freshness must be checked again before use because it is block bounded.
 
 Two read-only `chain_getHeader` JSON-RPC requests were sent by HTTP POST to
 identify the current block. No miner endpoint POST or transaction was sent.
-No live session command was run in this preflight. The `flop` CLI was unavailable
-in the Cloud environment, the registered T6 session still records 0.9 FLOP per
-transaction and per day, and the proposed command can issue a POST for a fresh
-miner proof and submit an escrow transaction. The operator requires explicit
-approval before either action. Consequently there is no CLI error output or new
-transaction hash from this preflight.
+The CLI was initially unavailable, so `@flop-labs/cli@0.12.2` was installed in
+an isolated temporary directory. The requested command, with the selected
+nonce and Testnet profile, exited before its action handler with this complete
+error (no miner POST or transaction occurred):
+
+```json
+{
+  "ok": false,
+  "code": "INVALID_INPUT",
+  "message": "error: unknown option '--offer-nonce'",
+  "retryable": false,
+  "next": "run `flop --help`"
+}
+```
+
+This CLI version cannot pin the selected offer nonce through `session run`.
+The registered T6 session still records 0.9 FLOP per transaction and per day;
+its separately proposed cap revision is not active. No signed endpoint ad gate
+was reached, and there is no new transaction hash from this preflight.
 
 ### T5 — Dashboard (read-only)
 `web/` reads public repo data via GitHub API (no client token): DID status,
