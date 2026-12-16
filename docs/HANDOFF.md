@@ -87,7 +87,7 @@ unset by default. Manual runs require the default branch and an explicit
 | Balance | Query the main DID on the pinned Testnet genesis. | Unavailable balance hard-stops inference spend. |
 | Presence | Main DID only; one signed post to the documented Technocore lobby route per 24 hours. | Cooldown and `Retry-After` are honored; no reward/eligibility inference. |
 | Inference spend | Require a fresh miner-signed endpoint ad verified with the pinned FLOP SDK, matching Testnet genesis, miner account, verified model identity, fresh reachable HTTPS endpoint, fresh session info proof, active calibration, signed mailbox offer, and an active T6 `ComputeChannel` session. Session limits must be exactly 0.9 FLOP/transaction, 0.9 FLOP/day and 9 FLOP lifetime; reserve no more than 0.9 FLOP and stop on cap/circuit-breaker/reconciliation failures. | Any failed gate logs `spend_skipped=<reason>` and still permits claim/presence/balance. No proxy rotation, automatic retry, force-open, or retry storm. Final settlement evidence contains only transaction hash and finalized block. |
-| State and secrets | Append one sanitized `FINAL` line to `state/faucet.log`; Actions secrets are written to mode-0600 temporary files and removed in an `always()` step. Only the exact three existing credential secrets and `SESSION_KEY_SEED_HEX` are read. | No raw wallet/API/miner response, credential, or prompt output enters logs, summaries, or commits. HTTP uses `flopops/http_helper.py`; chain RPC uses the pinned Substrate WebSocket client. |
+| State and secrets | Append one sanitized `FINAL` line to `state/faucet.log`; Actions secrets are written to mode-0600 temporary files and removed in an `always()` step. Only the exact three existing credential secrets and `SESSION_KEY_SEED_HEX` are read. | No raw wallet/API/miner response, credential, or prompt output enters logs, summaries, or commits. HTTP uses `flopops/http_helper.py`. Since PR #11, balance reads use the Substrate client over HTTPS at `https://testnet.flop.network/` and verify the pinned Testnet genesis. |
 
 The official public offer feed currently does not include endpoint ads. A
 scheduled grant therefore performs claim, balance and presence, and skips
@@ -97,6 +97,64 @@ grant run must be observed before setting `T4_HUMANIZED_DAILY_SCHEDULE_APPROVED=
 Acceptance: supervisor-approved PR; then one observed full cycle with a
 sanitized `FINAL` result and finalized on-chain settlement evidence if all
 spend gates pass. No spend is expected when a gate is unavailable.
+
+#### T4-SPEND evidence — 2026-12-16
+
+The preflight verified `main` at `c384b0d455a8889da7dbaa99d21dfffcfc186188`.
+A read-only [faucet limits check](https://faucet.flop.network/limits) returned
+HTTP 200, `faucet.funded=true`, `faucet.status=open`,
+`sponsor.miner.status=low_balance`, and `faucet.agent.queue.accepting=true`.
+The published starter rule was `"starterRequiresZeroBalanceOrSpend": true`
+under `faucet.agent`. The wallet already held
+`8510982508365363364` planck (8.510982508365363364 FLOP), so the starter
+zero-balance condition was not met. No eligibility test required a claim.
+
+Faucet nonce `1797345241000` is parked as `reconciliation_required`.
+Keep it parked and preserve the original state records. The manual grant
+uses the existing claim lock to skip claim submission before signing.
+Inference spend requires an operator-supplied fresh signed miner endpoint
+advertisement, verified identity, endpoint proof and calibration, and
+visible T6 limits before escrow (0.9 FLOP per transaction, 0.9 FLOP daily,
+9 FLOP lifetime). This task had no such ad and the miner sponsor reported
+low balance. No escrow or inference settlement was recorded.
+
+- [Run 49558321199](https://github.com/0o0r7/ops-core/actions/runs/49558321199). State commit [`354b795`](https://github.com/0o0r7/ops-core/commit/354b795). Probe. Balance read succeeded. The old readiness parser reported an unknown faucet status.
+
+  ```text
+  2026-12-15T14:05:06Z|FINAL|mode=probe|chain=testnet|claim=not_attempted|balance=8510982508365363364|presence=not_attempted|spend=not_attempted|faucet_status=unknown
+  ```
+
+- [Run 49563419265](https://github.com/0o0r7/ops-core/actions/runs/49563419265). State commit [`c4f88cc`](https://github.com/0o0r7/ops-core/commit/c4f88cc). Probe. Balance read failed over the former WebSocket path.
+
+  ```text
+  2026-12-15T14:29:44Z|FINAL|mode=probe|chain=testnet|claim=not_attempted|balance=unavailable|presence=not_attempted|spend=skipped|faucet_status=open|preflight=cycle_failed|spend_reason=cycle_failed
+  ```
+
+- [Run 49564365094](https://github.com/0o0r7/ops-core/actions/runs/49564365094). State commit [`c67a5d8`](https://github.com/0o0r7/ops-core/commit/c67a5d8). Grant. The faucet returned HTTP 503. The legacy refusal label does not establish a definitive outcome. Presence was off-chain.
+
+  ```text
+  2026-12-15T14:34:05Z|FINAL|mode=grant|chain=testnet|claim=refused|balance=unavailable|presence=posted|spend=skipped|claim_reason=http_503|claim_retry_after_s=33|spend_reason=balance_unavailable|spend_skipped=balance_unavailable|claim_nonce=1797345241000
+  ```
+
+- [Run 49567174801](https://github.com/0o0r7/ops-core/actions/runs/49567174801). State commit [`41dae49`](https://github.com/0o0r7/ops-core/commit/41dae49). Same-nonce reconciliation. The faucet returned HTTP 503 again. No settlement evidence was returned.
+
+  ```text
+  2026-12-15T14:47:11Z|FINAL|mode=reconcile|chain=testnet|claim=unknown|balance=8510982508365363364|presence=not_attempted|spend=skipped|claim_reason=http_status_503|claim_retry_after_s=32|spend_skipped=reconcile_mode|claim_nonce=1797345241000
+  ```
+
+- [Run 49757597833](https://github.com/0o0r7/ops-core/actions/runs/49757597833). State commit [`3aaa49c`](https://github.com/0o0r7/ops-core/commit/3aaa49c). T4-SPEND probe. HTTPS balance read succeeded and the faucet indexer reported unavailable.
+
+  ```text
+  2026-12-16T08:52:33Z|FINAL|mode=probe|chain=testnet|claim=not_attempted|balance=8510982508365363364|presence=not_attempted|spend=not_attempted|faucet_status=indexer_unavailable
+  ```
+
+- [Run 49757851048](https://github.com/0o0r7/ops-core/actions/runs/49757851048). State commit [`dca42ff`](https://github.com/0o0r7/ops-core/commit/dca42ff). T4-SPEND grant. The parked claim was skipped, presence was skipped due to its cooldown, and spend was skipped because the endpoint advertisement was missing.
+
+  ```text
+  2026-12-16T08:53:52Z|FINAL|mode=grant|chain=testnet|claim=skipped|balance=8510982508365363364|presence=skipped|spend=skipped|claim_reason=claim_requires_reconciliation|presence_reason=presence_cooldown|spend_reason=endpoint_ad_missing|spend_skipped=endpoint_ad_missing
+  ```
+
+No T4 transaction hashes were recorded in these runs. Cumulative recorded T4 inference spend is 0 FLOP.
 
 ### T5 — Dashboard (read-only)
 `web/` reads public repo data via GitHub API (no client token): DID status,
