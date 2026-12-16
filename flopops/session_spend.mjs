@@ -5,8 +5,10 @@
 import { spawn } from "node:child_process";
 import { createRequire } from "node:module";
 import { randomBytes } from "node:crypto";
-import { dirname, join, resolve } from "node:path";
+import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { availableEscrow, DAILY, escrowWithinCaps, LIFETIME, PER_TX } from "./session_caps.mjs";
+import { sdkDistDirectory } from "./sdk_dist.mjs";
 
 const FINAL = (status, reason, extra = {}) => {
   process.stdout.write(`${JSON.stringify({ status, ...(reason ? { reason } : {}), ...extra })}\n`);
@@ -90,9 +92,6 @@ const HEX_32 = /^0x[0-9a-f]{64}$/i;
 const TESTNET_RPC = "wss://testnet.flop.network/";
 const TESTNET_GENESIS = "0x918abd58fb16306b30ef3886514cfaebffecb4de43e82b6f8ec4795c43cfd800";
 const OFFICIAL_INDEXER = "https://mailbox.testnet.flop.network";
-const PER_TX = 900_000_000_000_000_000n;
-const DAILY = 900_000_000_000_000_000n;
-const LIFETIME = 9_000_000_000_000_000_000n;
 const MAX_AD_AGE_MS = 5 * 60_000;
 const CLOCK_SKEW_MS = 30_000;
 const MAX_ESCROW = PER_TX;
@@ -130,12 +129,11 @@ async function main() {
   const registration = JSON.parse(await (await import("node:fs/promises")).readFile("state/session-registration.json", "utf8"));
   if (registration.owner !== owner || registration.genesis !== TESTNET_GENESIS
       || registration.status !== "registered" || registration.scope !== "ComputeChannel"
-      || registration.per_tx_flop !== "0.9" || registration.daily_flop !== "0.9"
+      || registration.per_tx_flop !== "3.5" || registration.daily_flop !== "4"
       || registration.lifetime_flop !== "9") return FINAL("skipped", "session_policy_mismatch");
 
   const require = createRequire(import.meta.url);
-  const sdkEntry = require.resolve("@flop-labs/sdk");
-  const sdkDist = dirname(sdkEntry);
+  const sdkDist = sdkDistDirectory(require.resolve);
   const internal = (path) => import(pathToFileURL(resolve(sdkDist, path)).href);
   const [apiModule, keyringModule, cryptoModule, sdk, admission, direct, directChain,
     submitters, chainModule] = await Promise.all([
@@ -170,10 +168,10 @@ async function main() {
   if (!session || !limits.valid || session.active !== true
       || session.perTxLimit !== PER_TX || session.dailyCap !== DAILY
       || session.spendingCap !== LIFETIME || scope.length !== 1 || scope[0] !== "ComputeChannel"
-      || limits.perTxLimit < MAX_ESCROW || limits.dailyRemaining < MAX_ESCROW
-      || limits.lifetimeRemaining < MAX_ESCROW || limits.circuitBreaker?.tripped) {
+      || availableEscrow(limits) <= 0n || limits.circuitBreaker?.tripped) {
     return FINAL("skipped", "spend_cap_reached_or_policy_mismatch");
   }
+  const spendBudget = availableEscrow(limits);
 
   let endpointAd;
   try { endpointAd = JSON.parse(adText); }
@@ -190,7 +188,7 @@ async function main() {
 
   stage = "offer";
   const options = {
-    api, signer: delegate, miner, model, maxFlop: MAX_ESCROW, maxTokens: 16,
+    api, signer: delegate, miner, model, maxFlop: spendBudget, maxTokens: 16,
     maxDurationSeconds: 1200, via: "offer", endpoint: adFields.endpoint,
     indexerUrl: OFFICIAL_INDEXER, maxFeeMultiplierRaw: 5_000_000_000_000_000_000n,
   };
@@ -202,7 +200,7 @@ async function main() {
       && sameBytes(offer.enclaveKey, adFields.enclaveKey)
       && sameBytes(offer.modelHash, identity.modelHash)
       && offer.precision === identity.precision
-      && offer.minEscrow <= MAX_ESCROW
+      && offer.minEscrow <= spendBudget
       && offer.maxDuration >= runtime.maxDuration);
   if (!offerEntry) return FINAL("skipped", "no_matching_signed_offer");
 
@@ -256,8 +254,7 @@ async function main() {
     }
     const escrow = BigInt(String(args[5]));
     const freshLimits = await sdk.checkSessionLimits(api, owner, delegate.address);
-    if (!freshLimits.valid || escrow > MAX_ESCROW || escrow > freshLimits.perTxLimit
-        || escrow > freshLimits.dailyRemaining || escrow > freshLimits.lifetimeRemaining
+    if (!freshLimits.valid || !escrowWithinCaps(escrow, freshLimits)
         || freshLimits.circuitBreaker?.tripped) {
       gateFailure = "session_budget_unavailable";
       throw new Error(gateFailure);
@@ -277,7 +274,7 @@ async function main() {
     tx_hash: result.settleTx,
     block_number: block,
     miner,
-    max_flop: "0.9",
+    max_flop: "3.5",
     miner_paid_planck: result.settlement.minerPaid.toString(),
     burned_planck: result.settlement.burned.toString(),
   });
