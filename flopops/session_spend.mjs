@@ -5,9 +5,10 @@
 import { spawn } from "node:child_process";
 import { createRequire } from "node:module";
 import { randomBytes } from "node:crypto";
-import { dirname, join, resolve } from "node:path";
+import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { availableEscrow, DAILY, escrowWithinCaps, LIFETIME, PER_TX } from "./session_caps.mjs";
+import { sdkDistDirectory } from "./sdk_dist.mjs";
 
 const FINAL = (status, reason, extra = {}) => {
   process.stdout.write(`${JSON.stringify({ status, ...(reason ? { reason } : {}), ...extra })}\n`);
@@ -132,8 +133,7 @@ async function main() {
       || registration.lifetime_flop !== "9") return FINAL("skipped", "session_policy_mismatch");
 
   const require = createRequire(import.meta.url);
-  const sdkEntry = require.resolve("@flop-labs/sdk");
-  const sdkDist = dirname(sdkEntry);
+  const sdkDist = sdkDistDirectory(require.resolve);
   const internal = (path) => import(pathToFileURL(resolve(sdkDist, path)).href);
   const [apiModule, keyringModule, cryptoModule, sdk, admission, direct, directChain,
     submitters, chainModule] = await Promise.all([
