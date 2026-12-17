@@ -490,6 +490,29 @@ The 5x ceiling remains in force pending a bounded total-fee decision; no new
 settlement was dispatched. Session migration, schedules and repository
 variables remain unchanged.
 
+#### Delegate funding policy for a capped m49 session
+
+Finalized [read-only run 50001786593](https://github.com/0o0r7/ops-core/actions/runs/50001786593)
+showed the existing delegate account at zero free balance; the session delegate
+pays `executeViaSession` transaction fees. The actual wrapped open and timeout
+fee quotes in [run 50001822992](https://github.com/0o0r7/ops-core/actions/runs/50001822992)
+were approximately 0.775 and 0.885 FLOP at a 56.44x multiplier. Their sum
+exceeded the approved 1.5 FLOP total network-fee budget, and the multiplier
+also exceeded the 50x candidate ceiling. No settlement was dispatched.
+
+The one-shot funding workflow has separate `prepare` and `fund` modes. It
+permits only the registered owner to transfer exactly 1.25 FLOP to the
+registered delegate, and only while the delegate has zero free balance.
+It requires the deployed runtime's 100x multiplier cap, checks the chain
+identity, and bounds the owner's funding fee to 0.25 FLOP using a 100x
+worst-case multiplier with 10% headroom. The sum of that maximum fee and the
+delegate's funded balance is at most 1.5 FLOP. The transfer fingerprint is
+committed before the single broadcast. An uncertain transfer stays parked
+for finalized reconciliation; neither mode enables the m49 schedule or
+changes the session's 0.9/0.9/9 spend policy. A funded delegate alone is not
+permission to open a channel: a later attempt still needs a fresh signed
+offer, all admission gates, and a bounded recovery budget.
+
 ### T5 — Dashboard (read-only)
 `web/` reads public repo data via GitHub API (no client token): DID status,
 claim age, spend, escrow, knowledge index. Deploy to GitHub Pages.
