@@ -282,6 +282,32 @@ be described as a verified signed endpoint advertisement. A durable intent stops
 repeat executions. Any rate-limit/Retry-After or uncertain outcome stops progress.
 This is not permission to dispatch migration or change schedule variables.
 
+#### m49 Actions attempt — 2026-12-17
+
+The authorized offer/proof substitution was implemented in PR #18, merged as
+`fa68a8d` after green CI. Eight Node tests passed. Gitleaks initially classified
+the exact supervisor-published enclave verification key as a generic API key;
+an exact-match exception for that public key resolved the false positive.
+No private key or credential value was added.
+
+Exactly one manual execution was dispatched on main:
+[run 49948068741](https://github.com/0o0r7/ops-core/actions/runs/49948068741).
+The operator-thread check passed: #3771 still contained only our ad request.
+The bounded, proxy-free mailbox GET from GitHub Actions returned HTTP 403 with
+no Retry-After at `2026-12-17T01:09:52Z`. No retry or alternate nonce was attempted.
+This is an HTTP refusal in the Actions environment, not the Cloud sandbox TCP
+failure and not proof of a general mailbox outage.
+
+The job stopped before committing a spend intent or invoking the repository
+runner. Nonce `9148980730884481757` could not be independently retrieved or
+verified. Signature, unspent status, expiry margin, endpoint proof, calibration
+and current allowance gates were not established by this execution. There was
+no SDK rejection, runner FINAL, state commit, miner POST or on-chain transaction.
+No settlement hash or finalized settlement block exists for this attempt; no
+inference spend was incurred. Migration dispatch, schedules and repository
+variables were not changed. Resume only after reviewing the HTTP refusal and
+re-establishing fresh authorized offer and admission evidence.
+
 ### T5 — Dashboard (read-only)
 `web/` reads public repo data via GitHub API (no client token): DID status,
 claim age, spend, escrow, knowledge index. Deploy to GitHub Pages.
