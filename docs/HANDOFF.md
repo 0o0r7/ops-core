@@ -450,6 +450,44 @@ the observed m49 backend name while retaining SDK signature verification and
 exact comparison of every registry-bound field. A new one-shot attempt must
 still use a fresh signed offer and repeat all chain and endpoint checks.
 
+#### m49 v4 reconciliation and fee gate — 2026-12-17
+
+PR #29 (`deadb08`) pinned the signed m49 backend name, retained the SDK proof
+signature and all registry-bound checks, and advanced one-shot evidence to v4;
+CI passed. A fresh signed 0.47 FLOP offer with nonce
+`16770912424735912333` was submitted once in
+[run 49996787094](https://github.com/0o0r7/ops-core/actions/runs/49996787094).
+The runner verified the signature and found the nonce unused at finalized block
+`1526385`, with 266 blocks until expiry, exceeding the required 200-block margin.
+Intent commit `9327617` and result commit `ddadf54` recorded the sanitized
+FINAL:
+
+```json
+{"admission":"signed_offer_plus_live_endpoint_proof","offer_source":"supervisor_supplied_verified_offline","status":"unknown","reason":"session_reconciliation_required"}
+```
+
+No pre-escrow record or transaction hash was produced. The result was treated
+as uncertain until read-only finality checks. PR #30 (`040c348`) added a
+signer-free reconciliation query. [Run 49997311087](https://github.com/0o0r7/ops-core/actions/runs/49997311087)
+at finalized block `1526483` found `nonce_used=false` and
+`channel_present=false`. [Run 49998263164](https://github.com/0o0r7/ops-core/actions/runs/49998263164)
+reconfirmed both at finalized block `1526692`, beyond the offer's expiry block
+`1526651`. The append-only `state/m49-v4-reconciliation.json` records that no
+finalized offer channel was opened; the original uncertain result remains
+unchanged. No escrow or m49 settlement spend occurred.
+
+The no-transaction SDK [pre-open run 49997933910](https://github.com/0o0r7/ops-core/actions/runs/49997933910)
+isolated `sdk_fee_guard_failed`, with valid session limits and an unused offer.
+The runner's configured fee multiplier ceiling is 5x. The finalized multiplier
+was `48995581239140555482` raw (approximately 48.996x) in
+[run 49998263164](https://github.com/0o0r7/ops-core/actions/runs/49998263164).
+[Run 49998630328](https://github.com/0o0r7/ops-core/actions/runs/49998630328)
+estimated the channel-open transaction fee at `568003069815382913` planck
+(about 0.568 FLOP), excluding the 0.47 FLOP escrow and later transaction fees.
+The 5x ceiling remains in force pending a bounded total-fee decision; no new
+settlement was dispatched. Session migration, schedules and repository
+variables remain unchanged.
+
 ### T5 — Dashboard (read-only)
 `web/` reads public repo data via GitHub API (no client token): DID status,
 claim age, spend, escrow, knowledge index. Deploy to GitHub Pages.
