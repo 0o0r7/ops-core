@@ -8,11 +8,12 @@ import { randomBytes } from "node:crypto";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { registeredPolicy, sessionMatchesPolicy, policyBudget } from "./session_policy.mjs";
+import { suppliedOfferResponse, isOfferListing, verifySuppliedOffline } from "./supplied_offer.mjs";
 import { M49, eligibleM49 } from "./m49_policy.mjs";
 import { sdkDistDirectory } from "./sdk_dist.mjs";
 
 const FINAL = (status, reason, extra = {}) => {
-  process.stdout.write(`${JSON.stringify({ ...(process.env.FLOP_M49_OFFER_PROOF === "true" ? { admission: "signed_offer_plus_live_endpoint_proof" } : {}), status, ...(reason ? { reason } : {}), ...extra })}\n`);
+  process.stdout.write(`${JSON.stringify({ ...(process.env.FLOP_M49_OFFER_PROOF === "true" ? { admission: "signed_offer_plus_live_endpoint_proof", ...(process.env.FLOP_SUPPLIED_OFFER_PATH ? { offer_source: "supervisor_supplied_verified_offline" } : {}) } : {}), status, ...(reason ? { reason } : {}), ...extra })}\n`);
 };
 
 // Third-party libraries must never print raw responses, signer data or stack traces.
@@ -22,7 +23,15 @@ console.warn = () => {};
 console.error = () => {};
 
 let rateStopped = false;
-function safeFetch(input, init = {}) {
+async function safeFetch(input, init = {}) {
+  if (process.env.FLOP_SUPPLIED_OFFER_PATH && isOfferListing(input)) {
+    if (rateStopped) return new Response(null, { status: 599 });
+    const fs = await import("node:fs/promises");
+    const body = suppliedOfferResponse(await fs.readFile(process.env.FLOP_SUPPLIED_OFFER_PATH, "utf8"));
+    // An explicitly labelled local source adapter, not a network mailbox response.
+    // SDK 0.17.1 still validates signature/genesis/terms and queries nonce at finality.
+    return new Response(body, { status: 200, headers: { "content-type": "application/json" } });
+  }
   if (rateStopped) return Promise.resolve(new Response(null, { status: 599 }));
   return new Promise(async (resolveFetch) => {
     let child;
@@ -148,6 +157,16 @@ async function main() {
   const registration = policy.registration;
   if (registration.owner !== owner) return FINAL("skipped", "session_policy_mismatch");
 
+  if (substitute && process.env.FLOP_SUPPLIED_OFFER_PATH) {
+    stage = "offer";
+    await verifySuppliedOffline(await fs.readFile(process.env.FLOP_SUPPLIED_OFFER_PATH, "utf8"));
+    await fs.writeFile("state/m49-offline-verification.json", JSON.stringify({
+      offer_source: "supervisor_supplied_verified_offline", signature_valid: true,
+      sdk: "0.17.1", nonce: M49.nonce.toString(),
+      chain_checks_complete: false,
+    }) + "\n");
+  }
+
   const require = createRequire(import.meta.url);
   const sdkDist = sdkDistDirectory(require.resolve);
   const internal = (path) => import(pathToFileURL(resolve(sdkDist, path)).href);
@@ -166,12 +185,13 @@ async function main() {
 
   stage = "chain";
   provider = new apiModule.WsProvider(TESTNET_RPC, false, {}, 30_000);
+  api = new apiModule.ApiPromise({ provider, noInitWarn: true });
   let connectTimer;
   try {
-    api = await Promise.race([
+    await Promise.race([
       (async () => {
         await provider.connect();
-        return apiModule.ApiPromise.create({ provider, noInitWarn: true });
+        await api.isReadyOrError;
       })(),
       new Promise((_, reject) => {
         connectTimer = setTimeout(() => reject(new Error("chain_connect_timeout")), 45_000);
@@ -310,7 +330,8 @@ async function main() {
     if (substitute) {
       const fs = await import("node:fs/promises");
       await fs.writeFile("state/m49-pre-escrow.json", JSON.stringify({
-        admission: "signed_offer_plus_live_endpoint_proof", miner, model,
+        admission: "signed_offer_plus_live_endpoint_proof",
+        ...(process.env.FLOP_SUPPLIED_OFFER_PATH ? { offer_source: "supervisor_supplied_verified_offline" } : {}), miner, model,
         offer_nonce: M49.nonce.toString(), escrow_planck: escrow.toString(),
         policy_per_tx: policy.perTx.toString(), policy_daily: policy.daily.toString(),
         policy_lifetime: policy.sessionCap.toString(), gates_verified: true,
@@ -352,7 +373,7 @@ async function findFinalizedBlock(chainApi, txHash) {
 
 main().catch((error) => FINAL(gateFailure ? "skipped" : stage === "settlement" ? "unknown" : "skipped",
   rateStopped ? "rate_limited" : gateFailure ?? errorReason(), {
-    ...(typeof error?.message === "string" && /^(info proof refused: HTTP [0-9]{3}|session offer discovery HTTP [0-9]{3}; check that this indexer serves GET \/api\/session-offers|chain_connect_timeout)$/.test(error.message)
+    ...(typeof error?.message === "string" && /^(info proof refused: HTTP [0-9]{3}|session offer discovery HTTP [0-9]{3}; check that this indexer serves GET \/api\/session-offers|chain_connect_timeout|supplied_offer_signature_invalid|supplied_offer_nonce_missing_or_duplicate)$/.test(error.message)
       ? { sdk_error: error.message } : {}),
     ...(HEX_32.test(error?.txHash ?? "") ? { tx_hash: error.txHash } : {}),
   })).finally(async () => {

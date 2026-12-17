@@ -308,6 +308,35 @@ inference spend was incurred. Migration dispatch, schedules and repository
 variables were not changed. Resume only after reviewing the HTTP refusal and
 re-establishing fresh authorized offer and admission evidence.
 
+#### Three-host diagnostic and supervisor-supplied offer
+
+The diagnostic workflow was added in PR #20 (`a8d1d71`). Exactly one
+[Actions diagnostic run 49949339199](https://github.com/0o0r7/ops-core/actions/runs/49949339199)
+made one bounded, proxy-free HEAD request per host. Results: mailbox `/` HTTP 404,
+m49 `/` HTTP 401, gateway `/` HTTP 200; all curl exits were zero, no Retry-After.
+This establishes HTTP reachability for those HEAD requests, not functional RPC
+or proof readiness. The all-three-403 stop condition was not met. No mailbox
+GET was repeated by this diagnostic.
+
+The supervisor authorized supplying the full public offer response as the
+`offer_json` workflow input instead of fetching mailbox offers. The updated exact
+nonce is `6016531560315586640`, escrow 0.47 FLOP, advertised expiry 1516630 and
+maxDuration 3600; all other miner/model/enclave and original-session caps remain.
+The supplied signature was checked locally with SDK 0.17.1 and pinned genesis;
+it verified, and changing a signed expiry field failed verification. Freshness
+and unused status are separate chain checks and are not established by this test.
+
+The runner verifies the supplied signature before connecting to RPC and records
+`offer_source=supervisor_supplied_verified_offline`. A local source adapter supplies
+only the selected signed row to the pinned SDK offer verifier; it sends no network
+GET to the mailbox. The SDK continues to check runtime fee profile, signature,
+model, precision and unused nonce at a finalized head. The >200-block margin and
+chain recheck immediately before escrow remain. The original signed-offer plus
+live endpoint-proof admission substitution remains explicit. Public raw input is
+read from the workflow event file into a temporary file, not interpolated into
+shell commands, printed in logs or committed as a raw response. It is removed in
+an always step. No migration, schedule or variable change is authorized.
+
 ### T5 — Dashboard (read-only)
 `web/` reads public repo data via GitHub API (no client token): DID status,
 claim age, spend, escrow, knowledge index. Deploy to GitHub Pages.
