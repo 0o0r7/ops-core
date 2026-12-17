@@ -5,8 +5,10 @@ export function suppliedOfferResponse(text) {
   if (typeof text !== "string" || Buffer.byteLength(text) > 65536) throw new Error("supplied_offer_invalid");
   const value = JSON.parse(text);
   if (!Array.isArray(value.data) || value.data.length > 100) throw new Error("supplied_offer_invalid");
-  const rows = value.data.filter(row => row?.offer?.nonce === M49.nonce.toString());
-  if (rows.length !== 1) throw new Error("supplied_offer_nonce_missing_or_duplicate");
+  const rows = value.data;
+  if (rows.length !== 1 || typeof rows[0]?.offer?.nonce !== "string"
+      || !/^[0-9]+$/.test(rows[0].offer.nonce))
+    throw new Error("supplied_offer_nonce_missing_or_duplicate");
   // Do not expose mailbox annotations to downstream consumers or evidence output.
   return JSON.stringify({ data: [{ offer: rows[0].offer, minerSignature: rows[0].minerSignature }] });
 }
@@ -43,7 +45,7 @@ export async function finalizedSuppliedOffer(api, signed, miner, budget) {
   const [at, header] = await Promise.all([api.at(head), api.rpc.chain.getHeader(head)]);
   const block = BigInt(header.number.toString());
   const { eligibleM49 } = await import("./m49_policy.mjs");
-  if (!eligibleM49(signed.offer, block) || signed.offer.minEscrow > budget) {
+  if (!eligibleM49(signed.offer, block, signed.offer.nonce, budget)) {
     throw new Error("supplied_offer_terms_or_expiry_invalid");
   }
   const { createRequire } = await import("node:module");

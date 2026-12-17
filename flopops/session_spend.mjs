@@ -158,12 +158,16 @@ async function main() {
   if (registration.owner !== owner) return FINAL("skipped", "session_policy_mismatch");
 
   let suppliedSigned;
+  let selectedNonce;
+  let selectedEscrow;
   if (substitute && process.env.FLOP_SUPPLIED_OFFER_PATH) {
     stage = "offer";
     suppliedSigned = await verifySuppliedOffline(await fs.readFile(process.env.FLOP_SUPPLIED_OFFER_PATH, "utf8"));
-    await fs.writeFile("state/m49-offline-verification-v2.json", JSON.stringify({
+    selectedNonce = suppliedSigned.offer.nonce;
+    selectedEscrow = suppliedSigned.offer.minEscrow;
+    await fs.writeFile("state/m49-offline-verification-v3.json", JSON.stringify({
       offer_source: "supervisor_supplied_verified_offline", signature_valid: true,
-      sdk: "0.17.1", nonce: M49.nonce.toString(),
+      sdk: "0.17.1", nonce: selectedNonce.toString(),
       chain_checks_complete: false,
     }) + "\n");
   }
@@ -216,8 +220,9 @@ async function main() {
       || policyBudget(limits, policy) <= 0n || limits.circuitBreaker?.tripped) {
     return FINAL("skipped", "spend_cap_reached_or_policy_mismatch");
   }
-  const spendBudget = substitute ? M49.escrow : policyBudget(limits, policy);
+  const spendBudget = substitute ? selectedEscrow : policyBudget(limits, policy);
   if (substitute && (miner !== M49.miner || model !== M49.model || policy.maxFlop !== "0.9"
+      || spendBudget <= 0n || spendBudget > M49.maxEscrow
       || spendBudget > policyBudget(limits, policy))) return FINAL("skipped", "m49_policy_mismatch");
 
   let endpointAd;
@@ -250,7 +255,7 @@ async function main() {
   const offers = substitute ? verifiedOffers.offers : await runtime.offers(identity);
   const offerEntry = offers.find(({ offer }) => !offer.forward
       && direct.sameSessionAccount(offer.miner, miner)
-      && (substitute ? eligibleM49(offer, verifiedOffers.finalizedBlock)
+      && (substitute ? eligibleM49(offer, verifiedOffers.finalizedBlock, selectedNonce, selectedEscrow)
         : sameBytes(offer.enclaveKey, adFields.enclaveKey))
       && sameBytes(offer.modelHash, identity.modelHash)
       && offer.precision === identity.precision
@@ -258,12 +263,12 @@ async function main() {
       && offer.maxDuration >= runtime.maxDuration);
   if (!offerEntry) return FINAL("skipped", "no_matching_signed_offer");
   if (substitute) {
-    await fs.writeFile("state/m49-chain-verification-v2.json", JSON.stringify({
+    await fs.writeFile("state/m49-chain-verification-v3.json", JSON.stringify({
       offer_source: "supervisor_supplied_verified_offline", signature_valid: true,
       chain_checks_complete: true, finalized_block: verifiedOffers.finalizedBlock.toString(),
       finalized_hash: verifiedOffers.finalizedHash, nonce_unspent: true,
       expiry_margin_blocks: (offerEntry.offer.expiry - verifiedOffers.finalizedBlock).toString(),
-      nonce: M49.nonce.toString(), sdk: "0.17.1",
+      nonce: selectedNonce.toString(), sdk: "0.17.1",
     }) + "\n");
   }
   if (substitute) {
@@ -324,9 +329,9 @@ async function main() {
     if (rateStopped) { gateFailure = "rate_limited"; throw new Error(gateFailure); }
     if (substitute) {
       const fresh = await finalizedSuppliedOffer(api, suppliedSigned, miner, spendBudget);
-      const same = fresh.offers.find(entry => eligibleM49(entry.offer, fresh.finalizedBlock)
+      const same = fresh.offers.find(entry => eligibleM49(entry.offer, fresh.finalizedBlock, selectedNonce, selectedEscrow)
         && sameBytes(entry.minerSignature, offerEntry.minerSignature));
-      if (!same || escrow !== M49.escrow) {
+      if (!same || escrow !== selectedEscrow) {
         gateFailure = "offer_changed_or_unavailable"; throw new Error(gateFailure);
       }
     }
@@ -339,10 +344,10 @@ async function main() {
     }
     if (substitute) {
       const fs = await import("node:fs/promises");
-      await fs.writeFile("state/m49-pre-escrow-v2.json", JSON.stringify({
+      await fs.writeFile("state/m49-pre-escrow-v3.json", JSON.stringify({
         admission: "signed_offer_plus_live_endpoint_proof",
         ...(process.env.FLOP_SUPPLIED_OFFER_PATH ? { offer_source: "supervisor_supplied_verified_offline" } : {}), miner, model,
-        offer_nonce: M49.nonce.toString(), escrow_planck: escrow.toString(),
+        offer_nonce: selectedNonce.toString(), escrow_planck: escrow.toString(),
         policy_per_tx: policy.perTx.toString(), policy_daily: policy.daily.toString(),
         policy_lifetime: policy.sessionCap.toString(), gates_verified: true,
       }) + "\n");
@@ -363,7 +368,7 @@ async function main() {
     block_number: block,
     miner,
     max_flop: policy.maxFlop,
-    ...(substitute ? { admission: "signed_offer_plus_live_endpoint_proof", offer_nonce: M49.nonce.toString(), escrow_planck: M49.escrow.toString() } : {}),
+    ...(substitute ? { admission: "signed_offer_plus_live_endpoint_proof", offer_nonce: selectedNonce.toString(), escrow_planck: selectedEscrow.toString() } : {}),
     miner_paid_planck: result.settlement.minerPaid.toString(),
     burned_planck: result.settlement.burned.toString(),
   });
