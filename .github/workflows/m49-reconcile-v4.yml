@@ -1,0 +1,22 @@
+name: m49-reconcile-v4
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: m49-reconcile-v4-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  reconcile:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install pinned SDK
+        run: npm ci --prefix flopops --ignore-scripts --no-audit --no-fund
+      - name: Read finalized nonce and channel without a signer
+        run: timeout 120 node flopops/m49_reconcile_v4.mjs 2>/dev/null
