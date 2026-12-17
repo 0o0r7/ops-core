@@ -185,12 +185,13 @@ async function main() {
 
   stage = "chain";
   provider = new apiModule.WsProvider(TESTNET_RPC, false, {}, 30_000);
+  api = new apiModule.ApiPromise({ provider, noInitWarn: true });
   let connectTimer;
   try {
-    api = await Promise.race([
+    await Promise.race([
       (async () => {
         await provider.connect();
-        return apiModule.ApiPromise.create({ provider, noInitWarn: true });
+        await api.isReadyOrError;
       })(),
       new Promise((_, reject) => {
         connectTimer = setTimeout(() => reject(new Error("chain_connect_timeout")), 45_000);
