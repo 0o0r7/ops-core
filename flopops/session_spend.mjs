@@ -126,11 +126,19 @@ async function main() {
   if (!/^[0-9a-fA-F]{64}$/.test(seedHex) || !owner || !miner || !model || !adText
       || adText.length > 16_384) return FINAL("skipped", "endpoint_ad_missing");
 
-  const registration = JSON.parse(await (await import("node:fs/promises")).readFile("state/session-registration.json", "utf8"));
+  const fs = await import("node:fs/promises");
+  const original = JSON.parse(await fs.readFile("state/session-registration.json", "utf8"));
+  const registration = JSON.parse(await fs.readFile("state/session-migration/registered.json", "utf8"));
+  const carriedSpent = BigInt(registration.carried_spent_planck);
+  const sessionCap = BigInt(registration.session_cap_planck);
   if (registration.owner !== owner || registration.genesis !== TESTNET_GENESIS
+      || registration.owner !== original.owner || registration.delegate !== original.delegate
       || registration.status !== "registered" || registration.scope !== "ComputeChannel"
       || registration.per_tx_flop !== "3.5" || registration.daily_flop !== "4"
-      || registration.lifetime_flop !== "9") return FINAL("skipped", "session_policy_mismatch");
+      || carriedSpent < 0n || sessionCap <= 0n || carriedSpent + sessionCap !== LIFETIME
+      || registration.lifetime_ceiling_planck !== LIFETIME.toString()) {
+    return FINAL("skipped", "session_policy_mismatch");
+  }
 
   const require = createRequire(import.meta.url);
   const sdkDist = sdkDistDirectory(require.resolve);
@@ -167,7 +175,7 @@ async function main() {
   const scope = session?.allowedPallets?.map(palletName) ?? [];
   if (!session || !limits.valid || session.active !== true
       || session.perTxLimit !== PER_TX || session.dailyCap !== DAILY
-      || session.spendingCap !== LIFETIME || scope.length !== 1 || scope[0] !== "ComputeChannel"
+      || session.spendingCap !== sessionCap || scope.length !== 1 || scope[0] !== "ComputeChannel"
       || availableEscrow(limits) <= 0n || limits.circuitBreaker?.tripped) {
     return FINAL("skipped", "spend_cap_reached_or_policy_mismatch");
   }

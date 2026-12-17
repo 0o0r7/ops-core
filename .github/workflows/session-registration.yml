@@ -1,11 +1,18 @@
 name: session-registration
 on:
   workflow_dispatch:
+    inputs:
+      migrate:
+        description: Migrate existing T6 policy preserving lifetime spend
+        type: boolean
+        default: false
 permissions:
   contents: write
 concurrency:
   group: session-registration-${{ github.ref }}
   cancel-in-progress: true
+env:
+  MIGRATION_FLAG: ${{ inputs.migrate && '--migrate' || '' }}
 jobs:
   register:
     runs-on: ubuntu-latest
@@ -34,17 +41,18 @@ jobs:
             --identity-pem "$credential_dir/identity.pem" \
             --wallet-keystore "$credential_dir/wallet-keystore.json"
           python3 flopops/register_session.py \
-            prepare \
+            prepare $MIGRATION_FLAG \
             --wallet-keystore "$credential_dir/wallet-keystore.json"
       - name: Commit pending registration intent
         run: |
           git config user.name github-actions[bot]
           git config user.email 41898282+github-actions[bot]@users.noreply.github.com
           git add -f state/session-registration.json
+          if [ -d state/session-migration ]; then git add -f state/session-migration; fi
           if git diff --cached --quiet; then exit 0; fi
           git commit -m "state: prepare bounded session registration"
           git push
-      - name: Sign bounded registration
+      - name: Sign registration or revoke old migration session
         env:
           DID_PASSPHRASE: ${{ secrets.DID_PASSPHRASE }}
           DID_WALLET_KEYSTORE_JSON: ${{ secrets.DID_WALLET_KEYSTORE_JSON }}
@@ -56,17 +64,18 @@ jobs:
           mkdir -p -m 700 -- "$credential_dir"
           printf '%s' "$DID_WALLET_KEYSTORE_JSON" > "$credential_dir/wallet-keystore.json"
           python3 flopops/register_session.py \
-            sign \
+            sign $MIGRATION_FLAG \
             --wallet-keystore "$credential_dir/wallet-keystore.json"
       - name: Commit signed transaction fingerprint
         run: |
           git config user.name github-actions[bot]
           git config user.email 41898282+github-actions[bot]@users.noreply.github.com
           git add -f state/session-registration.json
+          if [ -d state/session-migration ]; then git add -f state/session-migration; fi
           if git diff --cached --quiet; then exit 0; fi
           git commit -m "state: record bounded session transaction"
           git push
-      - name: Submit bounded registration
+      - name: Submit registration or create capped replacement
         env:
           DID_PASSPHRASE: ${{ secrets.DID_PASSPHRASE }}
           DID_WALLET_KEYSTORE_JSON: ${{ secrets.DID_WALLET_KEYSTORE_JSON }}
@@ -78,7 +87,7 @@ jobs:
           mkdir -p -m 700 -- "$credential_dir"
           printf '%s' "$DID_WALLET_KEYSTORE_JSON" > "$credential_dir/wallet-keystore.json"
           python3 flopops/register_session.py \
-            submit \
+            submit $MIGRATION_FLAG \
             --wallet-keystore "$credential_dir/wallet-keystore.json"
       - name: Commit finalized registration evidence
         if: always()
@@ -87,6 +96,7 @@ jobs:
           git config user.name github-actions[bot]
           git config user.email 41898282+github-actions[bot]@users.noreply.github.com
           git add -f state/session-registration.json
+          if [ -d state/session-migration ]; then git add -f state/session-migration; fi
           if git diff --cached --quiet; then exit 0; fi
           git commit -m "state: record session registration result"
           git push

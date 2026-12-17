@@ -17,7 +17,7 @@ try:
 except ImportError:  # Running this module directly from its file path.
     from credentials import wallet_decrypt
 
-RPC = "wss://testnet.flop.network/"
+RPC = "https://testnet.flop.network/"
 TESTNET_GENESIS = "0x918abd58fb16306b30ef3886514cfaebffecb4de43e82b6f8ec4795c43cfd800"
 FLOP = 10**18
 PER_TX_LIMIT = 9 * 10**17       # 0.9 FLOP
@@ -51,6 +51,7 @@ def main() -> int:
     parser.add_argument("stage", choices=("prepare", "sign", "submit"))
     parser.add_argument("--wallet-keystore", type=Path, required=True)
     parser.add_argument("--state-file", type=Path, default=DEFAULT_STATE)
+    parser.add_argument("--migrate", action="store_true", help="Migrate the existing policy using immutable evidence")
     args = parser.parse_args()
 
     seed_hex = os.environ.get("SESSION_KEY_SEED_HEX", "")
@@ -92,6 +93,15 @@ def main() -> int:
             return fail("runtime_duration_limit_changed")
         if runtime_constant(substrate, "MaxAllowedPallets") < len(ALLOWED_PALLETS):
             return fail("runtime_pallet_allowlist_unavailable")
+
+        if args.migrate:
+            try:
+                from .session_migration import migrate
+            except ImportError:
+                from session_migration import migrate
+            status = migrate(substrate, owner, delegate.ss58_address, args.stage)
+            print(f"FINAL|migration={status}|network=testnet")
+            return 0
 
         existing = substrate.query(
             "FlopSessionKeys", "DelegateSessions", [delegate.ss58_address]
