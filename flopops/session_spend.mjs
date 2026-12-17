@@ -7,7 +7,7 @@ import { createRequire } from "node:module";
 import { randomBytes } from "node:crypto";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { availableEscrow, DAILY, escrowWithinCaps, LIFETIME, PER_TX } from "./session_caps.mjs";
+import { registeredPolicy, sessionMatchesPolicy, policyBudget } from "./session_policy.mjs";
 import { sdkDistDirectory } from "./sdk_dist.mjs";
 
 const FINAL = (status, reason, extra = {}) => {
@@ -94,7 +94,6 @@ const TESTNET_GENESIS = "0x918abd58fb16306b30ef3886514cfaebffecb4de43e82b6f8ec47
 const OFFICIAL_INDEXER = "https://mailbox.testnet.flop.network";
 const MAX_AD_AGE_MS = 5 * 60_000;
 const CLOCK_SKEW_MS = 30_000;
-const MAX_ESCROW = PER_TX;
 const BLOCK_SCAN_LIMIT = 16;
 
 let api;
@@ -128,17 +127,20 @@ async function main() {
 
   const fs = await import("node:fs/promises");
   const original = JSON.parse(await fs.readFile("state/session-registration.json", "utf8"));
-  const registration = JSON.parse(await fs.readFile("state/session-migration/registered.json", "utf8"));
-  const carriedSpent = BigInt(registration.carried_spent_planck);
-  const sessionCap = BigInt(registration.session_cap_planck);
-  if (registration.owner !== owner || registration.genesis !== TESTNET_GENESIS
-      || registration.owner !== original.owner || registration.delegate !== original.delegate
-      || registration.status !== "registered" || registration.scope !== "ComputeChannel"
-      || registration.per_tx_flop !== "3.5" || registration.daily_flop !== "4"
-      || carriedSpent < 0n || sessionCap <= 0n || carriedSpent + sessionCap !== LIFETIME
-      || registration.lifetime_ceiling_planck !== LIFETIME.toString()) {
-    return FINAL("skipped", "session_policy_mismatch");
+  let migration = null;
+  let migrationStarted = false;
+  try {
+    const entries = await fs.readdir("state/session-migration");
+    migrationStarted = entries.length > 0;
+    if (entries.includes("registered.json")) {
+      migration = JSON.parse(await fs.readFile("state/session-migration/registered.json", "utf8"));
+    }
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
   }
+  const policy = registeredPolicy(original, migration, migrationStarted);
+  const registration = policy.registration;
+  if (registration.owner !== owner) return FINAL("skipped", "session_policy_mismatch");
 
   const require = createRequire(import.meta.url);
   const sdkDist = sdkDistDirectory(require.resolve);
@@ -173,13 +175,11 @@ async function main() {
     return String(value);
   };
   const scope = session?.allowedPallets?.map(palletName) ?? [];
-  if (!session || !limits.valid || session.active !== true
-      || session.perTxLimit !== PER_TX || session.dailyCap !== DAILY
-      || session.spendingCap !== sessionCap || scope.length !== 1 || scope[0] !== "ComputeChannel"
-      || availableEscrow(limits) <= 0n || limits.circuitBreaker?.tripped) {
+  if (!limits.valid || !sessionMatchesPolicy(session, policy) || scope.length !== 1 || scope[0] !== "ComputeChannel"
+      || policyBudget(limits, policy) <= 0n || limits.circuitBreaker?.tripped) {
     return FINAL("skipped", "spend_cap_reached_or_policy_mismatch");
   }
-  const spendBudget = availableEscrow(limits);
+  const spendBudget = policyBudget(limits, policy);
 
   let endpointAd;
   try { endpointAd = JSON.parse(adText); }
@@ -261,8 +261,9 @@ async function main() {
       throw new Error("signed_offer_required");
     }
     const escrow = BigInt(String(args[5]));
+    const freshSession = await sdk.getSession(api, owner, delegate.address);
     const freshLimits = await sdk.checkSessionLimits(api, owner, delegate.address);
-    if (!freshLimits.valid || !escrowWithinCaps(escrow, freshLimits)
+    if (!freshLimits.valid || !sessionMatchesPolicy(freshSession, policy) || (escrow <= 0n || escrow > policyBudget(freshLimits, policy))
         || freshLimits.circuitBreaker?.tripped) {
       gateFailure = "session_budget_unavailable";
       throw new Error(gateFailure);
@@ -282,7 +283,7 @@ async function main() {
     tx_hash: result.settleTx,
     block_number: block,
     miner,
-    max_flop: "3.5",
+    max_flop: policy.maxFlop,
     miner_paid_planck: result.settlement.minerPaid.toString(),
     burned_planck: result.settlement.burned.toString(),
   });
