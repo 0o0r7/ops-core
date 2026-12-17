@@ -492,6 +492,16 @@ variables remain unchanged.
 
 #### Delegate funding policy for a capped m49 session
 
+The one-shot [m49 v5 run 50088642193](https://github.com/0o0r7/ops-core/actions/runs/50088642193)
+used signed offer nonce `10736506644049807087` with 0.47 FLOP minimum
+escrow. Offline signature verification and finalized-chain checks passed at
+block 1542689: the nonce was unspent and expiry margin was 323 blocks. The
+runner returned `status=skipped, reason=network_fee_recovery_reserve_insufficient`
+before channel escrow. At finalized block 1542704 the owner's nonce remained
+12 and the delegate's nonce remained 0 with 1.25 FLOP free; no session
+transaction was submitted. This offer and one-shot intent must not be replayed.
+The fee multiplier was approximately 39.22x at the later read-only check.
+
 The corrected one-shot [funding run 50086060975](https://github.com/0o0r7/ops-core/actions/runs/50086060975)
 finalized the previously signed transfer in block 1542314, transaction
 `0x1c06b842e9b4d542ca9271b2bb3d9735675a2a22ef682b7bd6733a49f74a1e1d`.
