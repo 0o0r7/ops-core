@@ -1,10 +1,13 @@
 {
   "amount_planck": "1250000000000000000",
+  "block_number": 1542314,
   "delegate": "5Es3Efg7WcuH3hz6ifaACTd5dwqLztaQspbTL7p55HqyJ4r9",
+  "delegate_free_planck": "1250000000000000000",
   "genesis": "0x918abd58fb16306b30ef3886514cfaebffecb4de43e82b6f8ec4795c43cfd800",
   "max_funding_fee_planck": "250000000000000000",
   "network": "testnet",
   "owner": "5CvpfskrK48MtfqmH1NQnXHfGWTRBM8Vwo4YzCkQwvKuEbfq",
+  "owner_fee_paid_planck": "84993822250857115",
   "quoted_fee_planck": "125296331274489037",
   "reconciliation": {
     "cause": "substrate_interface_http_transport_rejected_result_handler_before_post",
@@ -16,7 +19,7 @@
     "run_id": "50003684883"
   },
   "runtime_spec_version": 1014057,
-  "status": "broadcast_attempted",
+  "status": "funded",
   "tx_hash": "0x1c06b842e9b4d542ca9271b2bb3d9735675a2a22ef682b7bd6733a49f74a1e1d",
   "worst_case_fee_planck": "243424295932805966"
 }
