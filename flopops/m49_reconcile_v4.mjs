@@ -50,12 +50,20 @@ try {
     ]);
     const feeQuery = at.query.transactionPayment?.nextFeeMultiplier;
     const feeMultiplier = typeof feeQuery === "function" ? (await feeQuery()).toString() : null;
+    let transferFeePlanck = null;
+    try {
+      const transfer = api.tx.balances?.transferKeepAlive?.(delegate, "2000000000000000000");
+      if (transfer) transferFeePlanck = (await transfer.paymentInfo(owner)).partialFee.toString();
+    } catch { /* A missing transfer quote is reported as null. */ }
     const channelValue = channel.isSome ? channel.unwrap() : null;
     report({ status: "finalized_read", finalized_block: header.number.toString(),
       nonce_used: used.isSome, channel_present: channel.isSome,
       fee_multiplier_raw: feeMultiplier,
       owner_free_planck: ownerAccount.data.free.toString(),
       delegate_free_planck: delegateAccount.data.free.toString(),
+      delegate_funding_quote_amount_planck: "2000000000000000000",
+      delegate_funding_fee_estimate_planck: transferFeePlanck,
+      existential_deposit_planck: api.consts.balances?.existentialDeposit?.toString() ?? null,
       runtime_spec_version: api.runtimeVersion.specVersion.toString(),
       channel_phase: channelValue?.get?.("phase")?.toString()
         ?? channelValue?.phase?.toString() ?? null });
