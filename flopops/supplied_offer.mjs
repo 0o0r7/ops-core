@@ -36,3 +36,27 @@ export async function verifySuppliedOffline(text) {
   }
   return signed;
 }
+
+/** Read the supplied signed row at one finalized chain head, without an indexer. */
+export async function finalizedSuppliedOffer(api, signed, miner, budget) {
+  const head = await api.rpc.chain.getFinalizedHead();
+  const [at, header] = await Promise.all([api.at(head), api.rpc.chain.getHeader(head)]);
+  const block = BigInt(header.number.toString());
+  const { eligibleM49 } = await import("./m49_policy.mjs");
+  if (!eligibleM49(signed.offer, block) || signed.offer.minEscrow > budget) {
+    throw new Error("supplied_offer_terms_or_expiry_invalid");
+  }
+  const { createRequire } = await import("node:module");
+  const { resolve } = await import("node:path");
+  const { pathToFileURL } = await import("node:url");
+  const { sdkDistDirectory } = await import("./sdk_dist.mjs");
+  const directory = sdkDistDirectory(createRequire(import.meta.url).resolve);
+  const { newSessionOfferFeeProfile } = await import(pathToFileURL(resolve(directory, "compute-channel/offers.js")).href);
+  const feeProfile = await newSessionOfferFeeProfile(at);
+  const maxTurns = Number(at.consts.computeChannel.maxSettlementTurns.toString());
+  if (signed.offer.feeProfile !== feeProfile || signed.offer.maxTurns < 1
+      || signed.offer.maxTurns > maxTurns) throw new Error("supplied_offer_runtime_terms_invalid");
+  const used = await at.query.computeChannel.usedOfferNonces(miner, signed.offer.nonce);
+  if (used.isSome !== false) throw new Error("supplied_offer_nonce_used_or_unknown");
+  return { offers: [signed], finalizedBlock: block, finalizedHash: head.toString() };
+}

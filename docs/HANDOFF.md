@@ -369,6 +369,21 @@ or alternate uploaded row was attempted. Review this evidence and obtain current
 authorized terms before any future execution. The historical registration record,
 migration state, schedules and repository variables were not changed.
 
+#### Finalized chain offer verification correction
+
+The supervisor identified that the supplied-offer branch still invoked SDK
+`listDirectSessionOffers`, which can fetch the 403-filtered mailbox listing.
+The corrected substitute path builds the offers array solely from the previously
+signature-verified supplied row. It reads the finalized head and runtime state
+from the chain: fee profile, maximum turns, nonce-unused storage and expiry more
+than 200 blocks beyond the finalized height. It repeats those chain checks
+immediately before escrow. `chain_checks_complete=true` is written only after
+these reads succeed; a failure does not claim nonce freshness or settlement.
+The existing forward, miner, model hash, precision, escrow and duration filters
+remain in the runner. A distinct v2 one-shot intent/result keeps the first
+skipped attempt's evidence intact. This correction is code readiness evidence,
+not evidence of a second live settlement.
+
 ### T5 — Dashboard (read-only)
 `web/` reads public repo data via GitHub API (no client token): DID status,
 claim age, spend, escrow, knowledge index. Deploy to GitHub Pages.
