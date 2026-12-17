@@ -4,6 +4,10 @@ title = "ops-core secret scanning"
 useDefault = true
 
 [allowlist]
-description = "Public DID identifier"
+description = "Public DID identifier and exact supervisor-published m49 enclave public key"
 regexTarget = "match"
-regexes = ['''z6Mkh2U8fX8i9FKpVurHKsSW62eziDJZFycBLM9UEDUprQU3''']
+# The second match is the exact public verification key pinned from the signed offer.
+regexes = [
+  '''z6Mkh2U8fX8i9FKpVurHKsSW62eziDJZFycBLM9UEDUprQU3''',
+  '''enclaveKey: "e07786645789bf13a061d0b40461befea38d73e9cea9f72b63734de1f4c8c44a"''',
+]
