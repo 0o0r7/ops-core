@@ -1,0 +1,102 @@
+name: m49-settlement
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: flop-daily-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  settlement:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install pinned SDK
+        run: npm ci --prefix flopops --ignore-scripts --no-audit --no-fund
+      - name: Recheck operator reply
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api 'repos/flop-labs/network/issues/3771/comments?per_page=100' > "$RUNNER_TEMP/m49-comments.json"
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          rows = json.loads((Path(os.environ['RUNNER_TEMP']) / 'm49-comments.json').read_text())
+          if len(rows) != 1 or rows[0]['id'] != 7767575362:
+              raise SystemExit('Operator thread changed: review before execution')
+          print('operator_reply=not_present')
+          PY
+      - name: Fetch mailbox once from Actions
+        run: |
+          python3 - <<'PY'
+          import json
+          from flopops.http_helper import request, HTTPClientError
+          url = 'https://mailbox.testnet.flop.network/api/session-offers?miner=5DegktgyqcFjEwYZSe9QxSc8rHSz26w9xe3K94yQRoGUmXKG&limit=100'
+          try:
+              response = request(url, timeout=20)
+              rows = json.loads(response.body)['data']
+              found = any(str(row['offer']['nonce']) == '9148980730884481757' for row in rows)
+              print(json.dumps({'http_status': response.status, 'target_nonce_present': found}))
+              if not found:
+                  raise SystemExit('Target nonce absent; no alternate offer authorized')
+          except HTTPClientError as error:
+              print(json.dumps({'reason':error.reason, 'status':error.status,
+                                'retry_after_seconds':error.retry_after_seconds}))
+              raise SystemExit(1)
+          PY
+      - name: Commit one-shot intent before runner execution
+        run: |
+          test ! -e state/m49-attempt.json
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          Path('state/m49-attempt.json').write_text(json.dumps({
+            'status': 'reconciliation_required', 'offer_nonce': '9148980730884481757',
+            'escrow_planck': '850000000000000000',
+            'admission': 'signed_offer_plus_live_endpoint_proof'
+          }) + '\n')
+          PY
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add -f state/m49-attempt.json
+          git commit -m 'state: record one-shot m49 settlement intent'
+          git push origin main
+      - name: Run exact capped session once
+        env:
+          SESSION_KEY_SEED_HEX: ${{ secrets.SESSION_KEY_SEED_HEX }}
+          DID_WALLET_ADDRESS: 5CvpfskrK48MtfqmH1NQnXHfGWTRBM8Vwo4YzCkQwvKuEbfq
+          FLOP_MINER_ACCOUNT: 5DegktgyqcFjEwYZSe9QxSc8rHSz26w9xe3K94yQRoGUmXKG
+          FLOP_MODEL_ID: qwen/qwen3-14b
+          FLOP_M49_OFFER_PROOF: 'true'
+        run: |
+          timeout 600 node flopops/session_spend.mjs > state/m49-result.json 2>/dev/null
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          data = json.loads(Path('state/m49-result.json').read_text())
+          print(json.dumps(data))
+          PY
+      - name: Preserve sanitized evidence
+        if: always()
+        run: |
+          if [ ! -f state/m49-attempt.json ]; then exit 0; fi
+          if [ ! -s state/m49-result.json ]; then
+            python3 - <<'PY'
+          import json
+          from pathlib import Path
+          Path('state/m49-result.json').write_text(json.dumps({'status':'unknown',
+              'reason':'runner_ended_without_final', 'admission':'signed_offer_plus_live_endpoint_proof'}) + '\n')
+          PY
+          fi
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add -f state/m49-result.json
+          if [ -f state/m49-pre-escrow.json ]; then git add -f state/m49-pre-escrow.json; fi
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m 'state: record sanitized m49 settlement result'
+          git push origin main
