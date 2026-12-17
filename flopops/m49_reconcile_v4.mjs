@@ -45,9 +45,12 @@ try {
       at.query.computeChannel.usedOfferNonces(M49.miner, intent.offer_nonce),
       at.query.computeChannel.channels(channelId),
     ]);
+    const feeQuery = at.query.transactionPayment?.nextFeeMultiplier;
+    const feeMultiplier = typeof feeQuery === "function" ? (await feeQuery()).toString() : null;
     const channelValue = channel.isSome ? channel.unwrap() : null;
     report({ status: "finalized_read", finalized_block: header.number.toString(),
       nonce_used: used.isSome, channel_present: channel.isSome,
+      fee_multiplier_raw: feeMultiplier,
       channel_phase: channelValue?.get?.("phase")?.toString()
         ?? channelValue?.phase?.toString() ?? null });
   }
