@@ -337,6 +337,38 @@ read from the workflow event file into a temporary file, not interpolated into
 shell commands, printed in logs or committed as a raw response. It is removed in
 an always step. No migration, schedule or variable change is authorized.
 
+#### Supplied-offer Actions result — 2026-12-17
+
+PR #21 was merged as `6d69847` after green CI (ten Node tests passed). Exactly one
+supplied-offer execution ran on main:
+[run 49950054659](https://github.com/0o0r7/ops-core/actions/runs/49950054659).
+The #3771 recheck still found no operator reply. No network mailbox GET was made;
+the public response was supplied as an input. Temporary input cleanup passed.
+
+The SDK 0.17.1 offline signature verification succeeded for nonce
+`6016531560315586640`. The runner then stopped at offer selection, before endpoint
+proof or escrow, with this sanitized final result:
+
+```json
+{"admission":"signed_offer_plus_live_endpoint_proof","offer_source":"supervisor_supplied_verified_offline","status":"skipped","reason":"no_matching_signed_offer"}
+```
+
+Intent commit: `80f584e`. Result/evidence commit: `37289e6`.
+`state/m49-offline-verification.json` records the valid signature and explicitly
+sets `chain_checks_complete=false`. The generic selection result does not identify
+which SDK/local offer filter excluded the row; do not assert a specific expiry,
+nonce-used, fee-profile or duration failure without additional evidence. Nonce
+unspent status and the >200-block freshness margin were not established as passing.
+The session policy stage was passed, but the signed-offer-plus-proof admission
+pair was not completed. No miner proof POST, escrow, settlement or refund occurred.
+No transaction hash or finalized settlement block exists; attempt spend was zero.
+The workflow job succeeded in recording a skipped result, not a settlement.
+
+The one-shot intent remains locked (`reconciliation_required`); no repeat dispatch
+or alternate uploaded row was attempted. Review this evidence and obtain current
+authorized terms before any future execution. The historical registration record,
+migration state, schedules and repository variables were not changed.
+
 ### T5 — Dashboard (read-only)
 `web/` reads public repo data via GitHub API (no client token): DID status,
 claim age, spend, escrow, knowledge index. Deploy to GitHub Pages.
