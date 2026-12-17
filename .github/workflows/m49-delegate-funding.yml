@@ -3,9 +3,9 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: Prepare a bounded intent, or sign and submit the prepared transfer once
+        description: Prepare, fund, or resume the reconciled HTTP transport attempt
         type: choice
-        options: [prepare, fund]
+        options: [prepare, fund, resume]
         required: true
         default: prepare
 permissions:
@@ -63,8 +63,17 @@ jobs:
           git add -f state/m49-delegate-funding.json
           git commit -m 'state: record bounded m49 funding fingerprint'
           git push origin main
+      - name: Mark one broadcast attempt before network submission
+        if: inputs.mode == 'fund' || inputs.mode == 'resume'
+        run: |
+          python3 flopops/fund_delegate.py mark --wallet-keystore "$RUNNER_TEMP/m49-funding/wallet-keystore.json"
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add -f state/m49-delegate-funding.json
+          git commit -m 'state: mark one m49 funding broadcast'
+          git push origin main
       - name: Submit the exact prepared transfer once
-        if: inputs.mode == 'fund'
+        if: inputs.mode == 'fund' || inputs.mode == 'resume'
         env:
           DID_PASSPHRASE: ${{ secrets.DID_PASSPHRASE }}
           SESSION_KEY_SEED_HEX: ${{ secrets.SESSION_KEY_SEED_HEX }}
@@ -72,7 +81,7 @@ jobs:
           python3 flopops/fund_delegate.py submit \
             --wallet-keystore "$RUNNER_TEMP/m49-funding/wallet-keystore.json"
       - name: Preserve finalized funding outcome
-        if: always() && inputs.mode == 'fund'
+        if: always() && (inputs.mode == 'fund' || inputs.mode == 'resume')
         run: |
           if [ ! -f state/m49-delegate-funding.json ]; then exit 0; fi
           git config user.name github-actions[bot]

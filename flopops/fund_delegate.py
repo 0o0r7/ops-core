@@ -9,14 +9,16 @@ import json
 import os
 from pathlib import Path
 
-from substrateinterface import Keypair, KeypairType, SubstrateInterface
+from substrateinterface import ExtrinsicReceipt, Keypair, KeypairType, SubstrateInterface
 
 try:
     from .credentials import wallet_decrypt
     from .funding_policy import FUND_AMOUNT, MAX_FUNDING_FEE, funding_gate
+    from .funding_rpc import submit_and_wait
 except ImportError:
     from credentials import wallet_decrypt
     from funding_policy import FUND_AMOUNT, MAX_FUNDING_FEE, funding_gate
+    from funding_rpc import submit_and_wait
 
 
 RPC = "https://testnet.flop.network/"
@@ -44,15 +46,20 @@ def free_balance(substrate: SubstrateInterface, address: str) -> int:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("stage", choices=("prepare", "sign", "submit"))
+    parser.add_argument("stage", choices=("prepare", "sign", "mark", "submit"))
     parser.add_argument("--wallet-keystore", type=Path, required=True)
     args = parser.parse_args()
     prior = json.loads(STATE.read_text()) if STATE.exists() else None
     if args.stage == "prepare" and prior:
         return fail("funding_attempt_already_exists")
-    if args.stage != "prepare" and (not prior or prior.get("status") != (
-            "pending" if args.stage == "sign" else "signed")):
+    expected = {"sign": ("pending",), "mark": ("signed", "transport_reconciled_no_broadcast"),
+                "submit": ("broadcast_attempted",)}
+    if args.stage != "prepare" and (not prior or prior.get("status") not in expected[args.stage]):
         return fail("funding_state_not_ready")
+    if args.stage == "mark":
+        store({**prior, "status": "broadcast_attempted"})
+        print("FINAL|delegate_funding=broadcast_attempted")
+        return 0
 
     seed_hex = os.environ.get("SESSION_KEY_SEED_HEX", "")
     if len(seed_hex) != 64 or any(ch not in "0123456789abcdefABCDEF" for ch in seed_hex):
@@ -116,14 +123,18 @@ def main() -> int:
         if tx_hash != prior.get("tx_hash"):
             return fail("signed_transaction_changed")
 
-        receipt = substrate.submit_extrinsic(extrinsic, wait_for_inclusion=True, wait_for_finalization=True)
-        if not receipt.is_success or receipt.extrinsic_hash != tx_hash:
+        block_hash = submit_and_wait(substrate, extrinsic, tx_hash)
+        if block_hash is None:
+            return fail("finalization_unconfirmed")
+        receipt = ExtrinsicReceipt(substrate=substrate, extrinsic_hash=tx_hash,
+                                   block_hash=block_hash, finalized=True)
+        if not receipt.is_success:
             return fail("finalized_transfer_not_confirmed")
         owner_after = free_balance(substrate, owner.ss58_address)
         delegate_after = free_balance(substrate, delegate.ss58_address)
         fee_paid = owner_before - owner_after - FUND_AMOUNT
         state = {**prior, "status": "funded", "tx_hash": tx_hash,
-                 "block_number": substrate.get_block_number(receipt.block_hash),
+                 "block_number": substrate.get_block_number(block_hash),
                  "owner_fee_paid_planck": str(fee_paid), "delegate_free_planck": str(delegate_after)}
         if fee_paid < 0 or fee_paid > MAX_FUNDING_FEE or delegate_after != FUND_AMOUNT:
             state["status"] = "reconciliation_required"

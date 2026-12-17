@@ -6,8 +6,17 @@
   "network": "testnet",
   "owner": "5CvpfskrK48MtfqmH1NQnXHfGWTRBM8Vwo4YzCkQwvKuEbfq",
   "quoted_fee_planck": "125296331274489037",
+  "reconciliation": {
+    "cause": "substrate_interface_http_transport_rejected_result_handler_before_post",
+    "delegate_free_planck": "0",
+    "finalized_block": 1527852,
+    "owner_free_planck": "8510982508365363364",
+    "owner_nonce": 11,
+    "pending_pool_match": false,
+    "run_id": "50003684883"
+  },
   "runtime_spec_version": 1014057,
-  "status": "signed",
+  "status": "transport_reconciled_no_broadcast",
   "tx_hash": "0x1c06b842e9b4d542ca9271b2bb3d9735675a2a22ef682b7bd6733a49f74a1e1d",
   "worst_case_fee_planck": "243424295932805966"
 }
