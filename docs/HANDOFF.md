@@ -482,8 +482,10 @@ The runner's configured fee multiplier ceiling is 5x. The finalized multiplier
 was `48995581239140555482` raw (approximately 48.996x) in
 [run 49998263164](https://github.com/0o0r7/ops-core/actions/runs/49998263164).
 [Run 49998630328](https://github.com/0o0r7/ops-core/actions/runs/49998630328)
-estimated the channel-open transaction fee at `568003069815382913` planck
-(about 0.568 FLOP), excluding the 0.47 FLOP escrow and later transaction fees.
+estimated the inner channel-open call at `568003069815382913` planck
+(about 0.568 FLOP), excluding the 0.47 FLOP escrow. The live runner wraps this
+call in `executeViaSession`, so this is not the delegate's actual transaction
+fee quote; the wrapped fee and any recovery fee require separate measurement.
 The 5x ceiling remains in force pending a bounded total-fee decision; no new
 settlement was dispatched. Session migration, schedules and repository
 variables remain unchanged.
