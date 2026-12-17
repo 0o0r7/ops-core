@@ -41,9 +41,12 @@ try {
     const owner = "5CvpfskrK48MtfqmH1NQnXHfGWTRBM8Vwo4YzCkQwvKuEbfq";
     const channelId = channelIdV1(api.genesisHash.toU8a(), decodeAddress(owner),
       decodeAddress(M49.miner), BigInt(intent.offer_nonce));
-    const [used, channel] = await Promise.all([
+    const delegate = "5Es3Efg7WcuH3hz6ifaACTd5dwqLztaQspbTL7p55HqyJ4r9";
+    const [used, channel, ownerAccount, delegateAccount] = await Promise.all([
       at.query.computeChannel.usedOfferNonces(M49.miner, intent.offer_nonce),
       at.query.computeChannel.channels(channelId),
+      at.query.system.account(owner),
+      at.query.system.account(delegate),
     ]);
     const feeQuery = at.query.transactionPayment?.nextFeeMultiplier;
     const feeMultiplier = typeof feeQuery === "function" ? (await feeQuery()).toString() : null;
@@ -51,6 +54,9 @@ try {
     report({ status: "finalized_read", finalized_block: header.number.toString(),
       nonce_used: used.isSome, channel_present: channel.isSome,
       fee_multiplier_raw: feeMultiplier,
+      owner_free_planck: ownerAccount.data.free.toString(),
+      delegate_free_planck: delegateAccount.data.free.toString(),
+      runtime_spec_version: api.runtimeVersion.specVersion.toString(),
       channel_phase: channelValue?.get?.("phase")?.toString()
         ?? channelValue?.phase?.toString() ?? null });
   }
