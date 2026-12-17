@@ -16,3 +16,16 @@ test("adapter intercepts only the official offer-list URL", () => {
   assert.equal(isOfferListing("https://m49.flopmesh.com/session/info-proof"), false);
   assert.equal(isOfferListing("https://other.test/api/session-offers"), false);
 });
+
+test("finalized chain check rejects stale signed terms before offering them", async () => {
+  const { finalizedSuppliedOffer } = await import("../flopops/supplied_offer.mjs");
+  const signed = { offer: { nonce: M49.nonce, miner: M49.miner, forward: false,
+    minEscrow: M49.escrow, maxDuration: 3600n, expiry: 1200n, precision: 2,
+    modelHash: Buffer.from(M49.modelHash, "hex"), enclaveKey: Buffer.from(M49.enclaveKey, "hex") } };
+  const api = { rpc: { chain: {
+    getFinalizedHead: async () => ({ toString: () => "finalized" }),
+    getHeader: async () => ({ number: { toString: () => "1000" } }),
+  } }, at: async () => ({}) };
+  await assert.rejects(finalizedSuppliedOffer(api, signed, M49.miner, M49.escrow),
+    /supplied_offer_terms_or_expiry_invalid/);
+});

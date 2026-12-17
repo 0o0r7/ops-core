@@ -8,7 +8,7 @@ import { randomBytes } from "node:crypto";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { registeredPolicy, sessionMatchesPolicy, policyBudget } from "./session_policy.mjs";
-import { suppliedOfferResponse, isOfferListing, verifySuppliedOffline } from "./supplied_offer.mjs";
+import { suppliedOfferResponse, isOfferListing, verifySuppliedOffline, finalizedSuppliedOffer } from "./supplied_offer.mjs";
 import { M49, eligibleM49 } from "./m49_policy.mjs";
 import { sdkDistDirectory } from "./sdk_dist.mjs";
 
@@ -157,10 +157,11 @@ async function main() {
   const registration = policy.registration;
   if (registration.owner !== owner) return FINAL("skipped", "session_policy_mismatch");
 
+  let suppliedSigned;
   if (substitute && process.env.FLOP_SUPPLIED_OFFER_PATH) {
     stage = "offer";
-    await verifySuppliedOffline(await fs.readFile(process.env.FLOP_SUPPLIED_OFFER_PATH, "utf8"));
-    await fs.writeFile("state/m49-offline-verification.json", JSON.stringify({
+    suppliedSigned = await verifySuppliedOffline(await fs.readFile(process.env.FLOP_SUPPLIED_OFFER_PATH, "utf8"));
+    await fs.writeFile("state/m49-offline-verification-v2.json", JSON.stringify({
       offer_source: "supervisor_supplied_verified_offline", signature_valid: true,
       sdk: "0.17.1", nonce: M49.nonce.toString(),
       chain_checks_complete: false,
@@ -245,7 +246,7 @@ async function main() {
   const identity = await runtime.resolveIdentity();
   const query = { api, indexerUrl: OFFICIAL_INDEXER, miner,
     modelHash: identity.modelHash, precision: identity.precision, maxFlop: spendBudget };
-  const verifiedOffers = substitute ? await sdk.listDirectSessionOffers(query) : null;
+  const verifiedOffers = substitute ? await finalizedSuppliedOffer(api, suppliedSigned, miner, spendBudget) : null;
   const offers = substitute ? verifiedOffers.offers : await runtime.offers(identity);
   const offerEntry = offers.find(({ offer }) => !offer.forward
       && direct.sameSessionAccount(offer.miner, miner)
@@ -256,6 +257,15 @@ async function main() {
       && offer.minEscrow <= spendBudget
       && offer.maxDuration >= runtime.maxDuration);
   if (!offerEntry) return FINAL("skipped", "no_matching_signed_offer");
+  if (substitute) {
+    await fs.writeFile("state/m49-chain-verification-v2.json", JSON.stringify({
+      offer_source: "supervisor_supplied_verified_offline", signature_valid: true,
+      chain_checks_complete: true, finalized_block: verifiedOffers.finalizedBlock.toString(),
+      finalized_hash: verifiedOffers.finalizedHash, nonce_unspent: true,
+      expiry_margin_blocks: (offerEntry.offer.expiry - verifiedOffers.finalizedBlock).toString(),
+      nonce: M49.nonce.toString(), sdk: "0.17.1",
+    }) + "\n");
+  }
   if (substitute) {
     adFields = { endpoint: M49.endpoint, account: minerKey, enclaveKey: offerEntry.offer.enclaveKey,
       modelIdentityHash: admission.modelIdentityHash(identity), issuedAtMs: Date.now() };
@@ -313,7 +323,7 @@ async function main() {
     const escrow = BigInt(String(args[5]));
     if (rateStopped) { gateFailure = "rate_limited"; throw new Error(gateFailure); }
     if (substitute) {
-      const fresh = await sdk.listDirectSessionOffers(query);
+      const fresh = await finalizedSuppliedOffer(api, suppliedSigned, miner, spendBudget);
       const same = fresh.offers.find(entry => eligibleM49(entry.offer, fresh.finalizedBlock)
         && sameBytes(entry.minerSignature, offerEntry.minerSignature));
       if (!same || escrow !== M49.escrow) {
@@ -329,7 +339,7 @@ async function main() {
     }
     if (substitute) {
       const fs = await import("node:fs/promises");
-      await fs.writeFile("state/m49-pre-escrow.json", JSON.stringify({
+      await fs.writeFile("state/m49-pre-escrow-v2.json", JSON.stringify({
         admission: "signed_offer_plus_live_endpoint_proof",
         ...(process.env.FLOP_SUPPLIED_OFFER_PATH ? { offer_source: "supervisor_supplied_verified_offline" } : {}), miner, model,
         offer_nonce: M49.nonce.toString(), escrow_planck: escrow.toString(),
@@ -373,7 +383,7 @@ async function findFinalizedBlock(chainApi, txHash) {
 
 main().catch((error) => FINAL(gateFailure ? "skipped" : stage === "settlement" ? "unknown" : "skipped",
   rateStopped ? "rate_limited" : gateFailure ?? errorReason(), {
-    ...(typeof error?.message === "string" && /^(info proof refused: HTTP [0-9]{3}|session offer discovery HTTP [0-9]{3}; check that this indexer serves GET \/api\/session-offers|chain_connect_timeout|supplied_offer_signature_invalid|supplied_offer_nonce_missing_or_duplicate)$/.test(error.message)
+    ...(typeof error?.message === "string" && /^(info proof refused: HTTP [0-9]{3}|session offer discovery HTTP [0-9]{3}; check that this indexer serves GET \/api\/session-offers|chain_connect_timeout|supplied_offer_terms_or_expiry_invalid|supplied_offer_runtime_terms_invalid|supplied_offer_nonce_used_or_unknown|supplied_offer_signature_invalid|supplied_offer_nonce_missing_or_duplicate)$/.test(error.message)
       ? { sdk_error: error.message } : {}),
     ...(HEX_32.test(error?.txHash ?? "") ? { tx_hash: error.txHash } : {}),
   })).finally(async () => {
