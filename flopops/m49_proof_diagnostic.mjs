@@ -12,6 +12,8 @@ const hex = value => typeof value === "string" && /^(?:0x)?[0-9a-f]+$/i.test(val
   ? value.replace(/^0x/i, "").toLowerCase() : "";
 const bytes = value => Buffer.from(hex(value), "hex");
 const same = (a, b) => Buffer.from(a).equals(Buffer.from(b));
+const publicModelName = value => typeof value === "string" && /^[A-Za-z0-9._/-]{1,128}$/.test(value)
+  ? value : "invalid_format";
 const challenge = randomBytes(32);
 const body = Buffer.from(JSON.stringify({ challenge: challenge.toString("hex"), version: 2 }));
 const transport = spawnSync("python3", ["-m", "flopops.http_helper", "--stdio"], {
@@ -79,6 +81,10 @@ try {
     maxDurationSeconds: 1200, endpoint: M49.endpoint });
   const registry = await runtime.resolveIdentity();
   result.registry_identity_match = same(admission.modelIdentityHash(identity), admission.modelIdentityHash(registry));
+  result.backend_model_names = {
+    endpoint: publicModelName(identity.backendModelName),
+    registry: publicModelName(registry.backendModelName),
+  };
   result.registry_fields = Object.fromEntries([
     ["requested_slug", identity.requestedSlug === registry.requestedSlug],
     ["registry_model", identity.registryModel === registry.registryModel],
