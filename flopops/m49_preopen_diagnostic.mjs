@@ -1,5 +1,6 @@
 // Reproduce m49 SDK preparation and stop at a transaction barrier.
 import { readFile } from "node:fs/promises";
+import { randomBytes } from "node:crypto";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -27,9 +28,10 @@ const [{ ApiPromise, WsProvider }, { cryptoWaitReady }, sdk] = await Promise.all
 ]);
 await cryptoWaitReady();
 const directory = sdkDistDirectory(createRequire(import.meta.url).resolve);
-const [directChain, direct] = await Promise.all([
+const [directChain, direct, chain] = await Promise.all([
   import(pathToFileURL(resolve(directory, "compute-channel/direct-session-chain.js")).href),
   import(pathToFileURL(resolve(directory, "compute-channel/direct-session.js")).href),
+  import(pathToFileURL(resolve(directory, "compute-channel/chain.js")).href),
 ]);
 const provider = new WsProvider("wss://testnet.flop.network/", false, {}, 30000);
 const api = new ApiPromise({ provider, noInitWarn: true });
@@ -74,6 +76,17 @@ try {
       try { await direct.runDirectSession({ ...options, prompt: "Say hello." }, runtime); }
       catch (error) { sdkResult = classify(error?.message); }
       const sdkPhase = phase;
+      let openFeePlanck = null;
+      try {
+        phase = "fee_estimate";
+        const identity = await runtime.resolveIdentity();
+        const [method, args] = chain.offerOpenCall({ offer: signed.offer,
+          minerSignature: signed.minerSignature, measuredRoot: identity.measuredRoot,
+          decodePolicyHash: identity.decodePolicyHash, agentKey: randomBytes(32),
+          escrow: budget, agentSignature: Buffer.alloc(64) });
+        const info = await api.tx.computeChannel[method](...args).paymentInfo(registration.delegate);
+        openFeePlanck = info.partialFee.toString();
+      } catch { /* An estimate is optional; no transaction is submitted. */ }
       phase = "final_recheck";
       const fresh = await finalizedSuppliedOffer(api, signed, M49.miner, budget);
       const freshLimits = await sdk.checkSessionLimits(api, registration.owner, registration.delegate);
@@ -81,7 +94,8 @@ try {
         finalized_block: checked.finalizedBlock.toString(),
         expiry_margin_blocks: (signed.offer.expiry - fresh.finalizedBlock).toString(),
         sdk_result: sdkResult, recheck_nonce_unused: fresh.offers.length === 1,
-        recheck_session_valid: freshLimits.valid, sdk_phase: sdkPhase });
+        recheck_session_valid: freshLimits.valid, sdk_phase: sdkPhase,
+        open_fee_estimate_planck: openFeePlanck });
     }
   }
 } catch (error) {
