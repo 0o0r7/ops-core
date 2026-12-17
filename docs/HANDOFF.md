@@ -492,6 +492,18 @@ variables remain unchanged.
 
 #### Delegate funding policy for a capped m49 session
 
+The first `fund` dispatch, [run 50003684883](https://github.com/0o0r7/ops-core/actions/runs/50003684883),
+signed transaction `0x1c06b842e9b4d542ca9271b2bb3d9735675a2a22ef682b7bd6733a49f74a1e1d`
+but did not broadcast it. The pinned substrate-interface HTTP transport rejects
+the subscription result handler used by `wait_for_finalization=True` before
+making any POST. At finalized block 1527852 the owner still had nonce 11 and
+8.510982508365363364 FLOP free; the delegate had zero free balance, and the
+signed hash was absent from the queried node's pending pool. The state record
+marks this specific transport failure as reconciled without broadcast. The
+corrected path makes one HTTP submission and then searches finalized blocks;
+its intent is committed before the broadcast. A missing finalized result remains
+uncertain and must not trigger another submission.
+
 Finalized [read-only run 50001786593](https://github.com/0o0r7/ops-core/actions/runs/50001786593)
 showed the existing delegate account at zero free balance; the session delegate
 pays `executeViaSession` transaction fees. The actual wrapped open and timeout
