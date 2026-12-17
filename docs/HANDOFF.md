@@ -492,6 +492,20 @@ variables remain unchanged.
 
 #### Delegate funding policy for a capped m49 session
 
+The corrected one-shot [funding run 50086060975](https://github.com/0o0r7/ops-core/actions/runs/50086060975)
+finalized the previously signed transfer in block 1542314, transaction
+`0x1c06b842e9b4d542ca9271b2bb3d9735675a2a22ef682b7bd6733a49f74a1e1d`.
+The registered delegate received exactly 1.25 FLOP. The owner paid
+0.084993822250857115 FLOP in network fees, below the 0.25 FLOP funding-fee
+limit. This is delegate funding, not an inference settlement.
+
+The read-only [preopen run 50086417464](https://github.com/0o0r7/ops-core/actions/runs/50086417464)
+used m49 offer nonce `7711935362955130705` (0.47 FLOP minimum escrow) at
+finalized block 1542350. Its SDK fee guard rejected the current 5x client
+ceiling. The quoted wrapped open and timeout fees were 0.527241108668448588
+and 0.602288316473138960 FLOP respectively. This offer and these quotes
+must be refreshed before any live inference attempt; no channel was opened.
+
 The first `fund` dispatch, [run 50003684883](https://github.com/0o0r7/ops-core/actions/runs/50003684883),
 signed transaction `0x1c06b842e9b4d542ca9271b2bb3d9735675a2a22ef682b7bd6733a49f74a1e1d`
 but did not broadcast it. The pinned substrate-interface HTTP transport rejects
