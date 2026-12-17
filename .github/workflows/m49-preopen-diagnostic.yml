@@ -1,0 +1,42 @@
+name: m49-preopen-diagnostic
+on:
+  workflow_dispatch:
+    inputs:
+      offer_json:
+        description: One public signed offer row for read-only preflight
+        type: string
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: m49-preopen-diagnostic-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  diagnostic:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install pinned SDK
+        run: npm ci --prefix flopops --ignore-scripts --no-audit --no-fund
+      - name: Materialize public offer without logging its body
+        run: |
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          value = json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text())['inputs']['offer_json']
+          if len(value.encode()) > 65536 or len(json.loads(value).get('data', [])) != 1:
+              raise SystemExit('Exactly one bounded offer is required')
+          (Path(os.environ['RUNNER_TEMP']) / 'm49-preopen-offer.json').write_text(value)
+          PY
+      - name: Check SDK preparation behind transaction barrier
+        env:
+          FLOP_SUPPLIED_OFFER_PATH: ${{ runner.temp }}/m49-preopen-offer.json
+        run: timeout 180 node flopops/m49_preopen_diagnostic.mjs 2>/dev/null
+      - name: Remove temporary offer
+        if: always()
+        run: rm -f -- "$RUNNER_TEMP/m49-preopen-offer.json"
