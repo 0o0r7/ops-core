@@ -165,7 +165,7 @@ async function main() {
     suppliedSigned = await verifySuppliedOffline(await fs.readFile(process.env.FLOP_SUPPLIED_OFFER_PATH, "utf8"));
     selectedNonce = suppliedSigned.offer.nonce;
     selectedEscrow = suppliedSigned.offer.minEscrow;
-    await fs.writeFile("state/m49-offline-verification-v4.json", JSON.stringify({
+    await fs.writeFile("state/m49-offline-verification-v5.json", JSON.stringify({
       offer_source: "supervisor_supplied_verified_offline", signature_valid: true,
       sdk: "0.17.1", nonce: selectedNonce.toString(),
       chain_checks_complete: false,
@@ -263,7 +263,7 @@ async function main() {
       && offer.maxDuration >= runtime.maxDuration);
   if (!offerEntry) return FINAL("skipped", "no_matching_signed_offer");
   if (substitute) {
-    await fs.writeFile("state/m49-chain-verification-v4.json", JSON.stringify({
+    await fs.writeFile("state/m49-chain-verification-v5.json", JSON.stringify({
       offer_source: "supervisor_supplied_verified_offline", signature_valid: true,
       chain_checks_complete: true, finalized_block: verifiedOffers.finalizedBlock.toString(),
       finalized_hash: verifiedOffers.finalizedHash, nonce_unspent: true,
@@ -345,7 +345,7 @@ async function main() {
     }
     if (substitute) {
       const fs = await import("node:fs/promises");
-      await fs.writeFile("state/m49-pre-escrow-v4.json", JSON.stringify({
+      await fs.writeFile("state/m49-pre-escrow-v5.json", JSON.stringify({
         admission: "signed_offer_plus_live_endpoint_proof",
         ...(process.env.FLOP_SUPPLIED_OFFER_PATH ? { offer_source: "supervisor_supplied_verified_offline" } : {}), miner, model,
         offer_nonce: selectedNonce.toString(), escrow_planck: escrow.toString(),
