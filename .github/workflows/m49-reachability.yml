@@ -1,0 +1,50 @@
+name: m49-reachability
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: m49-reachability-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  reachability:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: One bounded HEAD per authorized host
+        run: |
+          python3 - <<'PY'
+          import json, subprocess, tempfile
+          from pathlib import Path
+          urls = [
+              'https://mailbox.testnet.flop.network/',
+              'https://m49.flopmesh.com/',
+              'https://gateway.testnet.flop.network/',
+          ]
+          results = []
+          for url in urls:
+              with tempfile.TemporaryDirectory() as directory:
+                  headers = Path(directory) / 'headers'
+                  result = subprocess.run([
+                      'curl', '--head', '--noproxy', '*', '--retry', '0',
+                      '--connect-timeout', '5', '--max-time', '10',
+                      '--max-filesize', '16384', '--silent', '--show-error',
+                      '--dump-header', str(headers), '--output', '/dev/null',
+                      '--write-out', '%{http_code}', url,
+                  ], capture_output=True, text=True, timeout=12)
+                  retry_after = None
+                  if headers.exists():
+                      for line in headers.read_text().splitlines():
+                          if line.lower().startswith('retry-after:'):
+                              retry_after = line.split(':', 1)[1].strip()[:100]
+                  item = {'url':url, 'method':'HEAD', 'curl_exit':result.returncode,
+                          'http_status':result.stdout.strip(), 'retry_after':retry_after,
+                          'curl_error':result.stderr.strip()[:300]}
+                  results.append(item)
+                  print(json.dumps(item), flush=True)
+          all_forbidden = all(item['http_status'] == '403' for item in results)
+          print(json.dumps({'all_three_http_403':all_forbidden,
+                'decision':'execution_environment_must_change' if all_forbidden
+                           else 'review_results_before_any_spend'}))
+          PY
