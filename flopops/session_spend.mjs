@@ -8,10 +8,11 @@ import { randomBytes } from "node:crypto";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { registeredPolicy, sessionMatchesPolicy, policyBudget } from "./session_policy.mjs";
+import { M49, eligibleM49 } from "./m49_policy.mjs";
 import { sdkDistDirectory } from "./sdk_dist.mjs";
 
 const FINAL = (status, reason, extra = {}) => {
-  process.stdout.write(`${JSON.stringify({ status, ...(reason ? { reason } : {}), ...extra })}\n`);
+  process.stdout.write(`${JSON.stringify({ ...(process.env.FLOP_M49_OFFER_PROOF === "true" ? { admission: "signed_offer_plus_live_endpoint_proof" } : {}), status, ...(reason ? { reason } : {}), ...extra })}\n`);
 };
 
 // Third-party libraries must never print raw responses, signer data or stack traces.
@@ -20,7 +21,9 @@ console.info = () => {};
 console.warn = () => {};
 console.error = () => {};
 
+let rateStopped = false;
 function safeFetch(input, init = {}) {
+  if (rateStopped) return Promise.resolve(new Response(null, { status: 599 }));
   return new Promise(async (resolveFetch) => {
     let child;
     let settled = false;
@@ -71,6 +74,7 @@ function safeFetch(input, init = {}) {
             finish(new Response(null, { status: 599 }));
             return;
           }
+          if ([429, 403].includes(result.status) || result.headers?.["retry-after"]) rateStopped = true;
           const headers = new Headers(result.headers ?? {});
           const responseBody = Buffer.from(result.body_base64, "base64");
           finish(new Response(result.status === 204 ? null : responseBody,
@@ -97,6 +101,7 @@ const CLOCK_SKEW_MS = 30_000;
 const BLOCK_SCAN_LIMIT = 16;
 
 let api;
+let provider;
 let stage = "configuration";
 let gateFailure;
 
@@ -122,7 +127,8 @@ async function main() {
   const miner = process.env.FLOP_MINER_ACCOUNT ?? "";
   const model = process.env.FLOP_MODEL_ID ?? "";
   const adText = process.env.FLOP_ENDPOINT_AD_JSON ?? "";
-  if (!/^[0-9a-fA-F]{64}$/.test(seedHex) || !owner || !miner || !model || !adText
+  const substitute = process.env.FLOP_M49_OFFER_PROOF === "true";
+  if (!/^[0-9a-fA-F]{64}$/.test(seedHex) || !owner || !miner || !model || (!adText && !substitute)
       || adText.length > 16_384) return FINAL("skipped", "endpoint_ad_missing");
 
   const fs = await import("node:fs/promises");
@@ -159,9 +165,19 @@ async function main() {
   if (delegate.address !== registration.delegate) return FINAL("skipped", "delegate_identity_mismatch");
 
   stage = "chain";
-  api = await apiModule.ApiPromise.create({
-    provider: new apiModule.WsProvider(TESTNET_RPC), noInitWarn: true,
-  });
+  provider = new apiModule.WsProvider(TESTNET_RPC, false, {}, 30_000);
+  let connectTimer;
+  try {
+    api = await Promise.race([
+      (async () => {
+        await provider.connect();
+        return apiModule.ApiPromise.create({ provider, noInitWarn: true });
+      })(),
+      new Promise((_, reject) => {
+        connectTimer = setTimeout(() => reject(new Error("chain_connect_timeout")), 45_000);
+      }),
+    ]);
+  } finally { clearTimeout(connectTimer); }
   if (api.genesisHash.toHex().toLowerCase() !== TESTNET_GENESIS) return FINAL("skipped", "chain_identity_mismatch");
 
   stage = "session";
@@ -179,46 +195,60 @@ async function main() {
       || policyBudget(limits, policy) <= 0n || limits.circuitBreaker?.tripped) {
     return FINAL("skipped", "spend_cap_reached_or_policy_mismatch");
   }
-  const spendBudget = policyBudget(limits, policy);
+  const spendBudget = substitute ? M49.escrow : policyBudget(limits, policy);
+  if (substitute && (miner !== M49.miner || model !== M49.model || policy.maxFlop !== "0.9"
+      || spendBudget > policyBudget(limits, policy))) return FINAL("skipped", "m49_policy_mismatch");
 
   let endpointAd;
-  try { endpointAd = JSON.parse(adText); }
-  catch { stage = "endpoint_ad"; return FINAL("skipped", "endpoint_ad_invalid"); }
-  delete process.env.FLOP_ENDPOINT_AD_JSON;
-  stage = "endpoint_ad";
+  let adFields;
   const genesisBytes = api.genesisHash.toU8a();
-  const adFields = admission.verifyMinerEndpointAd(endpointAd, genesisBytes);
-  if (!adFields || !admission.isCanonicalEndpoint(endpointAd.endpoint)
-      || Date.now() - adFields.issuedAtMs > MAX_AD_AGE_MS
-      || adFields.issuedAtMs - Date.now() > CLOCK_SKEW_MS) return FINAL("skipped", "endpoint_ad_stale_or_invalid");
   const minerKey = cryptoModule.decodeAddress(miner);
-  if (!sameBytes(adFields.account, minerKey)) return FINAL("skipped", "miner_identity_mismatch");
+  if (!substitute) {
+    try { endpointAd = JSON.parse(adText); }
+    catch { stage = "endpoint_ad"; return FINAL("skipped", "endpoint_ad_invalid"); }
+    delete process.env.FLOP_ENDPOINT_AD_JSON;
+    stage = "endpoint_ad";
+    adFields = admission.verifyMinerEndpointAd(endpointAd, genesisBytes);
+    if (!adFields || !admission.isCanonicalEndpoint(endpointAd.endpoint)
+        || Date.now() - adFields.issuedAtMs > MAX_AD_AGE_MS
+        || adFields.issuedAtMs - Date.now() > CLOCK_SKEW_MS) return FINAL("skipped", "endpoint_ad_stale_or_invalid");
+    if (!sameBytes(adFields.account, minerKey)) return FINAL("skipped", "miner_identity_mismatch");
+  }
 
   stage = "offer";
   const options = {
-    api, signer: delegate, miner, model, maxFlop: spendBudget, maxTokens: 16,
-    maxDurationSeconds: 1200, via: "offer", endpoint: adFields.endpoint,
+    api, signer: delegate, miner, model, maxFlop: spendBudget, maxTokens: substitute ? 32 : 16,
+    maxDurationSeconds: 1200, via: "offer", endpoint: substitute ? M49.endpoint : adFields.endpoint,
     indexerUrl: OFFICIAL_INDEXER, maxFeeMultiplierRaw: 5_000_000_000_000_000_000n,
   };
   const runtime = await directChain.createDirectSessionRuntime(options);
   const identity = await runtime.resolveIdentity();
-  const offers = await runtime.offers(identity);
+  const query = { api, indexerUrl: OFFICIAL_INDEXER, miner,
+    modelHash: identity.modelHash, precision: identity.precision, maxFlop: spendBudget };
+  const verifiedOffers = substitute ? await sdk.listDirectSessionOffers(query) : null;
+  const offers = substitute ? verifiedOffers.offers : await runtime.offers(identity);
   const offerEntry = offers.find(({ offer }) => !offer.forward
       && direct.sameSessionAccount(offer.miner, miner)
-      && sameBytes(offer.enclaveKey, adFields.enclaveKey)
+      && (substitute ? eligibleM49(offer, verifiedOffers.finalizedBlock)
+        : sameBytes(offer.enclaveKey, adFields.enclaveKey))
       && sameBytes(offer.modelHash, identity.modelHash)
       && offer.precision === identity.precision
       && offer.minEscrow <= spendBudget
       && offer.maxDuration >= runtime.maxDuration);
   if (!offerEntry) return FINAL("skipped", "no_matching_signed_offer");
+  if (substitute) {
+    adFields = { endpoint: M49.endpoint, account: minerKey, enclaveKey: offerEntry.offer.enclaveKey,
+      modelIdentityHash: admission.modelIdentityHash(identity), issuedAtMs: Date.now() };
+  }
 
   stage = "endpoint_proof";
   const challenge = randomBytes(32);
   let proof;
   try {
     proof = await admission.fetchSessionInfoProof(adFields.endpoint, challenge, safeFetch, 2);
-  } catch {
-    return FINAL("skipped", "endpoint_unreachable");
+  } catch (error) {
+    return FINAL("skipped", rateStopped ? "rate_limited" : "endpoint_unreachable",
+      /^info proof refused: HTTP [0-9]{3}$/.test(error?.message ?? "") ? { sdk_error: error.message } : {});
   }
   const verified = admission.verifySessionInfoProof(proof, {
     challenge, genesisHash: genesisBytes, account: adFields.account,
@@ -261,6 +291,15 @@ async function main() {
       throw new Error("signed_offer_required");
     }
     const escrow = BigInt(String(args[5]));
+    if (rateStopped) { gateFailure = "rate_limited"; throw new Error(gateFailure); }
+    if (substitute) {
+      const fresh = await sdk.listDirectSessionOffers(query);
+      const same = fresh.offers.find(entry => eligibleM49(entry.offer, fresh.finalizedBlock)
+        && sameBytes(entry.minerSignature, offerEntry.minerSignature));
+      if (!same || escrow !== M49.escrow) {
+        gateFailure = "offer_changed_or_unavailable"; throw new Error(gateFailure);
+      }
+    }
     const freshSession = await sdk.getSession(api, owner, delegate.address);
     const freshLimits = await sdk.checkSessionLimits(api, owner, delegate.address);
     if (!freshLimits.valid || !sessionMatchesPolicy(freshSession, policy) || (escrow <= 0n || escrow > policyBudget(freshLimits, policy))
@@ -268,10 +307,19 @@ async function main() {
       gateFailure = "session_budget_unavailable";
       throw new Error(gateFailure);
     }
+    if (substitute) {
+      const fs = await import("node:fs/promises");
+      await fs.writeFile("state/m49-pre-escrow.json", JSON.stringify({
+        admission: "signed_offer_plus_live_endpoint_proof", miner, model,
+        offer_nonce: M49.nonce.toString(), escrow_planck: escrow.toString(),
+        policy_per_tx: policy.perTx.toString(), policy_daily: policy.daily.toString(),
+        policy_lifetime: policy.sessionCap.toString(), gates_verified: true,
+      }) + "\n");
+    }
   };
   const result = await direct.runDirectSession({
     ...options,
-    prompt: "Reply with exactly: FLOP Testnet session check.",
+    prompt: substitute ? "Say hello." : "Reply with exactly: FLOP Testnet session check.",
   }, baseRuntime);
   if (!result.settlement?.cooperative || !HEX_32.test(result.settleTx)) {
     return FINAL("unknown", "settlement_evidence_unknown",
@@ -284,6 +332,7 @@ async function main() {
     block_number: block,
     miner,
     max_flop: policy.maxFlop,
+    ...(substitute ? { admission: "signed_offer_plus_live_endpoint_proof", offer_nonce: M49.nonce.toString(), escrow_planck: M49.escrow.toString() } : {}),
     miner_paid_planck: result.settlement.minerPaid.toString(),
     burned_planck: result.settlement.burned.toString(),
   });
@@ -301,8 +350,12 @@ async function findFinalizedBlock(chainApi, txHash) {
   return null;
 }
 
-main().catch(() => FINAL(gateFailure ? "skipped" : stage === "settlement" ? "unknown" : "skipped",
-  gateFailure ?? errorReason())).finally(async () => {
+main().catch((error) => FINAL(gateFailure ? "skipped" : stage === "settlement" ? "unknown" : "skipped",
+  rateStopped ? "rate_limited" : gateFailure ?? errorReason(), {
+    ...(typeof error?.message === "string" && /^(info proof refused: HTTP [0-9]{3}|session offer discovery HTTP [0-9]{3}; check that this indexer serves GET \/api\/session-offers|chain_connect_timeout)$/.test(error.message)
+      ? { sdk_error: error.message } : {}),
+    ...(HEX_32.test(error?.txHash ?? "") ? { tx_hash: error.txHash } : {}),
+  })).finally(async () => {
   process.env.SESSION_KEY_SEED_HEX = "";
-  try { await api?.disconnect(); } catch { /* Sanitized final output is already emitted. */ }
+  try { if (api) await api.disconnect(); else await provider?.disconnect(); } catch { /* Sanitized final output is already emitted. */ }
 });

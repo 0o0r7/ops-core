@@ -261,6 +261,27 @@ At this continuation's check, issue #3771 still contained only the owner's ad
 request, and the fresh bounded m49 mailbox GET returned `network_unavailable`.
 No valid fresh ad/offer pair was obtained and no live spend was attempted.
 
+#### Authorized m49 offer/proof substitution
+
+The supervisor authorized the one-shot `m49-settlement` workflow to run in GitHub
+Actions, since Cloud sandbox TCP failures do not establish a mailbox outage.
+This path is pinned to miner `5DegktgyqcFjEwYZSe9QxSc8rHSz26w9xe3K94yQRoGUmXKG`,
+endpoint `https://m49.flopmesh.com`, model `qwen/qwen3-14b`, offer nonce
+`9148980730884481757`, escrow 0.85 FLOP, original 0.9/0.9/9 policy, prompt
+`Say hello.`, and max-tokens 32. No alternate nonce is selected automatically.
+
+Pending an operator reply on #3771, the signed endpoint-ad requirement is
+explicitly substituted by a miner-signed offer binding the enclave key plus a
+fresh SDK-verified endpoint challenge response signed by that enclave key. The
+proof must bind the expected genesis, miner and full registry model identity.
+The SDK still verifies offer signature, fee profile and unspent nonce. Expiry
+must exceed the finalized block by more than 200 blocks, and the offer is fetched
+again before escrow. Calibration and current session allowance checks remain.
+Evidence records `admission=signed_offer_plus_live_endpoint_proof`; it must never
+be described as a verified signed endpoint advertisement. A durable intent stops
+repeat executions. Any rate-limit/Retry-After or uncertain outcome stops progress.
+This is not permission to dispatch migration or change schedule variables.
+
 ### T5 — Dashboard (read-only)
 `web/` reads public repo data via GitHub API (no client token): DID status,
 claim age, spend, escrow, knowledge index. Deploy to GitHub Pages.
