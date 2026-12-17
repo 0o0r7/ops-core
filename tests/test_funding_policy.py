@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import Mock, patch
 
-from flopops.fund_delegate import submit_and_wait
+from flopops.funding_rpc import submit_and_wait
 from flopops.funding_policy import FUND_AMOUNT, funding_gate, worst_case_funding_fee
 
 
@@ -13,7 +13,7 @@ class FundingPolicyTests(unittest.TestCase):
         chain.get_block_hash.return_value = "block-101"
         chain.submit_extrinsic.return_value.extrinsic_hash = "0x" + "ab" * 32
         chain.get_block.return_value = {"extrinsics": [Mock(extrinsic_hash=bytes.fromhex("ab" * 32))]}
-        with patch("flopops.fund_delegate.time.monotonic", side_effect=[0, 1]):
+        with patch("flopops.funding_rpc.time.monotonic", side_effect=[0, 1]):
             block = submit_and_wait(chain, Mock(), "0x" + "ab" * 32)
         self.assertEqual(block, "block-101")
         self.assertEqual(chain.submit_extrinsic.call_args.kwargs,
