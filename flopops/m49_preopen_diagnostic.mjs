@@ -63,7 +63,7 @@ try {
       phase = "runtime_create";
       const options = { api, signer: { address: registration.owner }, miner: M49.miner,
         model: M49.model, maxFlop: budget, maxTokens: 32, maxDurationSeconds: 1200,
-        via: "offer", endpoint: M49.endpoint, maxFeeMultiplierRaw: 5000000000000000000n };
+        via: "offer", endpoint: M49.endpoint, maxFeeMultiplierRaw: 50000000000000000000n };
       const runtime = await directChain.createDirectSessionRuntime(options);
       runtime.agentAddress = registration.owner;
       runtime.chain = new Proxy({}, { get: () => () => { throw new Error("transaction_forbidden"); } });
