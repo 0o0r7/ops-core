@@ -384,6 +384,31 @@ remain in the runner. A distinct v2 one-shot intent/result keeps the first
 skipped attempt's evidence intact. This correction is code readiness evidence,
 not evidence of a second live settlement.
 
+#### Corrected supplied-offer run — 2026-12-17
+
+PR #23 removed the substitute-mode mailbox listing and merged as `966c280`
+after green CI. The corrected runner uses the locally verified signed row and
+finalized chain reads for offer terms, nonce and expiry; eleven Node tests passed.
+Exactly one further manual run occurred:
+[run 49950976491](https://github.com/0o0r7/ops-core/actions/runs/49950976491).
+Issue #3771 still had no operator reply and the public offer input was accepted.
+The pinned SDK signature verification succeeded, then the finalized offer check
+returned this sanitized result before endpoint proof or escrow:
+
+```json
+{"admission":"signed_offer_plus_live_endpoint_proof","offer_source":"supervisor_supplied_verified_offline","status":"skipped","reason":"offer_unavailable","sdk_error":"supplied_offer_terms_or_expiry_invalid"}
+```
+
+The combined error covers locally checked signed terms and the >200-block expiry
+margin. This run did not record the finalized block or a narrower failure reason,
+so do not assert which condition failed. It did not establish an unused nonce.
+The chain-verification success record was not created. One-shot intent commit:
+`96d8892`; sanitized result commit: `4448d27`. The job's green conclusion means
+only that it recorded a skipped FINAL. No endpoint proof POST, escrow, settlement
+or refund occurred; there is no transaction hash or finalized settlement block.
+No further dispatch was attempted. Both attempt records remain preserved, and
+migration, schedule and repository variables remain unchanged.
+
 ### T5 — Dashboard (read-only)
 `web/` reads public repo data via GitHub API (no client token): DID status,
 claim age, spend, escrow, knowledge index. Deploy to GitHub Pages.
