@@ -212,6 +212,34 @@ the sandbox; no fresh offer or endpoint advertisement was obtained. No live
 miner POST, escrow, settlement, schedule change or repository-variable change
 was made during this supervisor review.
 
+#### T6 policy migration implementation
+
+The `session-registration` workflow accepts `migrate=true` on main. The existing
+`prepare/sign/submit` stages then prepare immutable evidence, revoke the original
+session, and create the replacement respectively. This is a one-shot operation;
+never redispatch after an uncertain outcome. Pending transaction fingerprints and
+finalized records are retained under `state/session-migration/`, while the original
+`state/session-registration.json` remains unchanged. The sign stage performs a
+live revocation in migration mode; it is not an offline signing operation.
+
+The migration reads the owner/delegate `Sessions` storage at finalized block hashes.
+After finalized revocation, the runtime must still expose the revoked session's
+`spent` and `epoch_spent` counters. If it deletes these counters, migration stops
+without creating a replacement; this runtime behavior has not been verified live.
+Do not dispatch migration before reviewing that compatibility requirement. No
+pre-revocation snapshot is substituted for missing post-revocation consumption.
+The replacement cap is exactly `9e18 - spent` planck. A nonzero `epoch_spent`,
+identity/scope mismatch, insufficient remaining lifetime budget, or a pending
+transaction record stops the process. The first implementation supports one
+migration only and does not renew or reset a completed migration.
+
+The repository spend runner reads the new finalized `registered.json` record,
+verifies that carried consumption plus the replacement cap equals 9 FLOP, and
+requires the actual session cap to match that record. Its signed-ad, offer,
+endpoint-proof, calibration and current allowance gates remain mandatory. No raw
+CLI execution is an authorized substitute. Recheck issue #3771 before each live
+execution. This implementation is not evidence that migration or settlement ran.
+
 ### T5 — Dashboard (read-only)
 `web/` reads public repo data via GitHub API (no client token): DID status,
 claim age, spend, escrow, knowledge index. Deploy to GitHub Pages.
