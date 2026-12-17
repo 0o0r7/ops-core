@@ -1,6 +1,11 @@
 name: m49-settlement
 on:
   workflow_dispatch:
+    inputs:
+      offer_json:
+        description: Public supervisor-supplied signed mailbox response; no secrets
+        type: string
+        required: true
 permissions:
   contents: write
 concurrency:
@@ -31,24 +36,18 @@ jobs:
               raise SystemExit('Operator thread changed: review before execution')
           print('operator_reply=not_present')
           PY
-      - name: Fetch mailbox once from Actions
+      - name: Materialize public supplied offer without logging its body
         run: |
-          python3 - <<'PY'
-          import json
-          from flopops.http_helper import request, HTTPClientError
-          url = 'https://mailbox.testnet.flop.network/api/session-offers?miner=5DegktgyqcFjEwYZSe9QxSc8rHSz26w9xe3K94yQRoGUmXKG&limit=100'
-          try:
-              response = request(url, timeout=20)
-              rows = json.loads(response.body)['data']
-              found = any(str(row['offer']['nonce']) == '9148980730884481757' for row in rows)
-              print(json.dumps({'http_status': response.status, 'target_nonce_present': found}))
-              if not found:
-                  raise SystemExit('Target nonce absent; no alternate offer authorized')
-          except HTTPClientError as error:
-              print(json.dumps({'reason':error.reason, 'status':error.status,
-                                'retry_after_seconds':error.retry_after_seconds}))
-              raise SystemExit(1)
-          PY
+          python3 - <<'PY2'
+          import json, os
+          from pathlib import Path
+          event = json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text())
+          value = event['inputs']['offer_json']
+          if len(value.encode()) > 65536:
+              raise SystemExit('Supplied offer input too large')
+          json.loads(value)
+          (Path(os.environ['RUNNER_TEMP']) / 'm49-supplied-offer.json').write_text(value)
+          PY2
       - name: Commit one-shot intent before runner execution
         run: |
           test ! -e state/m49-attempt.json
@@ -56,9 +55,10 @@ jobs:
           import json
           from pathlib import Path
           Path('state/m49-attempt.json').write_text(json.dumps({
-            'status': 'reconciliation_required', 'offer_nonce': '9148980730884481757',
-            'escrow_planck': '850000000000000000',
-            'admission': 'signed_offer_plus_live_endpoint_proof'
+            'status': 'reconciliation_required', 'offer_nonce': '6016531560315586640',
+            'escrow_planck': '470000000000000000',
+            'admission': 'signed_offer_plus_live_endpoint_proof',
+            'offer_source': 'supervisor_supplied_verified_offline'
           }) + '\n')
           PY
           git config user.name github-actions[bot]
@@ -73,6 +73,7 @@ jobs:
           FLOP_MINER_ACCOUNT: 5DegktgyqcFjEwYZSe9QxSc8rHSz26w9xe3K94yQRoGUmXKG
           FLOP_MODEL_ID: qwen/qwen3-14b
           FLOP_M49_OFFER_PROOF: 'true'
+          FLOP_SUPPLIED_OFFER_PATH: ${{ runner.temp }}/m49-supplied-offer.json
         run: |
           timeout 600 node flopops/session_spend.mjs > state/m49-result.json 2>/dev/null
           python3 - <<'PY'
@@ -96,7 +97,11 @@ jobs:
           git config user.name github-actions[bot]
           git config user.email 41898282+github-actions[bot]@users.noreply.github.com
           git add -f state/m49-result.json
+          if [ -f state/m49-offline-verification.json ]; then git add -f state/m49-offline-verification.json; fi
           if [ -f state/m49-pre-escrow.json ]; then git add -f state/m49-pre-escrow.json; fi
           if git diff --cached --quiet; then exit 0; fi
           git commit -m 'state: record sanitized m49 settlement result'
           git push origin main
+      - name: Remove public input temporary file
+        if: always()
+        run: rm -f -- "$RUNNER_TEMP/m49-supplied-offer.json"

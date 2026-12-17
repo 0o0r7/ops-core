@@ -2,8 +2,8 @@ export const M49 = Object.freeze({
   miner: "5DegktgyqcFjEwYZSe9QxSc8rHSz26w9xe3K94yQRoGUmXKG",
   endpoint: "https://m49.flopmesh.com",
   model: "qwen/qwen3-14b",
-  nonce: 9148980730884481757n,
-  escrow: 850_000_000_000_000_000n,
+  nonce: 6016531560315586640n,
+  escrow: 470_000_000_000_000_000n,
   modelHash: "4f8fcb1427199f8eaeaab751b6df123366a5792d021a695223c2c78e9e2634ce",
   enclaveKey: "e07786645789bf13a061d0b40461befea38d73e9cea9f72b63734de1f4c8c44a",
 });
