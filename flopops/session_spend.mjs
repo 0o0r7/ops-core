@@ -245,7 +245,7 @@ async function main() {
   const options = {
     api, signer: delegate, miner, model, maxFlop: spendBudget, maxTokens: substitute ? 32 : 16,
     maxDurationSeconds: 1200, via: "offer", endpoint: substitute ? M49.endpoint : adFields.endpoint,
-    indexerUrl: OFFICIAL_INDEXER, maxFeeMultiplierRaw: 5_000_000_000_000_000_000n,
+    indexerUrl: OFFICIAL_INDEXER, maxFeeMultiplierRaw: substitute ? 50_000_000_000_000_000_000n : 5_000_000_000_000_000_000n,
   };
   const runtime = await directChain.createDirectSessionRuntime(options);
   const identity = await runtime.resolveIdentity();
@@ -334,6 +334,22 @@ async function main() {
         && sameBytes(entry.minerSignature, offerEntry.minerSignature));
       if (!same || escrow !== selectedEscrow) {
         gateFailure = "offer_changed_or_unavailable"; throw new Error(gateFailure);
+      }
+      // The delegate pays both the open fee and a possible timeout recovery.
+      // Quote the exact session-wrapped calls before any escrow transaction.
+      const feeSubmitter = new SessionChainSubmitter(api, delegate, owner, true);
+      const wrappedOpen = await feeSubmitter.wrap("computeChannel", method, args);
+      const wrappedTimeout = await feeSubmitter.wrap("computeChannel", "timeout", [Buffer.alloc(32)]);
+      const [openInfo, timeoutInfo, accountInfo] = await Promise.all([
+        wrappedOpen.paymentInfo(delegate.address), wrappedTimeout.paymentInfo(delegate.address),
+        api.query.system.account(delegate.address),
+      ]);
+      const reserve = BigInt(openInfo.partialFee.toString()) + BigInt(timeoutInfo.partialFee.toString());
+      const free = BigInt(accountInfo.data.free.toString());
+      const existential = BigInt(api.consts.balances.existentialDeposit.toString());
+      if (free <= existential || reserve * 11n > (free - existential) * 10n) {
+        gateFailure = "network_fee_recovery_reserve_insufficient";
+        throw new Error(gateFailure);
       }
     }
     const freshSession = await sdk.getSession(api, owner, delegate.address);

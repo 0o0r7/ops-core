@@ -506,6 +506,13 @@ ceiling. The quoted wrapped open and timeout fees were 0.527241108668448588
 and 0.602288316473138960 FLOP respectively. This offer and these quotes
 must be refreshed before any live inference attempt; no channel was opened.
 
+For the m49 manual path, the client fee-multiplier ceiling is 50x. Immediately
+before escrow, the runner quotes the exact session-wrapped open and timeout
+calls and requires their sum plus 10% headroom to fit inside the delegate's
+free balance after the existential deposit. An insufficient reserve skips the
+spend before any channel transaction. This gate does not authorize retries or
+relax the signed-offer, live endpoint-proof, or 0.9/0.9/9 session-policy gates.
+
 The first `fund` dispatch, [run 50003684883](https://github.com/0o0r7/ops-core/actions/runs/50003684883),
 signed transaction `0x1c06b842e9b4d542ca9271b2bb3d9735675a2a22ef682b7bd6733a49f74a1e1d`
 but did not broadcast it. The pinned substrate-interface HTTP transport rejects
