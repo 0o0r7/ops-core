@@ -240,6 +240,27 @@ endpoint-proof, calibration and current allowance gates remain mandatory. No raw
 CLI execution is an authorized substitute. Recheck issue #3771 before each live
 execution. This implementation is not evidence that migration or settlement ran.
 
+#### First settlement using the existing T6 session
+
+PR #16 was merged as `7f8a5be`, but migration dispatch is prohibited until deployed
+runtime counter retention after revocation is proven. The SDK 0.17.1 source exposes
+revoke/create and ordinary session reads; it does not establish post-revocation
+counter retention. No migration has been dispatched.
+
+Migration is not a prerequisite for a small first settlement. The runner can use
+the original registered 0.9/0.9/9 policy when no migration evidence exists, or the
+finalized migrated policy with carried lifetime consumption. Any incomplete or
+malformed migration evidence blocks fallback. The current on-chain policy must
+match the selected registration, and the budget is bounded by that policy and
+current per-transaction, daily and lifetime remaining allowances. These checks
+run again before escrow. All signed-ad, offer, identity, proof and calibration
+gates remain required. A historical 0.47 FLOP offer is not a fresh admission or
+settlement approval by itself.
+
+At this continuation's check, issue #3771 still contained only the owner's ad
+request, and the fresh bounded m49 mailbox GET returned `network_unavailable`.
+No valid fresh ad/offer pair was obtained and no live spend was attempted.
+
 ### T5 — Dashboard (read-only)
 `web/` reads public repo data via GitHub API (no client token): DID status,
 claim age, spend, escrow, knowledge index. Deploy to GitHub Pages.

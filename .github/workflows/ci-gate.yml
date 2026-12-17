@@ -37,6 +37,7 @@ jobs:
           node-version: '22'
       - run: npm ci --prefix flopops --ignore-scripts --no-audit --no-fund
       - run: node --check flopops/session_spend.mjs
+      - run: node --test tests/*.test.mjs
   repository-rules:
     runs-on: ubuntu-latest
     timeout-minutes: 5
