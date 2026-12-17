@@ -1,0 +1,1 @@
+{"status": "reconciliation_required", "offer_nonce": "10736506644049807087", "escrow_planck": "470000000000000000", "admission": "signed_offer_plus_live_endpoint_proof", "offer_source": "supervisor_supplied_verified_offline", "previous_attempt_reconciliation": "state/m49-v4-reconciliation.json"}
