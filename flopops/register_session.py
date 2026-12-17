@@ -1,8 +1,9 @@
 """Register one tightly capped ComputeChannel session key on FLOP Testnet.
 
 The delegate seed is supplied only through SESSION_KEY_SEED_HEX. The main
-wallet signs one create_session call. Re-runs stop if the delegate already has
-any session, so they cannot create a duplicate or widen its permissions.
+wallet signs one create_session call in the legacy registration path. Explicit
+--migrate mode uses the separate finalized-counter migration state machine;
+uncertain outcomes stop without replay or replacement budget resets.
 """
 
 import argparse
