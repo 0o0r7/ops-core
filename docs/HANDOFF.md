@@ -409,6 +409,39 @@ or refund occurred; there is no transaction hash or finalized settlement block.
 No further dispatch was attempted. Both attempt records remain preserved, and
 migration, schedule and repository variables remain unchanged.
 
+#### Fresh m49 offer and endpoint proof gate — 2026-12-17
+
+The prior offer expired before the required finalized-block margin. PR #25
+(`53bee60`) made the one-shot workflow accept exactly one public signed offer
+row per attempt, preserving the pinned m49 identity, a 0.9 FLOP maximum,
+offline signature verification, nonce-unspent check, >200-block expiry margin,
+and a second chain check before escrow. All CI jobs passed. A fresh 0.47 FLOP
+offer with nonce `12952740890402636447` was fetched from the public mailbox
+and its signature verified with SDK 0.17.1. Issue #3771 had no operator reply.
+
+[Run 49954083771](https://github.com/0o0r7/ops-core/actions/runs/49954083771)
+recorded one-shot intent at `fb8c4dc` and a sanitized result at `0495c8a`.
+Finalized block `1517543` showed the signed offer unused with a 332-block
+expiry margin. The runner reached the live endpoint-proof gate and returned:
+
+```json
+{"admission":"signed_offer_plus_live_endpoint_proof","offer_source":"supervisor_supplied_verified_offline","status":"skipped","reason":"endpoint_proof_invalid"}
+```
+
+PR #26 (`96e11c5`) added a separate diagnostic that sends one public
+challenge without a signing key or transaction capability. Its only execution,
+[run 49954714173](https://github.com/0o0r7/ops-core/actions/runs/49954714173),
+found a ready, correctly signed proof with matching genesis, miner account,
+enclave key, model hash and precision. The full registry identity comparison
+failed solely on `backend_model_name`; all seven other compared registry fields
+matched. This is an endpoint/registry identity mismatch, not an offer or
+escrow-cap failure. Do not weaken the model-identity gate. No escrow, spend,
+refund or settlement transaction was submitted, and cumulative m49 spend is
+zero. The attempt remains recorded as `reconciliation_required` until the
+operator's backend identity is corrected or a fresh signed admission pair
+from a conforming endpoint is available. Session migration remains undispatched;
+the schedule and repository variables remain unchanged.
+
 ### T5 — Dashboard (read-only)
 `web/` reads public repo data via GitHub API (no client token): DID status,
 claim age, spend, escrow, knowledge index. Deploy to GitHub Pages.
