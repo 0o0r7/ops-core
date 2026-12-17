@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { M49, eligibleM49 } from "../flopops/m49_policy.mjs";
+import { M49, eligibleM49, pinnedM49ProofIdentity } from "../flopops/m49_policy.mjs";
+import { createRequire } from "node:module";
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+import { sdkDistDirectory } from "../flopops/sdk_dist.mjs";
 const nonce = 16478076379769810960n;
 const escrow = 470_000_000_000_000_000n;
 const offer = { nonce, miner: M49.miner, forward: false,
@@ -15,4 +19,18 @@ test("only exact authorized miner, nonce, identity and fresh terms qualify", () 
   }
   assert.equal(eligibleM49(offer, 1000n, nonce, 0n), false);
   assert.equal(eligibleM49({ ...offer, minEscrow: M49.maxEscrow }, 1000n, nonce, M49.maxEscrow + 1n), false);
+});
+test("proof hash binds the signed backend name absent from the registry projection", async () => {
+  const directory = sdkDistDirectory(createRequire(new URL("../flopops/package.json", import.meta.url)).resolve);
+  const { modelIdentityHash } = await import(pathToFileURL(resolve(directory, "miner-admission.js")).href);
+  const registry = {
+    requestedSlug: M49.model, registryModel: M49.model, registryVersion: "1",
+    modelHash: Buffer.from(M49.modelHash, "hex"), precision: 2,
+    decodePolicyHash: Buffer.alloc(32, 1), measuredRoot: Buffer.alloc(32, 2),
+  };
+  const expected = pinnedM49ProofIdentity(registry);
+  assert.equal(expected.backendModelName, "Qwen/Qwen3-14B");
+  assert.equal(registry.backendModelName, undefined);
+  assert.notDeepEqual(modelIdentityHash(expected),
+    modelIdentityHash({ ...expected, backendModelName: "different-backend" }));
 });

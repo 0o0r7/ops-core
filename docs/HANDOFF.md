@@ -434,13 +434,21 @@ challenge without a signing key or transaction capability. Its only execution,
 found a ready, correctly signed proof with matching genesis, miner account,
 enclave key, model hash and precision. The full registry identity comparison
 failed solely on `backend_model_name`; all seven other compared registry fields
-matched. This is an endpoint/registry identity mismatch, not an offer or
+matched. This was an endpoint/runner identity mismatch, not an offer or
 escrow-cap failure. Do not weaken the model-identity gate. No escrow, spend,
 refund or settlement transaction was submitted, and cumulative m49 spend is
-zero. The attempt remains recorded as `reconciliation_required` until the
-operator's backend identity is corrected or a fresh signed admission pair
-from a conforming endpoint is available. Session migration remains undispatched;
+zero. The attempt remains recorded as `reconciliation_required`. Session migration remains undispatched;
 the schedule and repository variables remain unchanged.
+
+A later non-transactional [diagnostic run 49996169123](https://github.com/0o0r7/ops-core/actions/runs/49996169123)
+confirmed that the signed endpoint proof names backend `Qwen/Qwen3-14B`.
+SDK 0.17.1 `createDirectSessionRuntime().resolveIdentity()` returns the seven
+registry-bound fields but omits `backendModelName`; it does not report a
+conflicting registry value. The runner compared the signed string with this
+absent field and therefore could not pass the proof gate. The correction pins
+the observed m49 backend name while retaining SDK signature verification and
+exact comparison of every registry-bound field. A new one-shot attempt must
+still use a fresh signed offer and repeat all chain and endpoint checks.
 
 ### T5 — Dashboard (read-only)
 `web/` reads public repo data via GitHub API (no client token): DID status,

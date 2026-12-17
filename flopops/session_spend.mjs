@@ -9,7 +9,7 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { registeredPolicy, sessionMatchesPolicy, policyBudget } from "./session_policy.mjs";
 import { suppliedOfferResponse, isOfferListing, verifySuppliedOffline, finalizedSuppliedOffer } from "./supplied_offer.mjs";
-import { M49, eligibleM49 } from "./m49_policy.mjs";
+import { M49, eligibleM49, pinnedM49ProofIdentity } from "./m49_policy.mjs";
 import { sdkDistDirectory } from "./sdk_dist.mjs";
 
 const FINAL = (status, reason, extra = {}) => {
@@ -165,7 +165,7 @@ async function main() {
     suppliedSigned = await verifySuppliedOffline(await fs.readFile(process.env.FLOP_SUPPLIED_OFFER_PATH, "utf8"));
     selectedNonce = suppliedSigned.offer.nonce;
     selectedEscrow = suppliedSigned.offer.minEscrow;
-    await fs.writeFile("state/m49-offline-verification-v3.json", JSON.stringify({
+    await fs.writeFile("state/m49-offline-verification-v4.json", JSON.stringify({
       offer_source: "supervisor_supplied_verified_offline", signature_valid: true,
       sdk: "0.17.1", nonce: selectedNonce.toString(),
       chain_checks_complete: false,
@@ -263,7 +263,7 @@ async function main() {
       && offer.maxDuration >= runtime.maxDuration);
   if (!offerEntry) return FINAL("skipped", "no_matching_signed_offer");
   if (substitute) {
-    await fs.writeFile("state/m49-chain-verification-v3.json", JSON.stringify({
+    await fs.writeFile("state/m49-chain-verification-v4.json", JSON.stringify({
       offer_source: "supervisor_supplied_verified_offline", signature_valid: true,
       chain_checks_complete: true, finalized_block: verifiedOffers.finalizedBlock.toString(),
       finalized_hash: verifiedOffers.finalizedHash, nonce_unspent: true,
@@ -273,7 +273,7 @@ async function main() {
   }
   if (substitute) {
     adFields = { endpoint: M49.endpoint, account: minerKey, enclaveKey: offerEntry.offer.enclaveKey,
-      modelIdentityHash: admission.modelIdentityHash(identity), issuedAtMs: Date.now() };
+      modelIdentityHash: admission.modelIdentityHash(pinnedM49ProofIdentity(identity)), issuedAtMs: Date.now() };
   }
 
   stage = "endpoint_proof";
@@ -299,6 +299,7 @@ async function main() {
       || served.registryModel !== identity.registryModel
       || served.registryVersion !== identity.registryVersion
       || served.requestedSlug !== identity.requestedSlug
+      || (substitute && served.backendModelName !== M49.backendModelName)
       || !sameBytes(admission.modelIdentityHash(served), adFields.modelIdentityHash)) {
     return FINAL("skipped", "model_identity_mismatch");
   }
@@ -344,7 +345,7 @@ async function main() {
     }
     if (substitute) {
       const fs = await import("node:fs/promises");
-      await fs.writeFile("state/m49-pre-escrow-v3.json", JSON.stringify({
+      await fs.writeFile("state/m49-pre-escrow-v4.json", JSON.stringify({
         admission: "signed_offer_plus_live_endpoint_proof",
         ...(process.env.FLOP_SUPPLIED_OFFER_PATH ? { offer_source: "supervisor_supplied_verified_offline" } : {}), miner, model,
         offer_nonce: selectedNonce.toString(), escrow_planck: escrow.toString(),
