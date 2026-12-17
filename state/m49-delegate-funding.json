@@ -1,0 +1,12 @@
+{
+  "amount_planck": "1250000000000000000",
+  "delegate": "5Es3Efg7WcuH3hz6ifaACTd5dwqLztaQspbTL7p55HqyJ4r9",
+  "genesis": "0x918abd58fb16306b30ef3886514cfaebffecb4de43e82b6f8ec4795c43cfd800",
+  "max_funding_fee_planck": "250000000000000000",
+  "network": "testnet",
+  "owner": "5CvpfskrK48MtfqmH1NQnXHfGWTRBM8Vwo4YzCkQwvKuEbfq",
+  "quoted_fee_planck": "123920183543340122",
+  "runtime_spec_version": 1014057,
+  "status": "pending",
+  "worst_case_fee_planck": "243094651367869769"
+}
