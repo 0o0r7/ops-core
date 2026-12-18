@@ -51,8 +51,22 @@ jobs:
           node-version: '22'
       - name: Install pinned runtime dependencies
         run: |
-          python -m pip install --disable-pip-version-check PyNaCl==1.5.0 substrate-interface==1.9.0
+          python -m pip install --disable-pip-version-check PyNaCl==1.5.0 substrate-interface==1.9.0 PyYAML==6.0.2
           npm ci --prefix flopops --ignore-scripts --no-audit --no-fund
+      - name: Install pinned fixed-egress client
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "${RUNNER_TEMP}/fixed-egress"
+          curl --fail --silent --show-error --location --max-time 60 \
+            https://github.com/SagerNet/sing-box/releases/download/v1.11.15/sing-box-1.11.15-linux-amd64.tar.gz \
+            -o "${RUNNER_TEMP}/fixed-egress/sing-box.tar.gz"
+          echo '950af37eb2d7e55dddae34a18411cd617303fd99d2dc75bc76b6dd9fcd97d9c5  '"${RUNNER_TEMP}/fixed-egress/sing-box.tar.gz" | sha256sum --check --status
+          tar -xzf "${RUNNER_TEMP}/fixed-egress/sing-box.tar.gz" \
+            -C "${RUNNER_TEMP}/fixed-egress" \
+            --strip-components=1 sing-box-1.11.15-linux-amd64/sing-box
+          chmod 700 "${RUNNER_TEMP}/fixed-egress/sing-box"
+          printf 'OPS_CORE_SINGBOX_BINARY=%s/fixed-egress/sing-box\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
       - name: Materialize temporary credentials
         env:
           DID_PASSPHRASE: ${{ secrets.DID_PASSPHRASE }}
@@ -72,6 +86,7 @@ jobs:
           DID_PASSPHRASE: ${{ secrets.DID_PASSPHRASE }}
           DID_WALLET_KEYSTORE_JSON: ${{ secrets.DID_WALLET_KEYSTORE_JSON }}
           SESSION_KEY_SEED_HEX: ${{ secrets.SESSION_KEY_SEED_HEX }}
+          PROXY_SUB_URL: ${{ secrets.PROXY_SUB_URL }}
           FLOP_MODE_INPUT: ${{ inputs.mode }}
           FLOP_MINER_INPUT: ${{ inputs.miner }}
           FLOP_MODEL_INPUT: ${{ inputs.model }}
@@ -112,4 +127,4 @@ jobs:
           git push origin main
       - name: Remove temporary credentials
         if: always()
-        run: rm -rf -- "${RUNNER_TEMP}/ops-core-credentials"
+        run: rm -rf -- "${RUNNER_TEMP}/ops-core-credentials" "${RUNNER_TEMP}/fixed-egress"

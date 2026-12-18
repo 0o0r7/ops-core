@@ -8,9 +8,11 @@ subscription URL, response body, or proxy credential is printed.
 from __future__ import annotations
 
 import argparse
+from contextlib import contextmanager
 import json
 import os
 from pathlib import Path
+import tempfile
 
 from flopops.http_helper import HTTPClientError, request
 from flopops.singbox import SingBox, proxy_url
@@ -52,6 +54,25 @@ def check_limits(proxy: str) -> str:
         return status
     except (ValueError, TypeError, KeyError):
         raise ValueError("limits_invalid") from None
+
+
+@contextmanager
+def fixed_faucet_egress():
+    """Create one local proxy for one claim cycle; never replace the node."""
+    source = os.environ.get("PROXY_SUB_URL", "")
+    binary = os.environ.get("OPS_CORE_SINGBOX_BINARY", "")
+    if not source or not binary or not Path(binary).is_file():
+        raise ValueError("proxy_unavailable")
+    response = request(source, timeout=20, max_response_bytes=2_097_152)
+    node = select_fixed_node(response.body.decode("utf-8"))
+    with tempfile.TemporaryDirectory(prefix="ops-core-egress-",
+                                     dir=os.environ.get("RUNNER_TEMP") or None) as workdir:
+        box = SingBox(binary, node, workdir=workdir)
+        try:
+            box.start()
+            yield proxy_url()
+        finally:
+            box.stop()
 
 
 def main() -> int:

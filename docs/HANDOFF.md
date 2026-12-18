@@ -174,6 +174,13 @@ This preflight is separate from `flop-daily` and cannot initiate a claim. The
 December 9 successful grant predates the December 15 uncertain request and
 does not serve as its reconciliation evidence.
 
+The grant path now fetches the same subscription once after the claim cooldown
+gate, selects one route, and keeps it for `/chain`, `/limits`, the signed claim,
+and any receipt reads. A route setup failure skips the claim before signing or
+assigning a new nonce. A 429 or uncertain POST result ends the attempt; the
+runner does not switch nodes or submit another claim. The local proxy client
+is checksum-pinned and its temporary configuration is removed in the workflow.
+
 #### T4-SPEND m49 preflight — 2026-12-16
 
 A read-only query of the [m49 mailbox offers](https://mailbox.testnet.flop.network/api/session-offers?miner=5DegktgyqcFjEwYZSe9QxSc8rHSz26w9xe3K94yQRoGUmXKG&limit=10)
