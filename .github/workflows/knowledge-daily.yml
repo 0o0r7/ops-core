@@ -2,7 +2,7 @@ name: knowledge-daily
 on:
   workflow_dispatch:
   schedule:
-    - cron: '17 6 * * *'
+    - cron: '17 0,12 * * *'
 permissions:
   contents: write
 concurrency:
@@ -11,12 +11,14 @@ concurrency:
 jobs:
   collect:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.ref_name }}
       - name: Collect source revisions
+        env:
+          X_BEARER_TOKEN: ${{ secrets.X_BEARER_TOKEN }}
         run: python3 flopops/knowledge_daily.py
       - name: Commit dated source index
         run: |
