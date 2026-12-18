@@ -587,6 +587,82 @@ The transfer fingerprint and settlement intent are separate one-use records.
 Stop on any uncertain outcome and reconcile against finality. Never re-run a
 funding attempt or infer an inference payment from a delegate credit.
 
+#### Resume checkpoint — 2026-12-19 Tehran
+
+The operator requested a pause and a durable handoff for the next session.
+Observations below were collected on 2026-12-18 UTC, corresponding to
+2026-12-19 in Tehran. They must be refreshed before execution.
+
+The objective remains one real finalized inference settlement for the
+registered DID. No v7 transfer, escrow, settlement, miner payment or new
+voucher credit was established by these attempts.
+
+| Item | Last verified observation |
+| --- | --- |
+| Owner free balance | 7.175988686114506249 FLOP |
+| Owner account nonce | 12 |
+| Delegate free balance | 0.957509731116889575 FLOP |
+| Delegate account nonce | 1 |
+| Balance observation | Finalized block 1604307 |
+| Registered session policy | 0.9 FLOP per transaction, 0.9 daily, 9 lifetime |
+| One-time authorization | One 2.30 FLOP delegate transfer, maximum 0.25 transfer fee, and one capped inference attempt |
+| Authorization consumption | No transfer or inference submitted by either v7 workflow |
+| Funding quote at block 1604140 | 0.220451255294553359 FLOP |
+| Conservative funding fee bound | 0.242696163783609003 FLOP |
+| Owner reserve exception | At least 3.725 FLOP after the authorized funding, fees and escrow |
+| Latest operator-thread check | Only comments 7767575362 and 7810035732; no requested operator ad reply |
+
+The owner and delegate were unfrozen at block 1604140. The quote used
+runtime 1014057 and multiplier 99.917681863410730800. None of these
+historical values is authority to submit a transaction tomorrow.
+
+**Diagnosis and limits of the evidence**
+
+- Public RPC and offer discovery worked during this session. The local
+  proof transport issue was fixed in [PR #65](https://github.com/0o0r7/ops-core/pull/65)
+  with reviewed, narrowly scoped system HTTPS routing for the unsigned
+  m49 challenge. All eight CI checks passed.
+- Capacity was transient. At block 1604081, free capacity was 6 GN/s
+  against 4276 required. Later preflight verified sufficient capacity.
+- The immediate execution failure was offer contention. Signatures,
+  freshness and a passing preflight do not reserve a public nonce.
+  Finalized storage associated the rejected offers with other agents.
+  This does not establish malicious activity by those agents.
+- [PR #66](https://github.com/0o0r7/ops-core/pull/66), merged as
+  `2cd9aced875265d0da59a2f5e7ff624cce6a97be`, records the detailed block
+  evidence below. Both workflow runs stopped before signing.
+- A fresh unlisted signed offer from the operator may reduce contention.
+  It is a proposed path, not a verified reservation facility or a guarantee.
+  A different authorized execution path would need to shorten the interval
+  between discovery and submission while preserving every admission gate.
+
+**Next-session procedure**
+
+1. Fetch main and read this checkpoint, the v7 evidence below, current
+   state files and subsequent Actions history. Check for
+   `state/m49-v7-funding.json` and `state/m49-attempt-v7.json`.
+   If either exists, reconcile its actual outcome before any further action.
+2. Recheck issue #3771 and the current miner response. Discover a fresh
+   signed offer and verify it with SDK 0.17.1. Never reuse the nonces
+   listed below, any recorded prior intent, claim nonce 1797345241000,
+   or v6 nonce 5721310422212214378.
+3. Verify finalized nonce availability, expiry margin greater than 200
+   blocks, model and enclave identity, endpoint proof, calibration,
+   capacity, session allowances, owner balance and freshly quoted
+   session-wrapped open plus timeout fees with 10% headroom.
+4. Resolve the offer handoff delay before another identical dispatch.
+   Use the repository runner and the remaining one-time authorization
+   only when all required gates pass. An uncertain transaction requires
+   finalized-chain reconciliation before further submission.
+5. Completion requires the finalized settlement transaction hash, block,
+   actual miner-paid amount and updated session accounting. Then check
+   voucher credit and current official faucet refill eligibility.
+
+Migration remains undispatched. Schedules and approval variables remain
+unchanged. No faucet claim, proxy rotation, rate-limit retry or additional
+live execution is part of this documentation checkpoint. Temporary files
+under `/tmp` are disposable and are not prerequisites for resuming.
+
 #### v7 admission evidence — 2026-12-18 UTC
 
 [Run 50401291692](https://github.com/0o0r7/ops-core/actions/runs/50401291692)
