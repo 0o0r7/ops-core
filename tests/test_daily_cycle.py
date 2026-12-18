@@ -53,6 +53,11 @@ class DailyCycleTests(unittest.TestCase):
         ambiguous_legacy = [{"timestamp": "2026-12-01T00:00:00Z", "claim": "refused",
                              "claim_reason": "http_503", "claim_nonce": "1797345241000"}]
         self.assertEqual(_claim_cooldown(ambiguous_legacy, now), "claim_requires_reconciliation")
+        later = dt.datetime(2026, 12, 18, tzinfo=dt.timezone.utc)
+        self.assertIsNone(_claim_cooldown(ambiguous_legacy, later))
+        with patch.object(cycle, "RECONCILIATION_EVIDENCE", Path("/tmp/missing-faucet-evidence")):
+            self.assertEqual(_claim_cooldown(ambiguous_legacy, later),
+                             "claim_requires_reconciliation")
 
     def test_faucet_readiness_reads_nested_status_and_fails_closed(self):
         limits = {
@@ -115,7 +120,7 @@ class DailyCycleTests(unittest.TestCase):
         now = dt.datetime(2026, 12, 15, 15, 0, tzinfo=dt.timezone.utc)
         prior = {"timestamp": "2026-12-15T14:34:05Z", "mode": "grant", "claim": "refused",
                  "claim_reason": "http_503", "claim_retry_after_s": "33",
-                 "claim_nonce": "1797345241000"}
+                 "claim_nonce": "1797345241999"}
         with patch.object(cycle, "claim_faucet", return_value=("unknown", "http_503",
                                                                 prior["claim_nonce"], 30, None)) as submit:
             result = cycle.reconcile_claim("test-address", Path("unused"), [prior], now)
@@ -126,6 +131,15 @@ class DailyCycleTests(unittest.TestCase):
         with patch.object(cycle, "claim_faucet") as submit:
             result = cycle.reconcile_claim("test-address", Path("unused"), [prior, later], now)
         self.assertEqual(result[1], "reconcile_already_attempted")
+        submit.assert_not_called()
+
+    def test_retired_nonce_is_never_replayed(self):
+        now = dt.datetime(2026, 12, 18, tzinfo=dt.timezone.utc)
+        prior = {"timestamp": "2026-12-15T14:34:05Z", "mode": "grant",
+                 "claim": "unknown", "claim_nonce": "1797345241000"}
+        with patch.object(cycle, "claim_faucet") as submit:
+            result = cycle.reconcile_claim("test-address", Path("unused"), [prior], now)
+        self.assertEqual(result[1], "claim_nonce_retired")
         submit.assert_not_called()
 
 

@@ -109,9 +109,14 @@ under `faucet.agent`. The wallet already held
 `8510982508365363364` planck (8.510982508365363364 FLOP), so the starter
 zero-balance condition was not met. No eligibility test required a claim.
 
-Faucet nonce `1797345241000` is parked as `reconciliation_required`.
-Keep it parked and preserve the original state records. The manual grant
-uses the existing claim lock to skip claim submission before signing.
+Faucet nonce `1797345241000` was originally parked as
+`reconciliation_required`. The December 18 finalized-chain review in
+`state/faucet-reconciliation.json` found no 10 FLOP credit: the DID account's
+free balance and nonce were identical before the request and through December
+17, and no DID-signed transaction appears in the indexed interval. The original
+503 and same-nonce reconciliation results remain unchanged in `state/faucet.log`.
+The reviewed evidence releases the claim lock only for a new nonce. The old
+nonce is retired in code and cannot be replayed.
 Inference spend requires an operator-supplied fresh signed miner endpoint
 advertisement, verified identity, endpoint proof and calibration, and
 visible T6 limits before escrow (0.9 FLOP per transaction, 0.9 FLOP daily,
@@ -165,10 +170,9 @@ SHA-256. A failed route, quota response, or transport error ends the run with
 no replacement node. The workflow does not sign, submit, or retry a claim and
 does not write repository state. Temporary proxy configuration is removed.
 
-This preflight is separate from `flop-daily` and does not clear the unresolved
-December 15 claim nonce `1797345241000`. A claim must remain blocked until
-that request is reconciled using authoritative evidence. The December 9
-successful grant predates the uncertain request and cannot resolve it.
+This preflight is separate from `flop-daily` and cannot initiate a claim. The
+December 9 successful grant predates the December 15 uncertain request and
+does not serve as its reconciliation evidence.
 
 #### T4-SPEND m49 preflight — 2026-12-16
 
