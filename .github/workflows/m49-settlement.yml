@@ -67,12 +67,12 @@ jobs:
           PY2
       - name: Commit one-shot intent before runner execution
         run: |
-          test ! -e state/m49-attempt-v5.json
+          test ! -e state/m49-attempt-v6.json
           python3 - <<'PY'
           import json, os
           from pathlib import Path
           selected = json.loads((Path(os.environ['RUNNER_TEMP']) / 'm49-selected.json').read_text())
-          Path('state/m49-attempt-v5.json').write_text(json.dumps({
+          Path('state/m49-attempt-v6.json').write_text(json.dumps({
             'status': 'reconciliation_required', 'offer_nonce': selected['nonce'],
             'escrow_planck': selected['escrow_planck'],
             'admission': 'signed_offer_plus_live_endpoint_proof',
@@ -82,7 +82,7 @@ jobs:
           PY
           git config user.name github-actions[bot]
           git config user.email 41898282+github-actions[bot]@users.noreply.github.com
-          git add -f state/m49-attempt-v5.json
+          git add -f state/m49-attempt-v6.json
           git commit -m 'state: record one-shot m49 settlement intent'
           git push origin main
       - name: Run exact capped session once
@@ -94,31 +94,31 @@ jobs:
           FLOP_M49_OFFER_PROOF: 'true'
           FLOP_SUPPLIED_OFFER_PATH: ${{ runner.temp }}/m49-supplied-offer.json
         run: |
-          timeout 600 node flopops/session_spend.mjs > state/m49-result-v5.json 2>/dev/null
+          timeout 600 node flopops/session_spend.mjs > state/m49-result-v6.json 2>/dev/null
           python3 - <<'PY'
           import json
           from pathlib import Path
-          data = json.loads(Path('state/m49-result-v5.json').read_text())
+          data = json.loads(Path('state/m49-result-v6.json').read_text())
           print(json.dumps(data))
           PY
       - name: Preserve sanitized evidence
         if: always()
         run: |
-          if [ ! -f state/m49-attempt-v5.json ]; then exit 0; fi
-          if [ ! -s state/m49-result-v5.json ]; then
+          if [ ! -f state/m49-attempt-v6.json ]; then exit 0; fi
+          if [ ! -s state/m49-result-v6.json ]; then
             python3 - <<'PY'
           import json
           from pathlib import Path
-          Path('state/m49-result-v5.json').write_text(json.dumps({'status':'unknown',
+          Path('state/m49-result-v6.json').write_text(json.dumps({'status':'unknown',
               'reason':'runner_ended_without_final', 'admission':'signed_offer_plus_live_endpoint_proof'}) + '\n')
           PY
           fi
           git config user.name github-actions[bot]
           git config user.email 41898282+github-actions[bot]@users.noreply.github.com
-          git add -f state/m49-result-v5.json
-          if [ -f state/m49-chain-verification-v5.json ]; then git add -f state/m49-chain-verification-v5.json; fi
-          if [ -f state/m49-offline-verification-v5.json ]; then git add -f state/m49-offline-verification-v5.json; fi
-          if [ -f state/m49-pre-escrow-v5.json ]; then git add -f state/m49-pre-escrow-v5.json; fi
+          git add -f state/m49-result-v6.json
+          if [ -f state/m49-chain-verification-v6.json ]; then git add -f state/m49-chain-verification-v6.json; fi
+          if [ -f state/m49-offline-verification-v6.json ]; then git add -f state/m49-offline-verification-v6.json; fi
+          if [ -f state/m49-pre-escrow-v6.json ]; then git add -f state/m49-pre-escrow-v6.json; fi
           if git diff --cached --quiet; then exit 0; fi
           git commit -m 'state: record sanitized m49 settlement result'
           git push origin main
