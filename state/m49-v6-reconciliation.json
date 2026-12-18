@@ -1,0 +1,12 @@
+{
+  "attempt_run_id": 50198442299,
+  "block_hash": "0xd2f9d1c386bf1a46ddc4d5cd72c3b01dd0e48131fb9e7cc340093f955273c6da",
+  "error": "MinerCapacityFullyReserved",
+  "escrow_opened": false,
+  "fee_paid_planck": "292490268883110425",
+  "finalized_block": 1562148,
+  "offer_nonce": "5721310422212214378",
+  "settlement_recorded": false,
+  "status": "finalized_failed",
+  "tx_hash": "0xfb2aee7955e4e9d8c961a95e317920102fa1108efb31721dc02d0520e829f658"
+}
