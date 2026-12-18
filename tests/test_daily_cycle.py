@@ -92,12 +92,15 @@ class DailyCycleTests(unittest.TestCase):
              patch.object(cycle, "request", return_value=settled) as status_read, \
              patch.object(cycle, "sleep_jitter"):
             outcome = cycle.claim_faucet("test-address", Path("unused"), [],
-                                         dt.datetime(2026, 12, 15, tzinfo=dt.timezone.utc))
+                                         dt.datetime(2026, 12, 15, tzinfo=dt.timezone.utc),
+                                         proxy_url="http://127.0.0.1:18080")
         self.assertEqual(outcome[0], "finalized")
         self.assertEqual(outcome[4], tx_hash)
         self.assertEqual(submit.call_count, 1)
+        self.assertEqual(submit.call_args.kwargs["proxy_url"], "http://127.0.0.1:18080")
         self.assertTrue(submit.call_args.args[1]["async"])
         self.assertEqual(status_read.call_args.kwargs["headers"]["Authorization"], "Bearer " + receipt)
+        self.assertEqual(status_read.call_args.kwargs["proxy_url"], "http://127.0.0.1:18080")
 
     def test_server_error_is_unknown_and_not_resubmitted(self):
         limits = {
@@ -141,6 +144,27 @@ class DailyCycleTests(unittest.TestCase):
             result = cycle.reconcile_claim("test-address", Path("unused"), [prior], now)
         self.assertEqual(result[1], "claim_nonce_retired")
         submit.assert_not_called()
+
+    def test_grant_uses_one_fixed_proxy_and_skips_on_setup_failure(self):
+        from contextlib import contextmanager
+
+        @contextmanager
+        def route():
+            yield "http://127.0.0.1:18080"
+
+        now = dt.datetime(2026, 12, 18, tzinfo=dt.timezone.utc)
+        with patch.object(cycle, "fixed_faucet_egress", side_effect=route) as egress, \
+             patch.object(cycle, "claim_faucet", return_value=("refused", "http_403", "1", None, None)) as claim:
+            outcome = cycle.claim_with_fixed_egress("test-address", Path("unused"), [], now)
+        self.assertEqual(outcome[0], "refused")
+        self.assertEqual(egress.call_count, 1)
+        self.assertEqual(claim.call_args.kwargs["proxy_url"], "http://127.0.0.1:18080")
+
+        with patch.object(cycle, "fixed_faucet_egress", side_effect=ValueError("bad route")), \
+             patch.object(cycle, "claim_faucet") as claim:
+            outcome = cycle.claim_with_fixed_egress("test-address", Path("unused"), [], now)
+        self.assertEqual(outcome[:3], ("skipped", "proxy_unavailable", None))
+        claim.assert_not_called()
 
 
 if __name__ == "__main__":

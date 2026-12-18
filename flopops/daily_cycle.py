@@ -20,10 +20,12 @@ try:
     from .credentials import wallet_signing_seed
     from .http_helper import HTTPClientError, HTTPResponse, parse_retry_after, request
     from .humanize import sleep_jitter
+    from .proxy_preflight import fixed_faucet_egress
 except ImportError:  # Running this module directly from its file path.
     from credentials import wallet_signing_seed
     from http_helper import HTTPClientError, HTTPResponse, parse_retry_after, request
     from humanize import sleep_jitter
+    from proxy_preflight import fixed_faucet_egress
 
 TESTNET_RPC = "https://testnet.flop.network/"
 TESTNET_GENESIS = "0x918abd58fb16306b30ef3886514cfaebffecb4de43e82b6f8ec4795c43cfd800"
@@ -93,23 +95,23 @@ def _age_seconds(record: dict[str, str], now: dt.datetime) -> int | None:
     return max(0, int((now - stamp).total_seconds())) if stamp else None
 
 
-def _post_request(url: str, body: dict[str, Any]) -> HTTPResponse:
+def _post_request(url: str, body: dict[str, Any], *, proxy_url: str | None = None) -> HTTPResponse:
     return request(
         url, method="POST",
         headers={"Content-Type": "application/json", "User-Agent": "ops-core-flop-daily/2.0"},
         body=json.dumps(body, separators=(",", ":")).encode("utf-8"),
-        timeout=20, max_response_bytes=MAX_CLAIM_RESPONSE,
+        timeout=20, max_response_bytes=MAX_CLAIM_RESPONSE, proxy_url=proxy_url,
     )
 
 
-def fetch_faucet_metadata() -> tuple[dict[str, Any], dict[str, Any]]:
+def fetch_faucet_metadata(*, proxy_url: str | None = None) -> tuple[dict[str, Any], dict[str, Any]]:
     chain_response = request(
         f"{FAUCET}/chain", headers={"User-Agent": "ops-core-flop-daily/2.0"},
-        timeout=15, max_response_bytes=128_000,
+        timeout=15, max_response_bytes=128_000, proxy_url=proxy_url,
     )
     limits_response = request(
         f"{FAUCET}/limits", headers={"User-Agent": "ops-core-flop-daily/2.0"},
-        timeout=15, max_response_bytes=128_000,
+        timeout=15, max_response_bytes=128_000, proxy_url=proxy_url,
     )
     if chain_response.status != 200 or limits_response.status != 200:
         raise HTTPClientError("faucet_metadata_unavailable")
@@ -191,13 +193,14 @@ def _claim_cooldown(records: list[dict[str, str]], now: dt.datetime) -> str | No
 
 
 def claim_faucet(address: str, keystore_path: Path, records: list[dict[str, str]],
-                 now: dt.datetime, *, reconcile_nonce: str | None = None
+                 now: dt.datetime, *, reconcile_nonce: str | None = None,
+                 proxy_url: str | None = None
                  ) -> tuple[str, str | None, str | None, int | None, str | None]:
     """Submit one D10 request, optionally replaying an exact uncertain nonce once."""
     cooldown = None if reconcile_nonce is not None else _claim_cooldown(records, now)
     if cooldown:
         return "skipped", cooldown, None, None, None
-    chain, limits = fetch_faucet_metadata()
+    chain, limits = fetch_faucet_metadata(proxy_url=proxy_url)
     readiness = faucet_readiness(limits)
     if readiness != "open":
         return "skipped", f"faucet_{readiness}", None, None, None
@@ -222,7 +225,8 @@ def claim_faucet(address: str, keystore_path: Path, records: list[dict[str, str]
         payload["async"] = True
     receipt: str | None = None
     try:
-        response = _post_request(f"{FAUCET}{FAUCET_CLAIM_PATH}", payload)
+        response = _post_request(f"{FAUCET}{FAUCET_CLAIM_PATH}", payload,
+                                 proxy_url=proxy_url)
         deadline = time.monotonic() + 120
         for _ in range(5):
             if response.status != 202:
@@ -247,6 +251,7 @@ def claim_faucet(address: str, keystore_path: Path, records: list[dict[str, str]
                 headers={"Authorization": f"Bearer {receipt}",
                          "User-Agent": "ops-core-flop-daily/2.0"},
                 timeout=20, max_response_bytes=MAX_CLAIM_RESPONSE,
+                proxy_url=proxy_url,
             )
         if response.status == 202:
             return "pending", "claim_pending", nonce, None, None
@@ -280,6 +285,25 @@ def claim_faucet(address: str, keystore_path: Path, records: list[dict[str, str]
     if transfer in {"included", "pending"} or response.status == 202:
         return "pending", "claim_pending", nonce, None, tx_hash
     return "unknown", "claim_status_unrecognized", nonce, None, tx_hash
+
+
+def claim_with_fixed_egress(address: str, keystore_path: Path,
+                            records: list[dict[str, str]], now: dt.datetime
+                            ) -> tuple[str, str | None, str | None, int | None, str | None]:
+    """Use one selected subscription route for the entire faucet claim cycle."""
+    cooldown = _claim_cooldown(records, now)
+    if cooldown:
+        return "skipped", cooldown, None, None, None
+    try:
+        with fixed_faucet_egress() as local_proxy:
+            return claim_faucet(address, keystore_path, records, now,
+                                proxy_url=local_proxy)
+    except HTTPClientError as exc:
+        if exc.status in {429, 1015}:
+            return "rate_limited", "retry_after", None, exc.retry_after_seconds, None
+        return "skipped", "proxy_unavailable", None, None, None
+    except (OSError, UnicodeError, ValueError, RuntimeError):
+        return "skipped", "proxy_unavailable", None, None, None
 
 
 def reconcile_claim(address: str, keystore_path: Path, records: list[dict[str, str]],
@@ -539,7 +563,7 @@ def run(mode: str, *, state_path: Path = DEFAULT_STATE,
             fields["spend"] = "not_attempted"
         else:
             try:
-                claim, claim_reason, claim_nonce, retry_after, claim_tx = claim_faucet(
+                claim, claim_reason, claim_nonce, retry_after, claim_tx = claim_with_fixed_egress(
                     owner_address, keystore_path, records, now,
                 )
                 fields["claim"] = claim
