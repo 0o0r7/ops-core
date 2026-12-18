@@ -156,6 +156,20 @@ low balance. No escrow or inference settlement was recorded.
 
 No T4 transaction hashes were recorded in these runs. Cumulative recorded T4 inference spend is 0 FLOP.
 
+#### Fixed-egress faucet preflight
+
+The read-only `faucet-proxy-preflight` workflow fetches `PROXY_SUB_URL` once,
+selects the first parsed node before contacting the faucet, and sends one GET
+to `/limits` through a local sing-box proxy. The client binary is pinned by
+SHA-256. A failed route, quota response, or transport error ends the run with
+no replacement node. The workflow does not sign, submit, or retry a claim and
+does not write repository state. Temporary proxy configuration is removed.
+
+This preflight is separate from `flop-daily` and does not clear the unresolved
+December 15 claim nonce `1797345241000`. A claim must remain blocked until
+that request is reconciled using authoritative evidence. The December 9
+successful grant predates the uncertain request and cannot resolve it.
+
 #### T4-SPEND m49 preflight — 2026-12-16
 
 A read-only query of the [m49 mailbox offers](https://mailbox.testnet.flop.network/api/session-offers?miner=5DegktgyqcFjEwYZSe9QxSc8rHSz26w9xe3K94yQRoGUmXKG&limit=10)

@@ -82,7 +82,8 @@ def _validate_url(url: str) -> None:
 
 def request(url: str, *, method: str = "GET", headers: Mapping[str, str] | None = None,
             body: bytes | None = None, timeout: int = DEFAULT_TIMEOUT_SECONDS,
-            max_response_bytes: int = DEFAULT_MAX_RESPONSE_BYTES) -> HTTPResponse:
+            max_response_bytes: int = DEFAULT_MAX_RESPONSE_BYTES,
+            proxy_url: str | None = None) -> HTTPResponse:
     """Make one HTTPS request with bounded I/O, no redirects and no retries."""
     _validate_url(url)
     if not isinstance(timeout, int) or not 1 <= timeout <= MAX_TIMEOUT_SECONDS:
@@ -95,9 +96,20 @@ def request(url: str, *, method: str = "GET", headers: Mapping[str, str] | None 
     if method not in {"GET", "POST", "PUT", "DELETE"}:
         raise HTTPClientError("method_not_allowed")
     req = urllib.request.Request(url, data=body, headers=dict(headers or {}), method=method)
-    # Do not silently route requests through inherited proxy settings. Proxy
-    # configuration is an operator decision and this workflow has no rotation.
-    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect)
+    # Inherited proxy variables remain disabled. An explicit local proxy is
+    # permitted for one operator-selected route; callers control its scope.
+    if proxy_url is not None:
+        parts = urllib.parse.urlsplit(proxy_url)
+        try:
+            port = parts.port
+        except ValueError:
+            raise HTTPClientError("invalid_proxy") from None
+        if (parts.scheme != "http" or parts.hostname != "127.0.0.1" or not port
+                or parts.username or parts.password or parts.path or parts.query
+                or parts.fragment):
+            raise HTTPClientError("invalid_proxy")
+    proxies = {"https": proxy_url} if proxy_url else {}
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler(proxies), _NoRedirect)
     try:
         with opener.open(req, timeout=timeout) as response:
             data = response.read(max_response_bytes + 1)
