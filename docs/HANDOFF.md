@@ -181,6 +181,36 @@ assigning a new nonce. A 429 or uncertain POST result ends the attempt; the
 runner does not switch nodes or submit another claim. The local proxy client
 is checksum-pinned and its temporary configuration is removed in the workflow.
 
+#### Fixed-egress grant acceptance — 2026-12-18
+
+PRs #47, #48, and #49 were merged after green CI. The read-only
+[proxy preflight run 50208062505](https://github.com/0o0r7/ops-core/actions/runs/50208062505)
+reported `FINAL|proxy_preflight=passed|faucet=open|claim=not_attempted`.
+The single subsequent manual
+[grant run 50209667376](https://github.com/0o0r7/ops-core/actions/runs/50209667376)
+completed on `main` and committed its sanitized state as
+[`8d82fe8`](https://github.com/0o0r7/ops-core/commit/8d82fe8524d1d62cda99d8258b764ec35935122a):
+
+```text
+2026-12-18T02:29:03Z|FINAL|mode=grant|chain=testnet|claim=refused|balance=7175988686114506249|presence=posted|spend=skipped|claim_reason=http_403|spend_reason=endpoint_ad_missing|spend_skipped=endpoint_ad_missing|claim_nonce=1797560933000
+```
+
+The run made no confirmed faucet grant or inference settlement. The HTTP 403
+body was intentionally not logged, so its exact application reason is unknown.
+The public [faucet limits](https://faucet.flop.network/limits) at the time
+reported `faucet.status=open`, `funded=true`, `queue.accepting=true`,
+`starterRequiresZeroBalanceOrSpend=true`, and
+`minimumRefillSpendFlop=0.425`. The public
+[channel index](https://testnet.flopscan.io/api/compute-channels?agent=5CvpfskrK48MtfqmH1NQnXHfGWTRBM8Vwo4YzCkQwvKuEbfq&limit=30&offset=0)
+listed one settled channel with `minerPaid=0.765 FLOP`, updated on
+2026-12-08T13:50:09Z. It predates the documented December 9 grant and is not
+evidence of qualifying spend after that grant. No second claim was dispatched.
+
+The [m49 offer feed](https://mailbox.testnet.flop.network/api/session-offers?miner=5DegktgyqcFjEwYZSe9QxSc8rHSz26w9xe3K94yQRoGUmXKG&limit=10)
+returned zero rows in a read-only December 18 query. No settlement attempt was
+made. The next inference run still requires a fresh signed offer, endpoint
+admission proof, available miner capacity, and a fresh fee-reserve quote.
+
 #### T4-SPEND m49 preflight — 2026-12-16
 
 A read-only query of the [m49 mailbox offers](https://mailbox.testnet.flop.network/api/session-offers?miner=5DegktgyqcFjEwYZSe9QxSc8rHSz26w9xe3K94yQRoGUmXKG&limit=10)
