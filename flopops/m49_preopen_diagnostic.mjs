@@ -1,10 +1,11 @@
 // Reproduce m49 SDK preparation and stop at a transaction barrier.
+import { spawnSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { randomBytes } from "node:crypto";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { M49 } from "./m49_policy.mjs";
+import { M49, pinnedM49ProofIdentity, v7Escrow, V7_FEE_CEILING, V7_START_FREE, V7_TOP_UP } from "./m49_policy.mjs";
 import { registeredPolicy, sessionMatchesPolicy, policyBudget } from "./session_policy.mjs";
 import { sdkDistDirectory } from "./sdk_dist.mjs";
 import { verifySuppliedOffline, finalizedSuppliedOffer } from "./supplied_offer.mjs";
@@ -51,7 +52,9 @@ const provider = https ? new HttpProvider("https://testnet.flop.network/") : new
 const api = new ApiPromise({ provider, noInitWarn: true });
 let phase = "connect";
 const snapshot = {};
-const feeCeiling = 50_000_000_000_000_000_000n;
+const topUp = process.argv.includes("--before-v7-funding");
+const v7 = topUp || process.argv.includes("--funded-v7");
+const feeCeiling = v7 ? V7_FEE_CEILING : 50_000_000_000_000_000_000n;
 async function limitsAtFinality() {
   const hash = await api.rpc.chain.getFinalizedHead();
   const [view, header] = await Promise.all([api.at(hash), api.rpc.chain.getHeader(hash)]);
@@ -94,7 +97,11 @@ try {
     if (!signed) {
       report({ status: "market_only", ...snapshot });
     } else {
-      const budget = signed.offer.minEscrow;
+      const budget = v7 ? v7Escrow(signed.offer.minEscrow) : signed.offer.minEscrow;
+      if (topUp && (BigInt(account.data.free.toString()) !== V7_START_FREE ||
+          account.nonce.toString() !== "1" || !account.data.frozen.isZero())) {
+        throw new Error("delegate_changed");
+      }
       phase = "finalized_offer";
       const checked = await finalizedSuppliedOffer(api, signed, M49.miner, budget);
       phase = "session_read";
@@ -140,15 +147,46 @@ try {
           const wrappedTimeout = await submitter.wrap("computeChannel", "timeout", [Buffer.alloc(32)]);
           wrappedTimeoutFeePlanck = (await wrappedTimeout.paymentInfo(registration.delegate, { nonce: account.nonce })).partialFee.toString();
         } catch { /* An estimate is optional; no transaction is submitted. */ }
+        if (v7 && sdkResult === "sdk_preopen_passed") {
+          const identity = await runtime.resolveIdentity();
+          phase = "calibration";
+          if (!await runtime.minerCalibrated()) throw new Error("miner_not_calibrated");
+          phase = "endpoint_proof";
+          const admission = await import(pathToFileURL(resolve(directory, "miner-admission.js")).href);
+          const { decodeAddress } = await import("@polkadot/util-crypto");
+          const challenge = randomBytes(32);
+          const reply = spawnSync("python3", ["-m", "flopops.http_helper", "--stdio"], {
+            input: JSON.stringify({ url: M49.endpoint + "/session/info-proof", method: "POST",
+              headers: { "content-type": "application/json" },
+              body_base64: Buffer.from(JSON.stringify({ challenge: challenge.toString("hex"), version: 2 })).toString("base64"),
+              timeout_seconds: 15, max_response_bytes: 32768 }),
+            encoding: "utf8", timeout: 20000, maxBuffer: 100000,
+            env: { PATH: process.env.PATH, PYTHONPATH: process.cwd() },
+          });
+          const response = JSON.parse(reply.stdout);
+          if (response.status !== 200 || response.headers?.["retry-after"] !== undefined) {
+            throw new Error("proof_unavailable");
+          }
+          const proof = JSON.parse(Buffer.from(response.body_base64, "base64").toString("utf8"));
+          if (!admission.verifySessionInfoProof(proof, {
+            challenge, genesisHash: api.genesisHash.toU8a(), account: decodeAddress(M49.miner),
+            enclaveKey: signed.offer.enclaveKey,
+            modelIdentityHash: admission.modelIdentityHash(pinnedM49ProofIdentity(identity)),
+          })) throw new Error("proof_invalid");
+          snapshot.proof_verified = true;
+        }
         phase = "final_recheck";
         const fresh = await finalizedSuppliedOffer(api, signed, M49.miner, budget);
         const freshLimits = await limitsAtFinality();
+        const capacityNow = await readMinerCapacity(api, M49.miner, fresh.finalizedHash);
         const reserveFits = wrappedOpenFeePlanck !== null && wrappedTimeoutFeePlanck !== null &&
-          (BigInt(wrappedOpenFeePlanck) + BigInt(wrappedTimeoutFeePlanck)) * 11n <= available * 10n;
+          (BigInt(wrappedOpenFeePlanck) + BigInt(wrappedTimeoutFeePlanck)) * 11n <= (available + (topUp ? V7_TOP_UP : 0n)) * 10n;
         const ready = sdkResult === "sdk_preopen_passed" && sdkPhase === "transaction_barrier" &&
-          snapshot.capacity_fits === true && snapshot.multiplier_ok && reserveFits &&
+          capacityNow?.fits === true && snapshot.multiplier_ok && reserveFits &&
+          (!v7 || snapshot.proof_verified === true) &&
           freshLimits.valid && policyBudget(freshLimits, policy) >= budget;
         report({ status: "preopen_inspected", ...snapshot, ready,
+          reserve_includes_pending_top_up: topUp, recheck_capacity_fits: capacityNow?.fits === true,
           reserve_fits: reserveFits, offer_nonce: signed.offer.nonce.toString(),
           finalized_block: checked.finalizedBlock.toString(),
           expiry_margin_blocks: (signed.offer.expiry - fresh.finalizedBlock).toString(),

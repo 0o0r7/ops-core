@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { M49, eligibleM49, pinnedM49ProofIdentity } from "../flopops/m49_policy.mjs";
+import { M49, v7Escrow, eligibleM49, pinnedM49ProofIdentity } from "../flopops/m49_policy.mjs";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -33,4 +33,12 @@ test("proof hash binds the signed backend name absent from the registry projecti
   assert.equal(registry.backendModelName, undefined);
   assert.notDeepEqual(modelIdentityHash(expected),
     modelIdentityHash({ ...expected, backendModelName: "different-backend" }));
+});
+
+test("funded v7 covers the full-payout refill threshold within the existing session cap", () => {
+  assert.equal(v7Escrow(escrow) * 85n / 100n, 425_000_000_000_000_000n);
+  assert.equal(v7Escrow(850_000_000_000_000_000n), 850_000_000_000_000_000n);
+  assert.equal(v7Escrow(M49.maxEscrow), M49.maxEscrow);
+  assert.throws(() => v7Escrow(0n));
+  assert.throws(() => v7Escrow(M49.maxEscrow + 1n));
 });

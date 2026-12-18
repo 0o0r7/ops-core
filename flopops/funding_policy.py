@@ -6,6 +6,26 @@ MAX_FUNDING_FEE = 250_000_000_000_000_000
 TOTAL_NETWORK_FEE_CAP = 1_500_000_000_000_000_000
 RUNTIME_FEE_MULTIPLIER_CAP = 100 * FLOP
 FEE_CAP_SPEC_VERSION = 1_014_049
+V7_AMOUNT = 2_300_000_000_000_000_000
+V7_INITIAL_DELEGATE = 957_509_731_116_889_575
+V7_MIN_OWNER = 3_725_000_000_000_000_000 + 900_000_000_000_000_000 + V7_AMOUNT + MAX_FUNDING_FEE
+V7_OWNER = "5CvpfskrK48MtfqmH1NQnXHfGWTRBM8Vwo4YzCkQwvKuEbfq"
+V7_DELEGATE = "5Es3Efg7WcuH3hz6ifaACTd5dwqLztaQspbTL7p55HqyJ4r9"
+PREVIOUS_TRANSFER = "0x1c06b842e9b4d542ca9271b2bb3d9735675a2a22ef682b7bd6733a49f74a1e1d"
+
+
+def v7_funding_allowed(previous: dict, registration: dict, genesis: str) -> bool:
+    """Bind the one-time top-up to the funded Testnet registration."""
+    identity = dict(owner=V7_OWNER, delegate=V7_DELEGATE, genesis=genesis, network="testnet")
+    return (all(row.get(k) == v for row in (previous, registration) for k, v in identity.items())
+            and registration.get("status") == "registered"
+            and registration.get("scope") == "ComputeChannel"
+            and registration.get("per_tx_flop") == registration.get("daily_flop") == "0.9"
+            and registration.get("lifetime_flop") == "9"
+            and previous.get("status") == "funded"
+            and previous.get("tx_hash") == PREVIOUS_TRANSFER
+            and previous.get("amount_planck") == str(FUND_AMOUNT)
+            and previous.get("block_number") == 1542314)
 
 
 def worst_case_funding_fee(quoted_fee: int, multiplier_raw: int) -> int:
@@ -18,17 +38,19 @@ def worst_case_funding_fee(quoted_fee: int, multiplier_raw: int) -> int:
 
 
 def funding_gate(*, quoted_fee: int, multiplier_raw: int, spec_version: int,
-                 owner_free: int, delegate_free: int, existential_deposit: int) -> int:
+                 owner_free: int, delegate_free: int, existential_deposit: int,
+                 v7: bool = False) -> int:
     """Return the bounded fee or reject before any signing/submission."""
     if spec_version < FEE_CAP_SPEC_VERSION or existential_deposit <= 0:
         raise ValueError("runtime_fee_cap_unverified")
-    if delegate_free != 0:
-        raise ValueError("delegate_balance_not_zero")
+    amount = V7_AMOUNT if v7 else FUND_AMOUNT
+    if delegate_free != (V7_INITIAL_DELEGATE if v7 else 0):
+        raise ValueError("delegate_balance_changed" if v7 else "delegate_balance_not_zero")
     bound = worst_case_funding_fee(quoted_fee, multiplier_raw)
-    if bound > MAX_FUNDING_FEE or FUND_AMOUNT + bound > TOTAL_NETWORK_FEE_CAP:
+    if bound > MAX_FUNDING_FEE or (not v7 and amount + bound > TOTAL_NETWORK_FEE_CAP):
         raise ValueError("funding_fee_cap_exceeded")
-    if owner_free <= FUND_AMOUNT + bound + existential_deposit:
+    if (v7 and owner_free < V7_MIN_OWNER) or owner_free <= amount + bound + existential_deposit:
         raise ValueError("owner_balance_insufficient")
-    if FUND_AMOUNT <= existential_deposit:
+    if amount <= existential_deposit:
         raise ValueError("delegate_funding_too_small")
     return bound

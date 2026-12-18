@@ -17,3 +17,14 @@ export function eligibleM49(offer, block, nonce, escrow) {
     && offer.expiry > block + 200n && offer.precision === 2
     && hex(offer.modelHash) === M49.modelHash && hex(offer.enclaveKey) === M49.enclaveKey;
 }
+
+// Only the single v7 workflow can request this exception. All other callers
+// retain the ordinary 50x ceiling and signed minimum escrow.
+export const V7_TOP_UP = 2_300_000_000_000_000_000n;
+export const V7_START_FREE = 957_509_731_116_889_575n;
+export const V7_FEE_CEILING = 100n * 10n ** 18n;
+export function v7Escrow(minimum) {
+  if (minimum <= 0n || minimum > M49.maxEscrow) throw new Error("invalid_v7_escrow");
+  // 85% of 0.50 FLOP reaches 0.425 on a full cooperative payout.
+  return minimum < 500_000_000_000_000_000n ? 500_000_000_000_000_000n : minimum;
+}
