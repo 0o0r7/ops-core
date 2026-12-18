@@ -10,6 +10,12 @@ import { verifySuppliedOffline, finalizedSuppliedOffer } from "./supplied_offer.
 
 const report = data => process.stdout.write(`${JSON.stringify(data)}\n`);
 const classify = message => {
+  const suppliedOfferCodes = new Map([
+    ["supplied_offer_terms_or_expiry_invalid", "offer_terms_or_expiry_invalid"],
+    ["supplied_offer_runtime_terms_invalid", "offer_runtime_terms_invalid"],
+    ["supplied_offer_nonce_used_or_unknown", "offer_nonce_used_or_unknown"],
+  ]);
+  if (suppliedOfferCodes.has(message)) return suppliedOfferCodes.get(message);
   if (message === "transaction_barrier") return "sdk_preopen_passed";
   if (message?.includes("no live signed offer matches")) return "sdk_offer_filter_failed";
   if (message?.includes("fee multiplier")) return "sdk_fee_guard_failed";
