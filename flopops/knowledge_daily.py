@@ -126,11 +126,19 @@ def collect_x_history():
         uid = json.loads(user.body).get("data", {}).get("id")
         if not uid:
             raise ValueError("x_user_missing")
-        query = urllib.parse.urlencode({"tweet.fields": "created_at,conversation_id,referenced_tweets,public_metrics", "max_results": "100", "start_time": SINCE, "expansions": "author_id"})
-        response = request(f"https://api.x.com/2/users/{uid}/tweets?{query}", headers=headers, timeout=20, max_response_bytes=2_000_000)
-        data = json.loads(response.body)
-        tweets = data.get("data", [])
-        lines = ["## Official FLOP X account", f"Source: https://x.com/flop_labs", f"History lower bound: `{SINCE}`", "", f"- Retrieved {len(tweets)} public posts through the official X API. Replies and threads remain evidence leads until reviewed."]
+        query = urllib.parse.urlencode({"query": "from:flop_labs OR to:flop_labs", "tweet.fields": "created_at,conversation_id,referenced_tweets,public_metrics", "max_results": "100", "start_time": SINCE, "expansions": "author_id"})
+        endpoint = "https://api.x.com/2/tweets/search/all?" + query
+        tweets = []
+        pages = 0
+        while endpoint and pages < 50:
+            response = request(endpoint, headers=headers, timeout=20, max_response_bytes=2_000_000)
+            data = json.loads(response.body)
+            tweets.extend(data.get("data", []))
+            token_next = data.get("meta", {}).get("next_token")
+            endpoint = ("https://api.x.com/2/tweets/search/all?" + query
+                        + "&next_token=" + urllib.parse.quote(token_next, safe="")) if token_next else None
+            pages += 1
+        lines = ["## Official FLOP X account", f"Source: https://x.com/flop_labs", f"History lower bound: `{SINCE}`", "", f"- Retrieved {len(tweets)} public posts and directed replies through the official X API (`search/all`, pages={pages})."]
         for tweet in tweets:
             text = re.sub(r"\s+", " ", tweet.get("text", "")).strip()
             lines.append(f"- `{tweet.get('created_at','unknown')}` `{tweet.get('id')}` — {text[:500]}")
