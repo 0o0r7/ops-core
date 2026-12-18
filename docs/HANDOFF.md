@@ -492,6 +492,24 @@ variables remain unchanged.
 
 #### Delegate funding policy for a capped m49 session
 
+The read-only [v6 preopen run 50198100845](https://github.com/0o0r7/ops-core/actions/runs/50198100845)
+verified fresh offer nonce `5721310422212214378` with 0.68 FLOP escrow,
+319 blocks of expiry margin, an unused nonce, and valid session. The quoted
+session-wrapped open and timeout fees were 0.288331194547281747 and
+0.329418501892559819 FLOP; their sum with 10% headroom fit the funded
+delegate balance after existential deposit.
+
+The one-shot [v6 live run 50198442299](https://github.com/0o0r7/ops-core/actions/runs/50198442299)
+passed admission and pre-escrow gates but returned `session_reconciliation_required`.
+Read-only finalized-chain reconciliation found extrinsic
+`0xfb2aee7955e4e9d8c961a95e317920102fa1108efb31721dc02d0520e829f658`
+at block 1562148 with `System.ExtrinsicFailed` and runtime error
+`MinerCapacityFullyReserved` (D-0542). The delegate paid
+0.292490268883110425 FLOP in network fees. The open call failed; no m49
+inference settlement or voucher credit is established. The original run result
+is preserved and the finalized outcome is appended in
+`state/m49-v6-reconciliation.json`. Do not replay this offer or intent.
+
 The one-shot [m49 v5 run 50088642193](https://github.com/0o0r7/ops-core/actions/runs/50088642193)
 used signed offer nonce `10736506644049807087` with 0.47 FLOP minimum
 escrow. Offline signature verification and finalized-chain checks passed at
