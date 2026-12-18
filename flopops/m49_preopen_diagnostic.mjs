@@ -24,6 +24,8 @@ const classify = message => {
     ["inference fee credits are not ready for new offers", "fee_credits_not_ready"],
   ]);
   if (suppliedOfferCodes.has(message)) return suppliedOfferCodes.get(message);
+  if (["proof_transport_unavailable", "proof_invalid", "proof_rate_limited",
+    "proof_http_failure", "miner_not_calibrated", "delegate_changed"].includes(message)) return message;
   if (message === "transaction_barrier") return "sdk_preopen_passed";
   if (message?.includes("no live signed offer matches")) return "sdk_offer_filter_failed";
   if (message?.includes("fee multiplier")) return "sdk_fee_guard_failed";
@@ -156,16 +158,20 @@ try {
           const { decodeAddress } = await import("@polkadot/util-crypto");
           const challenge = randomBytes(32);
           const reply = spawnSync("python3", ["-m", "flopops.http_helper", "--stdio"], {
-            input: JSON.stringify({ url: M49.endpoint + "/session/info-proof", method: "POST",
+            input: JSON.stringify({ public_m49_proof: https, url: M49.endpoint + "/session/info-proof", method: "POST",
               headers: { "content-type": "application/json" },
               body_base64: Buffer.from(JSON.stringify({ challenge: challenge.toString("hex"), version: 2 })).toString("base64"),
               timeout_seconds: 15, max_response_bytes: 32768 }),
             encoding: "utf8", timeout: 20000, maxBuffer: 100000,
-            env: { PATH: process.env.PATH, PYTHONPATH: process.cwd() },
+            env: { PATH: process.env.PATH, PYTHONPATH: process.cwd(),
+              ...(https ? { HTTPS_PROXY: process.env.HTTPS_PROXY || process.env.https_proxy } : {}) },
           });
+          if (reply.status !== 0 || !reply.stdout) throw new Error("proof_transport_unavailable");
           const response = JSON.parse(reply.stdout);
           if (response.status !== 200 || response.headers?.["retry-after"] !== undefined) {
-            throw new Error("proof_unavailable");
+            snapshot.proof_http_status = response.status;
+            throw new Error(response.status === 429 || response.headers?.["retry-after"] !== undefined
+              ? "proof_rate_limited" : "proof_http_failure");
           }
           const proof = JSON.parse(Buffer.from(response.body_base64, "base64").toString("utf8"));
           if (!admission.verifySessionInfoProof(proof, {

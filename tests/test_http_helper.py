@@ -13,6 +13,22 @@ class HTTPHelperTests(unittest.TestCase):
                 _validate_url(url)
         _validate_url("https://example.com/path")
 
+    def test_public_proof_route_is_scoped_to_the_unsigned_m49_challenge(self):
+        endpoint = "https://m49.flopmesh.com/session/info-proof"
+        content = {"content-type": "application/json"}
+        challenge = b'{"challenge":"' + b"a" * 64 + b'","version":2}'
+        for url, headers, body in (
+            ("https://faucet.flop.network/v1/testnet/agent-claims", content, challenge),
+            (endpoint, {"authorization": "disallowed"}, challenge),
+            (endpoint, content, challenge[:-1] + b',"extra":true}'),
+            (endpoint, content, challenge.replace(b"2}", b"1}")),
+            (endpoint, content, challenge.replace(b"aa", b"a")),
+            (endpoint, content, None),
+        ):
+            with self.subTest(url=url, body=body), self.assertRaises(HTTPClientError) as rejected:
+                request(url, method="POST", headers=headers, body=body, public_m49_proof=True)
+            self.assertEqual(rejected.exception.reason, "invalid_proof_request")
+
     def test_parses_retry_after_seconds_and_http_date(self):
         self.assertEqual(parse_retry_after("42"), 42)
         now = dt.datetime(2026, 12, 15, tzinfo=dt.timezone.utc)

@@ -12,6 +12,7 @@ import base64
 import datetime as dt
 import email.utils
 import json
+import re
 import sys
 import urllib.error
 import urllib.parse
@@ -83,7 +84,7 @@ def _validate_url(url: str) -> None:
 def request(url: str, *, method: str = "GET", headers: Mapping[str, str] | None = None,
             body: bytes | None = None, timeout: int = DEFAULT_TIMEOUT_SECONDS,
             max_response_bytes: int = DEFAULT_MAX_RESPONSE_BYTES,
-            proxy_url: str | None = None) -> HTTPResponse:
+            proxy_url: str | None = None, public_m49_proof: bool = False) -> HTTPResponse:
     """Make one HTTPS request with bounded I/O, no redirects and no retries."""
     _validate_url(url)
     if not isinstance(timeout, int) or not 1 <= timeout <= MAX_TIMEOUT_SECONDS:
@@ -96,7 +97,7 @@ def request(url: str, *, method: str = "GET", headers: Mapping[str, str] | None 
     if method not in {"GET", "POST", "PUT", "DELETE"}:
         raise HTTPClientError("method_not_allowed")
     req = urllib.request.Request(url, data=body, headers=dict(headers or {}), method=method)
-    # Inherited proxy variables remain disabled. An explicit local proxy is
+    # Inherited proxy variables are disabled by default. An explicit local proxy is
     # permitted for one operator-selected route; callers control its scope.
     if proxy_url is not None:
         parts = urllib.parse.urlsplit(proxy_url)
@@ -109,6 +110,15 @@ def request(url: str, *, method: str = "GET", headers: Mapping[str, str] | None 
                 or parts.fragment):
             raise HTTPClientError("invalid_proxy")
     proxies = {"https": proxy_url} if proxy_url else {}
+    if public_m49_proof:
+        # Only the unsigned, public diagnostic can opt into the host HTTPS route.
+        if (url != "https://m49.flopmesh.com/session/info-proof" or method != "POST"
+                or proxy_url is not None or headers != {"content-type": "application/json"}
+                or not re.fullmatch(rb'\{"challenge":"[0-9a-f]{64}","version":2\}', body or b"")):
+            raise HTTPClientError("invalid_proof_request")
+        route = urllib.request.getproxies().get("https")
+        if route:
+            proxies = {"https": route}
     opener = urllib.request.build_opener(urllib.request.ProxyHandler(proxies), _NoRedirect)
     try:
         with opener.open(req, timeout=timeout) as response:
@@ -144,6 +154,7 @@ def _stdio() -> int:
         body = base64.b64decode(spec["body_base64"], validate=True) if spec.get("body_base64") else None
         result = request(
             spec["url"], method=spec.get("method", "GET"), headers=spec.get("headers", {}),
+            public_m49_proof=spec.get("public_m49_proof") is True,
             body=body, timeout=spec.get("timeout_seconds", DEFAULT_TIMEOUT_SECONDS),
             max_response_bytes=spec.get("max_response_bytes", DEFAULT_MAX_RESPONSE_BYTES),
         )

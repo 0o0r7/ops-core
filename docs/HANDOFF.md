@@ -587,6 +587,23 @@ The transfer fingerprint and settlement intent are separate one-use records.
 Stop on any uncertain outcome and reconcile against finality. Never re-run a
 funding attempt or infer an inference payment from a delegate credit.
 
+#### v7 admission evidence — 2026-12-18 UTC
+
+[Run 50401291692](https://github.com/0o0r7/ops-core/actions/runs/50401291692)
+stopped at the first finalized offer check, before signing or funding.
+The local read-only check observed a valid endpoint proof and unused nonce
+`4573449496467194877`. Testnet storage `computeChannel.usedOfferNonces`
+for m49 was empty for this nonce at block 1603914 and populated at
+block 1603915
+(`0xd511450790cedb15d90a748add874ac5e2920e7ab0be224d8de5c4f9a6cd7452`).
+The channel belongs to another agent. The runner rejected the nonce at
+block 1603938. No transfer, escrow or settlement was recorded by this run.
+
+In managed environments, the local `--https` preflight can use the system
+HTTPS proxy for the unsigned m49 proof challenge. Use Node's environment
+proxy and system CA support for HTTPS RPC when required. The normal runner
+and faucet transport do not inherit this opt-in.
+
 #### Delegate funding policy for a capped m49 session
 
 The read-only [v6 preopen run 50198100845](https://github.com/0o0r7/ops-core/actions/runs/50198100845)
