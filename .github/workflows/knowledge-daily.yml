@@ -3,31 +3,66 @@ on:
   workflow_dispatch:
   schedule:
     - cron: '17 0,12 * * *'
-permissions:
-  contents: write
+permissions: {}
 concurrency:
   group: knowledge-daily-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   collect:
+    if: github.ref_name == github.event.repository.default_branch
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.ref_name }}
+          persist-credentials: false
       - name: Collect source revisions
         env:
           X_BEARER_TOKEN: ${{ secrets.X_BEARER_TOKEN }}
-        run: python3 flopops/knowledge_daily.py
-      - name: Commit dated source index
+          FLOP_X_ARCHIVE_ENABLED: ${{ vars.FLOP_X_ARCHIVE_ENABLED }}
+          FLOP_X_WINDOW_DAYS: ${{ vars.FLOP_X_WINDOW_DAYS || '14' }}
+          FLOP_KNOWLEDGE_SINCE: ${{ vars.FLOP_KNOWLEDGE_SINCE || '2026-09-01T00:00:00Z' }}
+          FLOP_KNOWLEDGE_GITHUB_TOKEN: ${{ github.token }}
         run: |
+          python3 flopops/knowledge_daily.py
+          mkdir reviewed-output
+          while IFS= read -r file; do
+            [[ "$file" =~ ^knowledge/daily/[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{6}Z\.(json|md)$ ]] || exit 1
+            cp -- "$file" reviewed-output/
+          done < <(git ls-files --others --exclude-standard knowledge/daily)
+          test "$(find reviewed-output -maxdepth 1 -type f | wc -l)" -eq 2
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sanitized-knowledge
+          path: reviewed-output
+          if-no-files-found: error
+          retention-days: 1
+  publish:
+    needs: collect
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: sanitized-knowledge
+          path: reviewed-output
+      - name: Commit sanitized snapshots only
+        run: |
+          for file in reviewed-output/*; do
+            base=${file##*/}
+            [[ "$base" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{6}Z\.(json|md)$ ]] || exit 1
+            cp -n -- "$file" "knowledge/daily/$base"
+            git add -- "knowledge/daily/$base"
+          done
+          git diff --cached --quiet && exit 0
           git config user.name github-actions[bot]
           git config user.email 41898282+github-actions[bot]@users.noreply.github.com
-          git add knowledge/daily
-          if git diff --cached --quiet; then
-            echo 'No new source revision.'
-            exit 0
-          fi
-          git commit -m "knowledge: update daily source index"
-          git push
+          git commit -m "knowledge: update dated source index"
+          git push origin "HEAD:refs/heads/$GITHUB_REF_NAME"

@@ -23,7 +23,7 @@ Research date: 2026-12-18 UTC
 2. **xurl MCP bridge** — official open-source bridge from `xdevplatform`. It handles OAuth PKCE locally and forwards requests to the official X API. This is suitable when the client cannot complete remote MCP OAuth.
 3. **Direct official API from the existing GitHub Actions collector** — use an app-only Bearer Token as `X_BEARER_TOKEN` for public reads. This is suitable for scheduled, read-only snapshots but is subject to API pricing, caps, and entitlement.
 
-### Unofficial options found, not approved for this project
+### Unofficial options found, not approved for scheduled collection
 
 GitHub search returns repositories such as `EnesCinr/twitter-mcp`, `adhikasp/mcp-twikit`, `nirholas/XActions`, and `gkydev/twitter-mcp-server`. They are community projects, not X-controlled services. Several use browser automation, unofficial endpoints, or cookie/session authentication. They introduce account-lock, credential-exfiltration, terms-of-service, and reproducibility risks. They must not be used as a way around Developer Console/API access.
 
@@ -36,3 +36,10 @@ The official documentation describes signing in to `console.x.com` with an X acc
 ## Recommended implementation decision
 
 Keep the repository collector on the official API path. Add `X_BEARER_TOKEN` only as an Actions Secret after the owner verifies the Developer Console terms and billing limits. Prefer the hosted X MCP or `xurl mcp` for interactive investigation. Do not extract browser cookies, session tokens, or internal bearer values through DevTools. If the account cannot create an app, record X as unavailable and continue with the official GitHub history collector; do not substitute cookie scraping.
+
+## Operator decision
+
+The scheduled path uses only the official API with a budget opt-in. Hosted MCP
+and xurl are operator-invoked, read-only tools. The two documented public-read
+fallbacks are manual secondary evidence only; see [operator setup](README.md#operator-setup-and-limitations).
+No credential, paid pilot, or live X entitlement was verified in this change.
