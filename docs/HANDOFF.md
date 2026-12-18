@@ -510,6 +510,15 @@ inference settlement or voucher credit is established. The original run result
 is preserved and the finalized outcome is appended in
 `state/m49-v6-reconciliation.json`. Do not replay this offer or intent.
 
+A later read-only finalized capacity check at block 1563046 found the miner's
+calibrated cap at 76974 GN/s, with 18 live reservations of 4276 GN/s each:
+76968 GN/s reserved, 6 GN/s free. A new 4276 GN/s reservation did not fit.
+The pinned SDK 0.17.1 `readMinerCapacity` gate now checks this finalized
+capacity both before the settlement stage and immediately before escrow;
+unavailable or insufficient capacity skips the m49 attempt without paying an
+open-call fee. Capacity can change at inclusion, so this is a conservative
+preflight, not a guarantee of successful execution.
+
 The one-shot [m49 v5 run 50088642193](https://github.com/0o0r7/ops-core/actions/runs/50088642193)
 used signed offer nonce `10736506644049807087` with 0.47 FLOP minimum
 escrow. Offline signature verification and finalized-chain checks passed at
