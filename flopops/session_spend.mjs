@@ -126,6 +126,7 @@ function errorReason() {
   if (stage === "endpoint_ad") return "endpoint_ad_invalid";
   if (stage === "endpoint_proof") return "endpoint_proof_invalid";
   if (stage === "calibration") return "miner_not_calibrated";
+  if (stage === "capacity") return "miner_capacity_unavailable";
   if (stage === "settlement") return "session_reconciliation_required";
   return "session_failed";
 }
@@ -176,11 +177,12 @@ async function main() {
   const sdkDist = sdkDistDirectory(require.resolve);
   const internal = (path) => import(pathToFileURL(resolve(sdkDist, path)).href);
   const [apiModule, keyringModule, cryptoModule, sdk, admission, direct, directChain,
-    submitters, chainModule] = await Promise.all([
+    submitters, chainModule, capacityReservation] = await Promise.all([
     import("@polkadot/api"), import("@polkadot/keyring"), import("@polkadot/util-crypto"),
     import("@flop-labs/sdk"), internal("miner-admission.js"),
     internal("compute-channel/direct-session.js"), internal("compute-channel/direct-session-chain.js"),
     internal("compute-channel/flop-submitter.js"), internal("compute-channel/chain.js"),
+    internal("compute-channel/capacity-reservation.js"),
   ]);
   await cryptoModule.cryptoWaitReady();
   const delegate = new keyringModule.Keyring({ type: "ed25519", ss58Format: 42 })
@@ -306,6 +308,11 @@ async function main() {
 
   stage = "calibration";
   if (!await runtime.minerCalibrated()) return FINAL("skipped", "miner_not_calibrated");
+  if (substitute) {
+    stage = "capacity";
+    const capacity = await capacityReservation.readMinerCapacity(api, miner);
+    if (!capacity?.fits) return FINAL("skipped", "miner_capacity_unavailable");
+  }
 
   stage = "settlement";
   const baseRuntime = runtime;
@@ -334,6 +341,11 @@ async function main() {
         && sameBytes(entry.minerSignature, offerEntry.minerSignature));
       if (!same || escrow !== selectedEscrow) {
         gateFailure = "offer_changed_or_unavailable"; throw new Error(gateFailure);
+      }
+      const capacity = await capacityReservation.readMinerCapacity(api, miner);
+      if (!capacity?.fits) {
+        gateFailure = "miner_capacity_unavailable";
+        throw new Error(gateFailure);
       }
       // The delegate pays both the open fee and a possible timeout recovery.
       // Quote the exact session-wrapped calls before any escrow transaction.
