@@ -567,6 +567,26 @@ and rejects previously attempted nonces. The live runner still checks proof,
 capacity, current allowance and fee reserve before escrow. Neither preflight
 nor recording an intent establishes a settlement.
 
+#### One-time v7 fee exception
+
+The operator authorized one 2.30 FLOP Testnet transfer to the existing delegate
+with at most 0.25 FLOP in transfer fees and one m49 attempt. Only the manual
+`fund_v7` option uses the 100x runtime ceiling. The default remains 50x.
+The original 0.9/0.9/9 session limits, 200-block minimum margin (strictly
+greater), signed offer, live proof and 10% recovery headroom still apply.
+The funded path sets escrow to the larger of the signed minimum and 0.50 FLOP.
+Under the [85/15 split](https://docs.flop.network/docs/send-to-specific-miner)
+only a full cooperative payment at this floor yields 0.425 FLOP for the miner.
+
+Before dispatch, check the fresh single-row input with
+`timeout 90 node flopops/m49_preopen_diagnostic.mjs --https --before-v7-funding --require-ready`.
+This projects the reserve including the proposed transfer. It cannot sign or
+submit anything. The workflow checks the same offer before locking the transfer,
+confirms finality and actual balances, then rechecks with the funded balance.
+The transfer fingerprint and settlement intent are separate one-use records.
+Stop on any uncertain outcome and reconcile against finality. Never re-run a
+funding attempt or infer an inference payment from a delegate credit.
+
 #### Delegate funding policy for a capped m49 session
 
 The read-only [v6 preopen run 50198100845](https://github.com/0o0r7/ops-core/actions/runs/50198100845)

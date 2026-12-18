@@ -9,7 +9,7 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { registeredPolicy, sessionMatchesPolicy, policyBudget } from "./session_policy.mjs";
 import { suppliedOfferResponse, isOfferListing, verifySuppliedOffline, finalizedSuppliedOffer } from "./supplied_offer.mjs";
-import { M49, eligibleM49, pinnedM49ProofIdentity } from "./m49_policy.mjs";
+import { M49, v7Escrow, V7_FEE_CEILING, eligibleM49, pinnedM49ProofIdentity } from "./m49_policy.mjs";
 import { sdkDistDirectory } from "./sdk_dist.mjs";
 
 const FINAL = (status, reason, extra = {}) => {
@@ -158,6 +158,7 @@ async function main() {
   const registration = policy.registration;
   if (registration.owner !== owner) return FINAL("skipped", "session_policy_mismatch");
 
+  const exception = substitute && process.env.FLOP_V7_FUNDED === "true";
   let suppliedSigned;
   let selectedNonce;
   let selectedEscrow;
@@ -165,7 +166,17 @@ async function main() {
     stage = "offer";
     suppliedSigned = await verifySuppliedOffline(await fs.readFile(process.env.FLOP_SUPPLIED_OFFER_PATH, "utf8"));
     selectedNonce = suppliedSigned.offer.nonce;
-    selectedEscrow = suppliedSigned.offer.minEscrow;
+    selectedEscrow = exception ? v7Escrow(suppliedSigned.offer.minEscrow) : suppliedSigned.offer.minEscrow;
+    if (exception) {
+      const funding = JSON.parse(await fs.readFile("state/m49-v7-funding.json", "utf8"));
+      const intent = JSON.parse(await fs.readFile("state/m49-attempt-v7.json", "utf8"));
+      if (!process.env.GITHUB_RUN_ID || intent.run_id !== process.env.GITHUB_RUN_ID ||
+          process.env.GITHUB_RUN_ATTEMPT !== "1" || intent.offer_nonce !== selectedNonce.toString() ||
+          intent.escrow_planck !== selectedEscrow.toString() || funding.status !== "funded" ||
+          funding.funding_run_id !== intent.run_id ||
+          funding.amount_planck !== "2300000000000000000" || funding.delegate !== registration.delegate ||
+          funding.owner !== owner || !HEX_32.test(funding.tx_hash)) return FINAL("skipped", "m49_policy_mismatch");
+    }
     await fs.writeFile("state/m49-offline-verification-v7.json", JSON.stringify({
       offer_source: "supervisor_supplied_verified_offline", signature_valid: true,
       sdk: "0.17.1", nonce: selectedNonce.toString(),
@@ -247,7 +258,7 @@ async function main() {
   const options = {
     api, signer: delegate, miner, model, maxFlop: spendBudget, maxTokens: substitute ? 32 : 16,
     maxDurationSeconds: 1200, via: "offer", endpoint: substitute ? M49.endpoint : adFields.endpoint,
-    indexerUrl: OFFICIAL_INDEXER, maxFeeMultiplierRaw: substitute ? 50_000_000_000_000_000_000n : 5_000_000_000_000_000_000n,
+    indexerUrl: OFFICIAL_INDEXER, maxFeeMultiplierRaw: exception ? V7_FEE_CEILING : substitute ? 50_000_000_000_000_000_000n : 5_000_000_000_000_000_000n,
   };
   const runtime = await directChain.createDirectSessionRuntime(options);
   const identity = await runtime.resolveIdentity();
@@ -337,6 +348,15 @@ async function main() {
     if (rateStopped) { gateFailure = "rate_limited"; throw new Error(gateFailure); }
     if (substitute) {
       const fresh = await finalizedSuppliedOffer(api, suppliedSigned, miner, spendBudget);
+      if (exception) {
+        const at = await api.at(fresh.finalizedHash);
+        const account = await at.query.system.account(owner);
+        if (BigInt(account.data.free.toString()) < 3_725_000_000_000_000_000n + escrow ||
+            !account.data.frozen.isZero()) {
+          gateFailure = "owner_reserve_insufficient";
+          throw new Error(gateFailure);
+        }
+      }
       const same = fresh.offers.find(entry => eligibleM49(entry.offer, fresh.finalizedBlock, selectedNonce, selectedEscrow)
         && sameBytes(entry.minerSignature, offerEntry.minerSignature));
       if (!same || escrow !== selectedEscrow) {

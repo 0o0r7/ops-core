@@ -2,6 +2,10 @@ name: m49-settlement
 on:
   workflow_dispatch:
     inputs:
+      fund_v7:
+        description: One v7 top-up of 2.30 Testnet FLOP and one attempt at up to 100x
+        type: boolean
+        default: false
       offer_json:
         description: Public supervisor-supplied signed mailbox response; no secrets
         type: string
@@ -23,6 +27,15 @@ jobs:
           node-version: '22'
       - name: Install pinned SDK
         run: npm ci --prefix flopops --ignore-scripts --no-audit --no-fund
+      - name: Reject previously recorded v7 attempts
+        run: |
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test ! -e state/m49-v7-funding.json
+          test ! -e state/m49-attempt-v7.json
+          test ! -e state/session-migration
+      - name: Install funding dependencies
+        if: inputs.fund_v7
+        run: python3 -m pip install --disable-pip-version-check PyNaCl==1.5.0 substrate-interface==1.9.0
       - name: Recheck operator reply
         env:
           GH_TOKEN: ${{ github.token }}
@@ -43,6 +56,12 @@ jobs:
           from pathlib import Path
           event = json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text())
           value = event['inputs']['offer_json']
+          prior = json.loads(Path('state/m49-v6-reconciliation.json').read_text())
+          result = json.loads(Path('state/m49-result-v6.json').read_text())
+          if (prior.get('status') != 'finalized_failed' or prior.get('escrow_opened') is not False
+                  or prior.get('offer_nonce') != '5721310422212214378'
+                  or prior.get('tx_hash') != result['tx_hash']):
+              raise SystemExit('Previous attempt requires finalized reconciliation')
           if len(value.encode()) > 65536:
               raise SystemExit('Supplied offer input too large')
           document = json.loads(value)
@@ -56,6 +75,8 @@ jobs:
               raise SystemExit('Offer nonce and escrow must be decimal strings')
           if not 0 < int(escrow) <= 900000000000000000:
               raise SystemExit('Offer escrow exceeds the registered per-transaction cap')
+          if event['inputs'].get('fund_v7') == 'true':
+              escrow = str(max(int(escrow), 500_000_000_000_000_000))
           for path in Path('state').glob('m49-attempt*.json'):
               prior = json.loads(path.read_text())
               if prior.get('offer_nonce') == nonce:
@@ -65,10 +86,61 @@ jobs:
               'nonce': nonce, 'escrow_planck': escrow
           }))
           PY2
+      - name: Verify signed terms, live proof, capacity and projected reserve
+        if: inputs.fund_v7
+        env:
+          FLOP_SUPPLIED_OFFER_PATH: ${{ runner.temp }}/m49-supplied-offer.json
+        run: timeout 120 node flopops/m49_preopen_diagnostic.mjs --before-v7-funding --require-ready 2>/dev/null
+      - name: Prepare and sign one bounded transfer without broadcasting
+        if: inputs.fund_v7
+        env:
+          DID_WALLET_KEYSTORE_JSON: ${{ secrets.DID_WALLET_KEYSTORE_JSON }}
+          DID_PASSPHRASE: ${{ secrets.DID_PASSPHRASE }}
+          SESSION_KEY_SEED_HEX: ${{ secrets.SESSION_KEY_SEED_HEX }}
+        run: |
+          set -euo pipefail
+          umask 077
+          keyfile="$RUNNER_TEMP/m49-wallet.json"
+          printf '%s' "$DID_WALLET_KEYSTORE_JSON" > "$keyfile"
+          for stage in prepare sign; do
+            timeout 75 python3 -m flopops.fund_delegate "$stage" --v7 --wallet-keystore "$keyfile"
+          done
+      - name: Confirm the same offer still qualifies before broadcasting
+        if: inputs.fund_v7
+        env:
+          FLOP_SUPPLIED_OFFER_PATH: ${{ runner.temp }}/m49-supplied-offer.json
+        run: timeout 90 node flopops/m49_preopen_diagnostic.mjs --before-v7-funding --require-ready 2>/dev/null
+      - name: Lock the verified transfer fingerprint on main
+        if: inputs.fund_v7
+        run: |
+          python3 -m flopops.fund_delegate mark --v7 --wallet-keystore "$RUNNER_TEMP/m49-wallet.json"
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add -f state/m49-v7-funding.json
+          git commit -m 'state: reserve single v7 delegate transfer'
+          git push origin main
+      - name: Submit the reserved transfer once and verify finality
+        id: funding
+        if: inputs.fund_v7
+        env:
+          DID_PASSPHRASE: ${{ secrets.DID_PASSPHRASE }}
+          SESSION_KEY_SEED_HEX: ${{ secrets.SESSION_KEY_SEED_HEX }}
+        run: timeout 240 python3 -m flopops.fund_delegate submit --v7 --wallet-keystore "$RUNNER_TEMP/m49-wallet.json"
+      - name: Preserve funding outcome
+        if: always() && inputs.fund_v7 && (steps.funding.outcome == 'success' || steps.funding.outcome == 'failure')
+        run: |
+          git add -f state/m49-v7-funding.json
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m 'state: preserve v7 delegate funding outcome'
+          git push origin main
       - name: Verify fresh admission and recovery reserve before recording intent
         env:
           FLOP_SUPPLIED_OFFER_PATH: ${{ runner.temp }}/m49-supplied-offer.json
-        run: timeout 180 node flopops/m49_preopen_diagnostic.mjs --require-ready 2>/dev/null
+          FUNDED: ${{ inputs.fund_v7 }}
+        run: |
+          flags=()
+          if [[ "$FUNDED" == true ]]; then flags+=(--funded-v7); fi
+          timeout 180 node flopops/m49_preopen_diagnostic.mjs --require-ready "${flags[@]}" 2>/dev/null
       - name: Commit one-shot intent before runner execution
         id: intent
         run: |
@@ -77,13 +149,8 @@ jobs:
           import json, os
           from pathlib import Path
           selected = json.loads((Path(os.environ['RUNNER_TEMP']) / 'm49-selected.json').read_text())
-          prior = json.loads(Path('state/m49-v6-reconciliation.json').read_text())
-          result = json.loads(Path('state/m49-result-v6.json').read_text())
-          if (prior.get('status') != 'finalized_failed' or prior.get('escrow_opened') is not False
-                  or prior.get('offer_nonce') != '5721310422212214378'
-                  or prior.get('tx_hash') != result['tx_hash']):
-              raise SystemExit('Previous attempt requires finalized reconciliation')
           Path('state/m49-attempt-v7.json').write_text(json.dumps({
+            'run_id': os.environ['GITHUB_RUN_ID'],
             'status': 'reconciliation_required', 'offer_nonce': selected['nonce'],
             'escrow_planck': selected['escrow_planck'],
             'admission': 'signed_offer_plus_live_endpoint_proof',
@@ -102,6 +169,7 @@ jobs:
           DID_WALLET_ADDRESS: 5CvpfskrK48MtfqmH1NQnXHfGWTRBM8Vwo4YzCkQwvKuEbfq
           FLOP_MINER_ACCOUNT: 5DegktgyqcFjEwYZSe9QxSc8rHSz26w9xe3K94yQRoGUmXKG
           FLOP_MODEL_ID: qwen/qwen3-14b
+          FLOP_V7_FUNDED: ${{ inputs.fund_v7 }}
           FLOP_M49_OFFER_PROOF: 'true'
           FLOP_SUPPLIED_OFFER_PATH: ${{ runner.temp }}/m49-supplied-offer.json
         run: |
@@ -135,4 +203,4 @@ jobs:
           git push origin main
       - name: Remove public input temporary file
         if: always()
-        run: rm -f -- "$RUNNER_TEMP/m49-supplied-offer.json" "$RUNNER_TEMP/m49-selected.json"
+        run: rm -f -- "$RUNNER_TEMP/m49-wallet.json" "$RUNNER_TEMP/m49-supplied-offer.json" "$RUNNER_TEMP/m49-selected.json"
