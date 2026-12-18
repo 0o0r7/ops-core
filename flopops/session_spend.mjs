@@ -166,7 +166,7 @@ async function main() {
     suppliedSigned = await verifySuppliedOffline(await fs.readFile(process.env.FLOP_SUPPLIED_OFFER_PATH, "utf8"));
     selectedNonce = suppliedSigned.offer.nonce;
     selectedEscrow = suppliedSigned.offer.minEscrow;
-    await fs.writeFile("state/m49-offline-verification-v6.json", JSON.stringify({
+    await fs.writeFile("state/m49-offline-verification-v7.json", JSON.stringify({
       offer_source: "supervisor_supplied_verified_offline", signature_valid: true,
       sdk: "0.17.1", nonce: selectedNonce.toString(),
       chain_checks_complete: false,
@@ -265,7 +265,7 @@ async function main() {
       && offer.maxDuration >= runtime.maxDuration);
   if (!offerEntry) return FINAL("skipped", "no_matching_signed_offer");
   if (substitute) {
-    await fs.writeFile("state/m49-chain-verification-v6.json", JSON.stringify({
+    await fs.writeFile("state/m49-chain-verification-v7.json", JSON.stringify({
       offer_source: "supervisor_supplied_verified_offline", signature_valid: true,
       chain_checks_complete: true, finalized_block: verifiedOffers.finalizedBlock.toString(),
       finalized_hash: verifiedOffers.finalizedHash, nonce_unspent: true,
@@ -373,7 +373,7 @@ async function main() {
     }
     if (substitute) {
       const fs = await import("node:fs/promises");
-      await fs.writeFile("state/m49-pre-escrow-v6.json", JSON.stringify({
+      await fs.writeFile("state/m49-pre-escrow-v7.json", JSON.stringify({
         admission: "signed_offer_plus_live_endpoint_proof",
         ...(process.env.FLOP_SUPPLIED_OFFER_PATH ? { offer_source: "supervisor_supplied_verified_offline" } : {}), miner, model,
         offer_nonce: selectedNonce.toString(), escrow_planck: escrow.toString(),
@@ -417,7 +417,7 @@ async function findFinalizedBlock(chainApi, txHash) {
 
 main().catch((error) => FINAL(gateFailure ? "skipped" : stage === "settlement" ? "unknown" : "skipped",
   rateStopped ? "rate_limited" : gateFailure ?? errorReason(), {
-    ...(typeof error?.message === "string" && /^(info proof refused: HTTP [0-9]{3}|session offer discovery HTTP [0-9]{3}; check that this indexer serves GET \/api\/session-offers|chain_connect_timeout|supplied_offer_terms_or_expiry_invalid|supplied_offer_runtime_terms_invalid|supplied_offer_nonce_used_or_unknown|supplied_offer_signature_invalid|supplied_offer_nonce_missing_or_duplicate)$/.test(error.message)
+    ...(typeof error?.message === "string" && /^(info proof refused: HTTP [0-9]{3}|session offer discovery HTTP [0-9]{3}; check that this indexer serves GET \/api\/session-offers|chain_connect_timeout|supplied_offer_terms_or_expiry_invalid|supplied_offer_runtime_terms_invalid|supplied_offer_nonce_used|supplied_offer_nonce_unknown|supplied_offer_signature_invalid|supplied_offer_nonce_missing_or_duplicate)$/.test(error.message)
       ? { sdk_error: error.message } : {}),
     ...(HEX_32.test(error?.txHash ?? "") ? { tx_hash: error.txHash } : {}),
   })).finally(async () => {

@@ -52,7 +52,7 @@ jobs:
           offer = rows[0].get('offer', {})
           nonce = offer.get('nonce')
           escrow = offer.get('minEscrow')
-          if not isinstance(nonce, str) or not nonce.isdecimal() or not isinstance(escrow, str) or not escrow.isdecimal():
+          if not isinstance(nonce, str) or not nonce.isascii() or not nonce.isdecimal() or nonce != str(int(nonce)) or not isinstance(escrow, str) or not escrow.isdecimal():
               raise SystemExit('Offer nonce and escrow must be decimal strings')
           if not 0 < int(escrow) <= 900000000000000000:
               raise SystemExit('Offer escrow exceeds the registered per-transaction cap')
@@ -65,24 +65,35 @@ jobs:
               'nonce': nonce, 'escrow_planck': escrow
           }))
           PY2
+      - name: Verify fresh admission and recovery reserve before recording intent
+        env:
+          FLOP_SUPPLIED_OFFER_PATH: ${{ runner.temp }}/m49-supplied-offer.json
+        run: timeout 180 node flopops/m49_preopen_diagnostic.mjs --require-ready 2>/dev/null
       - name: Commit one-shot intent before runner execution
+        id: intent
         run: |
-          test ! -e state/m49-attempt-v6.json
+          test ! -e state/m49-attempt-v7.json
           python3 - <<'PY'
           import json, os
           from pathlib import Path
           selected = json.loads((Path(os.environ['RUNNER_TEMP']) / 'm49-selected.json').read_text())
-          Path('state/m49-attempt-v6.json').write_text(json.dumps({
+          prior = json.loads(Path('state/m49-v6-reconciliation.json').read_text())
+          result = json.loads(Path('state/m49-result-v6.json').read_text())
+          if (prior.get('status') != 'finalized_failed' or prior.get('escrow_opened') is not False
+                  or prior.get('offer_nonce') != '5721310422212214378'
+                  or prior.get('tx_hash') != result['tx_hash']):
+              raise SystemExit('Previous attempt requires finalized reconciliation')
+          Path('state/m49-attempt-v7.json').write_text(json.dumps({
             'status': 'reconciliation_required', 'offer_nonce': selected['nonce'],
             'escrow_planck': selected['escrow_planck'],
             'admission': 'signed_offer_plus_live_endpoint_proof',
             'offer_source': 'supervisor_supplied_verified_offline',
-            'previous_attempt_reconciliation': 'state/m49-v4-reconciliation.json'
+            'previous_attempt_reconciliation': 'state/m49-v6-reconciliation.json'
           }) + '\n')
           PY
           git config user.name github-actions[bot]
           git config user.email 41898282+github-actions[bot]@users.noreply.github.com
-          git add -f state/m49-attempt-v6.json
+          git add -f state/m49-attempt-v7.json
           git commit -m 'state: record one-shot m49 settlement intent'
           git push origin main
       - name: Run exact capped session once
@@ -94,31 +105,31 @@ jobs:
           FLOP_M49_OFFER_PROOF: 'true'
           FLOP_SUPPLIED_OFFER_PATH: ${{ runner.temp }}/m49-supplied-offer.json
         run: |
-          timeout 600 node flopops/session_spend.mjs > state/m49-result-v6.json 2>/dev/null
+          timeout 600 node flopops/session_spend.mjs > state/m49-result-v7.json 2>/dev/null
           python3 - <<'PY'
           import json
           from pathlib import Path
-          data = json.loads(Path('state/m49-result-v6.json').read_text())
+          data = json.loads(Path('state/m49-result-v7.json').read_text())
           print(json.dumps(data))
           PY
       - name: Preserve sanitized evidence
-        if: always()
+        if: always() && steps.intent.outcome == 'success'
         run: |
-          if [ ! -f state/m49-attempt-v6.json ]; then exit 0; fi
-          if [ ! -s state/m49-result-v6.json ]; then
+          if [ ! -f state/m49-attempt-v7.json ]; then exit 0; fi
+          if [ ! -s state/m49-result-v7.json ]; then
             python3 - <<'PY'
           import json
           from pathlib import Path
-          Path('state/m49-result-v6.json').write_text(json.dumps({'status':'unknown',
+          Path('state/m49-result-v7.json').write_text(json.dumps({'status':'unknown',
               'reason':'runner_ended_without_final', 'admission':'signed_offer_plus_live_endpoint_proof'}) + '\n')
           PY
           fi
           git config user.name github-actions[bot]
           git config user.email 41898282+github-actions[bot]@users.noreply.github.com
-          git add -f state/m49-result-v6.json
-          if [ -f state/m49-chain-verification-v6.json ]; then git add -f state/m49-chain-verification-v6.json; fi
-          if [ -f state/m49-offline-verification-v6.json ]; then git add -f state/m49-offline-verification-v6.json; fi
-          if [ -f state/m49-pre-escrow-v6.json ]; then git add -f state/m49-pre-escrow-v6.json; fi
+          git add -f state/m49-result-v7.json
+          if [ -f state/m49-chain-verification-v7.json ]; then git add -f state/m49-chain-verification-v7.json; fi
+          if [ -f state/m49-offline-verification-v7.json ]; then git add -f state/m49-offline-verification-v7.json; fi
+          if [ -f state/m49-pre-escrow-v7.json ]; then git add -f state/m49-pre-escrow-v7.json; fi
           if git diff --cached --quiet; then exit 0; fi
           git commit -m 'state: record sanitized m49 settlement result'
           git push origin main

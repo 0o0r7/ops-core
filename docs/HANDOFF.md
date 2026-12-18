@@ -545,6 +545,28 @@ The 5x ceiling remains in force pending a bounded total-fee decision; no new
 settlement was dispatched. Session migration, schedules and repository
 variables remain unchanged.
 
+#### m49 v7 preflight and one-shot execution
+
+[Read-only run 50393552876](https://github.com/0o0r7/ops-core/actions/runs/50393552876)
+stopped at the finalized offer gate. At Testnet block 1602249
+(`0xb0ee5089c4ad5531038b08ccdf2412c15af9d6cf96e642a97ce8fad38c7ca8dc`,
+2026-12-18T21:36:59.001Z), `computeChannel.usedOfferNonces` already had
+an entry for m49 nonce `1933338401780517041`. Although its signature and
+expiry margin were valid, this offer was unavailable. Do not reuse it.
+
+From the repository root with the pinned dependencies installed, run
+`timeout 90 node flopops/m49_preopen_diagnostic.mjs --https` for a public
+finalized capacity and multiplier snapshot without a wallet or an offer.
+For an offer check, set `FLOP_SUPPLIED_OFFER_PATH` to a single signed row in
+the mailbox response envelope and append `--require-ready`. A nonzero exit
+blocks dispatch. The snapshot expires as chain state changes.
+
+The manual workflow repeats preflight before recording a single v7 intent.
+It requires the v6 finalized failure without escrow, preserves v6 evidence
+and rejects previously attempted nonces. The live runner still checks proof,
+capacity, current allowance and fee reserve before escrow. Neither preflight
+nor recording an intent establishes a settlement.
+
 #### Delegate funding policy for a capped m49 session
 
 The read-only [v6 preopen run 50198100845](https://github.com/0o0r7/ops-core/actions/runs/50198100845)
