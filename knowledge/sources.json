@@ -72,7 +72,7 @@
       "kind": "official-social",
       "status": "identity-verified-post-history-pending",
       "cadence_hours": 12,
-      "scope": "announcements"
+      "scope": "official archive: public posts, directed replies, mentions, and bounded conversation reads"
     },
     {
       "id": "youtube",
@@ -88,7 +88,7 @@
       "kind": "official-development",
       "status": "release-index-reviewed",
       "cadence_hours": 12,
-      "scope": "SDK CLI Pi releases; verify specific release version"
+      "scope": "published releases, default-branch commits, issues, pull requests, and public comments; verify specific claims"
     },
     {
       "id": "github-org",
