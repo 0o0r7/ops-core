@@ -78,6 +78,13 @@ the source and verify it before changing claims, policy, or operations.
    internal endpoints, proxies, or automated fallback. See
    [X access research](research-x-access.md).
 
+For a bounded local x-reader check on a resolver that exceeds its five-second
+DNS deadline, set `XR_BIN` to the installed CLI and run
+`scripts/read-x-source.sh <public-post-url>`. The wrapper sets libc DNS retry
+timing only; x-reader's public-IP validation remains active. A successful CLI
+read is manual secondary evidence, not scheduled archive coverage. Record its
+`PASS`/`PARTIAL`/`FAIL` receipt and any missing media layer before relying on it.
+
 The lower bound is `FLOP_KNOWLEDGE_SINCE` (default 2026-09-01 UTC), a search
 boundary rather than an asserted launch date. X advances in bounded
 `FLOP_X_WINDOW_DAYS` windows (1–30; default 14) only when all three primary
