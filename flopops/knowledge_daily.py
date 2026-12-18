@@ -21,6 +21,8 @@ REPO = "flop-labs/network"
 GH = f"https://api.github.com/repos/{REPO}"
 WEB = f"https://github.com/{REPO}"
 X = "https://api.x.com/2/tweets/search/all"
+X_USER = "https://api.x.com/2/users/by/username/flop_labs"
+X_USERS = "https://api.x.com/2/users"
 PROFILE = "https://x.com/flop_labs"
 DOCS = "https://docs.flop.network/docs/official-links"
 UA = "ops-core-evidence/2.0 (+https://github.com/0o0r7/ops-core)"
@@ -312,6 +314,32 @@ def collect_x(client, token_present, enabled, since, end, retrieved, *, thread_c
     return list(result.values()), coverage
 
 
+def collect_x_recent(client, retrieved):
+    """One bounded official timeline read when archive search is forbidden."""
+    try:
+        lookup = client.records(X_USER, {"user.fields": "id,username"})
+        user = lookup.get("data") if isinstance(lookup, dict) else None
+        user_id = numeric(user.get("id")) if isinstance(user, dict) else None
+        if not user_id or user.get("username", "").lower() != "flop_labs":
+            raise ValueError("invalid_user_lookup")
+        endpoint = f"{X_USERS}/{user_id}/tweets"
+        payload = client.records(endpoint, {"max_results": 50,
+            "tweet.fields": "created_at,conversation_id,referenced_tweets"})
+        if not isinstance(payload, dict) or not isinstance(payload.get("data", []), list) or not isinstance(payload.get("meta"), dict):
+            raise ValueError("invalid_timeline_result")
+        truncated = bool(payload["meta"].get("next_token"))
+        status = "partial" if truncated or payload.get("errors") else "complete"
+        rows = [record for row in payload.get("data", [])
+                if (record := x_row(row, "outbound_recent", status, retrieved))]
+        coverage = {"status": status, "source_url": endpoint, "retrieved_at": retrieved}
+        if truncated or payload.get("errors"):
+            coverage["failure"] = "page_cap" if truncated else "api_errors"
+        return rows, coverage
+    except (HTTPClientError, ValueError, TypeError, AttributeError) as exc:
+        return [], {"status": "unavailable", **fail_type(exc),
+                    "source_url": X_USER, "retrieved_at": retrieved}
+
+
 def groups(rows):
     by_thread = {}
     for row in rows:
@@ -403,6 +431,11 @@ def main():
         if x_end > x_start:
             posts, x_status = collect_x(Client(token, seconds=90, limit=18), bool(token), enabled,
                                         x_start, x_end, retrieved)
+            archive = x_status.get("outbound", {})
+            if (token and enabled and not posts and archive.get("http_status") == 403
+                    and archive.get("retry_after_seconds") is None):
+                posts, x_status["recent_timeline"] = collect_x_recent(
+                    Client(token, seconds=20, limit=2), retrieved)
         else:
             posts, x_status = [], {"archive": {"status": "unavailable", "failure": "window_not_ready",
                                                 "source_url": X, "retrieved_at": retrieved}}
