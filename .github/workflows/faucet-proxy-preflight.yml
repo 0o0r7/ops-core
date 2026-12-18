@@ -1,0 +1,46 @@
+name: faucet-proxy-preflight
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: faucet-proxy-preflight-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  preflight:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned proxy client
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "${RUNNER_TEMP}/fixed-egress"
+          curl --fail --silent --show-error --location --max-time 60 \
+            https://github.com/SagerNet/sing-box/releases/download/v1.11.15/sing-box-1.11.15-linux-amd64.tar.gz \
+            -o "${RUNNER_TEMP}/fixed-egress/sing-box.tar.gz"
+          echo '950af37eb2d7e55dddae34a18411cd617303fd99d2dc75bc76b6dd9fcd97d9c5  '"${RUNNER_TEMP}/fixed-egress/sing-box.tar.gz" | sha256sum --check --status
+          tar -xzf "${RUNNER_TEMP}/fixed-egress/sing-box.tar.gz" \
+            -C "${RUNNER_TEMP}/fixed-egress" \
+            --strip-components=1 sing-box-1.11.15-linux-amd64/sing-box
+          chmod 700 "${RUNNER_TEMP}/fixed-egress/sing-box"
+      - name: Check one fixed faucet egress without claiming
+        env:
+          PROXY_SUB_URL: ${{ secrets.PROXY_SUB_URL }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          python -m pip install --disable-pip-version-check PyYAML==6.0.2 >/dev/null
+          python -m flopops.proxy_preflight \
+            --binary "${RUNNER_TEMP}/fixed-egress/sing-box" \
+            --workdir "${RUNNER_TEMP}/fixed-egress"
+      - name: Clean temporary proxy files
+        if: always()
+        run: rm -rf -- "${RUNNER_TEMP}/fixed-egress"
