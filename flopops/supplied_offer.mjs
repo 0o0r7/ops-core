@@ -59,6 +59,7 @@ export async function finalizedSuppliedOffer(api, signed, miner, budget) {
   if (signed.offer.feeProfile !== feeProfile || signed.offer.maxTurns < 1
       || signed.offer.maxTurns > maxTurns) throw new Error("supplied_offer_runtime_terms_invalid");
   const used = await at.query.computeChannel.usedOfferNonces(miner, signed.offer.nonce);
-  if (used.isSome !== false) throw new Error("supplied_offer_nonce_used_or_unknown");
+  if (used?.isSome === true) throw new Error("supplied_offer_nonce_used");
+  if (used?.isSome !== false) throw new Error("supplied_offer_nonce_unknown");
   return { offers: [signed], finalizedBlock: block, finalizedHash: head.toString() };
 }
