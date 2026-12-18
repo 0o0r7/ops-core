@@ -33,6 +33,8 @@ TECHNOCORE = "https://technocore.chat"
 PRESENCE_ROOM = "lobby"
 PRESENCE_TEXT = "DID identity active. Technocore presence confirmed."
 DEFAULT_STATE = Path("state/faucet.log")
+RECONCILIATION_EVIDENCE = Path("state/faucet-reconciliation.json")
+RETIRED_CLAIM_NONCES = frozenset({"1797345241000"})
 FLOP = 10**18
 MAX_ESCROW = 35 * 10**17
 BALANCE_FEE_MARGIN = 1 * 10**17
@@ -151,6 +153,27 @@ def faucet_readiness(limits: dict[str, Any]) -> str:
     return "open"
 
 
+def _claim_reconciled_not_landed(prior: dict[str, str], now: dt.datetime) -> bool:
+    """Only the reviewed on-chain evidence can release the parked claim lock."""
+    if prior.get("claim_nonce") not in RETIRED_CLAIM_NONCES:
+        return False
+    try:
+        evidence = json.loads(RECONCILIATION_EVIDENCE.read_text(encoding="utf-8"))
+        samples = evidence["samples"]
+        times = [dt.datetime.fromisoformat(item["timestamp"].replace("Z", "+00:00"))
+                 for item in samples]
+        claim_time = dt.datetime.fromtimestamp(int(prior["claim_nonce"]) / 1000, dt.timezone.utc)
+        return (evidence["resolution"] == "not_landed"
+                and evidence["genesis_hash"] == TESTNET_GENESIS
+                and evidence["claim_nonce"] == prior["claim_nonce"]
+                and len(samples) >= 3 and times[0] < claim_time < times[-1] <= now
+                and (times[-1] - claim_time).total_seconds() >= 86_400
+                and all(item["free_planck"] == samples[0]["free_planck"]
+                        and item["nonce"] == samples[0]["nonce"] for item in samples))
+    except (OSError, ValueError, TypeError, KeyError, OverflowError):
+        return False
+
+
 def _claim_cooldown(records: list[dict[str, str]], now: dt.datetime) -> str | None:
     attempted = {"finalized", "pending", "unknown", "rate_limited", "refused", "failed"}
     prior = next((record for record in reversed(records) if record.get("claim") in attempted), None)
@@ -158,6 +181,8 @@ def _claim_cooldown(records: list[dict[str, str]], now: dt.datetime) -> str | No
         return None
     if prior.get("claim") in {"pending", "unknown"} or (
             prior.get("claim") == "refused" and prior.get("claim_reason", "").startswith("http_5")):
+        if _claim_reconciled_not_landed(prior, now):
+            return None
         return "claim_requires_reconciliation"
     retry_text = prior.get("claim_retry_after_s", "0")
     retry = int(retry_text) if retry_text.isdecimal() else 0
@@ -177,10 +202,12 @@ def claim_faucet(address: str, keystore_path: Path, records: list[dict[str, str]
     if readiness != "open":
         return "skipped", f"faucet_{readiness}", None, None, None
 
-    seed = wallet_signing_seed(keystore_path)
     nonce = reconcile_nonce if reconcile_nonce is not None else str(int(now.timestamp() * 1000))
+    if nonce in RETIRED_CLAIM_NONCES:
+        return "skipped", "claim_nonce_retired", nonce, None, None
     if not re.fullmatch(r"(?:0|[1-9][0-9]{0,18})", nonce):
         raise ValueError("claim_nonce_invalid")
+    seed = wallet_signing_seed(keystore_path)
     message = f"flop-faucet-agent/v1|{TESTNET_GENESIS}|{address}|{nonce}".encode("utf-8")
     from nacl.signing import SigningKey
 
@@ -264,6 +291,8 @@ def reconcile_claim(address: str, keystore_path: Path, records: list[dict[str, s
                          prior.get("claim_reason", "").startswith("http_5")):
         return "skipped", "no_uncertain_claim", None, None, None
     nonce = prior.get("claim_nonce", "")
+    if nonce in RETIRED_CLAIM_NONCES:
+        return "skipped", "claim_nonce_retired", nonce, None, None
     if not re.fullmatch(r"(?:0|[1-9][0-9]{0,18})", nonce):
         return "skipped", "claim_nonce_invalid", None, None, None
     if any(record.get("mode") == "reconcile" and record.get("claim_nonce") == nonce
