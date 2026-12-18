@@ -82,6 +82,29 @@ class KnowledgeCollectorTests(unittest.TestCase):
         self.assertEqual(collector.evidence("hosted_x_mcp", "PARTIAL")["confidence"], "first_party_retrieval")
         self.assertRaises(ValueError, collector.evidence, "x_reader", "approved")
 
+    def test_recent_timeline_uses_official_lookup_and_sanitizes_rows(self):
+        client = Mock()
+        client.records.side_effect = [
+            {"data": {"id": "123", "username": "flop_labs"}},
+            {"data": [post()], "meta": {"next_token": "private-cursor"}},
+        ]
+        rows, status = collector.collect_x_recent(client, END)
+        self.assertEqual(client.records.call_args_list[0].args[0], collector.X_USER)
+        self.assertEqual(client.records.call_args_list[1].args[0], collector.X_USERS + "/123/tweets")
+        self.assertEqual(status["status"], "partial")
+        self.assertEqual(rows[0]["categories"], ["outbound_recent"])
+        self.assertNotIn("Faucet release", json.dumps([rows, status]))
+        self.assertNotIn("private-cursor", json.dumps([rows, status]))
+
+    def test_recent_timeline_does_not_save_http_error_body(self):
+        client = Mock()
+        client.records.side_effect = collector.HTTPClientError("secret or response body", status=403)
+        rows, status = collector.collect_x_recent(client, END)
+        self.assertEqual(rows, [])
+        self.assertEqual(status["http_status"], 403)
+        self.assertEqual(client.records.call_count, 1)
+        self.assertNotIn("secret or response body", json.dumps(status))
+
     def test_github_pagination_keeps_rows_on_later_failure(self):
         client = Mock()
         client.records.side_effect = [[{"id": 1}], collector.HTTPClientError("timeout")]

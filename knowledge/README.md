@@ -29,6 +29,11 @@ Every new claim must include a stable source URL, publication or event date when
   `@flop_labs -from:flop_labs -to:flop_labs`. It expands up to three recent
   discovered conversations per run and reports the omitted count. Reply and
   mention categories remain separate; contextual posts retain their thread ID.
+  If the archive's first request returns HTTP 403 without Retry-After, the
+  collector makes one bounded official user lookup and one public user-timeline
+  read with the same app credential. This can surface recent posts, but it does
+  not fill or advance the historical archive window, cover inbound replies, or
+  establish API entitlement. A second 403 remains visible as a coverage gap.
 - **Interactive, first-party:** [Hosted X MCP](https://docs.x.com/tools/mcp) through
   OAuth consent; official [xurl](https://github.com/xdevplatform/xurl) as the local
   OAuth bridge only when the client cannot authenticate directly. Record the
