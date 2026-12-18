@@ -599,6 +599,36 @@ block 1603915
 The channel belongs to another agent. The runner rejected the nonce at
 block 1603938. No transfer, escrow or settlement was recorded by this run.
 
+[Run 50402944634](https://github.com/0o0r7/ops-core/actions/runs/50402944634)
+checked a different signed offer. The local preflight verified the endpoint
+proof, session, capacity and projected reserve with a 511-block margin at
+block 1604284. The wrapped open and timeout quotes were 1.364942947750
+and 1.559346445990 FLOP. Including 10% headroom required 3.216718333114
+FLOP against 3.247509731116889575 projected after the proposed top-up
+and existential deposit. These were quotes only.
+
+Finalized storage showed the following changes for m49. Each nonce was
+unused at the observed block and mapped to another agent's channel at
+the first populated block. Never submit these nonces again.
+
+| Offer nonce | Observed unused | First populated | Actions check |
+| --- | ---: | ---: | --- |
+| `15522711169487013283` | 1604163 | 1604164 | Local observation only |
+| `6588292528932007207` | 1604284 | 1604289 | `offer_nonce_used` at 1604318 |
+| `5515267919623832395` | 1604356 | 1604387 | Local observation only |
+
+At finalized block 1604289
+(`0xab5db79c3e90e08429a3ffaea54a46e6ef0d5119e1a3a54e5db00aecc9c8ecb2`),
+the second row mapped to channel
+`0xc276c85f078bba4986f25be5db74d780f82821656cd640e2ce8b94657f6c3f9b`.
+The job skipped transfer preparation, signing, funding, intent recording
+and inference. No v7 settlement or miner payment occurred. A signed
+standing offer can be consumed well before expiry. The operator's
+[public API](https://flopmesh.com/openapi.json) documents discovery
+but no reservation. Seek a fresh, unlisted miner-signed offer with enough
+time for funding and admission, and repeat every finalized check before
+using the one-time authorization.
+
 In managed environments, the local `--https` preflight can use the system
 HTTPS proxy for the unsigned m49 proof challenge. Use Node's environment
 proxy and system CA support for HTTPS RPC when required. The normal runner
