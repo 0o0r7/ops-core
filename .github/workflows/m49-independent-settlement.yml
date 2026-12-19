@@ -1,0 +1,191 @@
+name: m49-independent-settlement
+on:
+  workflow_dispatch:
+    inputs:
+      fund_v7:
+        description: One v7 top-up of 2.30 Testnet FLOP and one attempt at up to 100x
+        type: boolean
+        default: true
+permissions:
+  contents: write
+concurrency:
+  group: flop-daily-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  settlement:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install pinned SDK
+        run: npm ci --prefix flopops --ignore-scripts --no-audit --no-fund
+      - name: Reject previously recorded v7 attempts
+        run: |
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test ! -e state/m49-v7-funding.json
+          test ! -e state/m49-attempt-v7.json
+          test ! -e state/session-migration
+      - name: Recheck operator reply
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api 'repos/flop-labs/network/issues/3771/comments?per_page=100' > "$RUNNER_TEMP/m49-comments.json"
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          rows = json.loads((Path(os.environ['RUNNER_TEMP']) / 'm49-comments.json').read_text())
+          if [row['id'] for row in rows] != [7767575362, 7810035732]:
+              raise SystemExit('Operator thread changed: review before execution')
+          print('operator_ad_reply=not_present; unrelated_timeout_comment_reviewed')
+          PY
+      - name: Discover one independent-miner candidate in-run
+        run: timeout 90 python3 flopops/independent_pick.py --out "$RUNNER_TEMP" --repo-root "$GITHUB_WORKSPACE"
+      - name: Materialize public supplied offer without logging its body
+        run: |
+          python3 - <<'PY2'
+          import json, os
+          from pathlib import Path
+          temp = Path(os.environ['RUNNER_TEMP'])
+          value = (temp / 'm49-supplied-offer.json').read_text()
+          selected = json.loads((temp / 'm49-selected.json').read_text())
+          prior = json.loads(Path('state/m49-v6-reconciliation.json').read_text())
+          result = json.loads(Path('state/m49-result-v6.json').read_text())
+          if (prior.get('status') != 'finalized_failed' or prior.get('escrow_opened') is not False
+                  or prior.get('offer_nonce') != '5721310422212214378'
+                  or prior.get('tx_hash') != result['tx_hash']):
+              raise SystemExit('Previous attempt requires finalized reconciliation')
+          if len(value.encode()) > 65536:
+              raise SystemExit('Supplied offer input too large')
+          document = json.loads(value)
+          rows = document.get('data') if isinstance(document, dict) else None
+          if not isinstance(rows, list) or len(rows) != 1:
+              raise SystemExit('Exactly one signed offer row is required')
+          offer = rows[0].get('offer', {})
+          nonce = offer.get('nonce')
+          escrow = offer.get('minEscrow')
+          if not isinstance(nonce, str) or not nonce.isascii() or not nonce.isdecimal() or nonce != str(int(nonce)) or not isinstance(escrow, str) or not escrow.isdecimal():
+              raise SystemExit('Offer nonce and escrow must be decimal strings')
+          if not 0 < int(escrow) <= 900000000000000000:
+              raise SystemExit('Offer escrow exceeds the registered per-transaction cap')
+          if os.environ.get('FLOP_FUND_V7') == 'true':
+              escrow = str(max(int(escrow), 500_000_000_000_000_000))
+          if selected.get('nonce') != nonce or selected.get('escrow_planck') != escrow:
+              raise SystemExit('Selected candidate does not match the signed offer row')
+          if not str(selected.get('endpoint', '')).startswith('https://'):
+              raise SystemExit('Selected endpoint must be an HTTPS registry endpoint')
+          for path in Path('state').glob('m49-attempt*.json'):
+              prior = json.loads(path.read_text())
+              if prior.get('offer_nonce') == nonce:
+                  raise SystemExit('Offer nonce already attempted')
+          (temp / 'm49-selected.json').write_text(json.dumps({
+              'nonce': nonce, 'escrow_planck': escrow,
+              'miner': selected.get('miner'), 'endpoint': selected.get('endpoint'),
+          }))
+          PY2
+        env:
+          FLOP_FUND_V7: ${{ inputs.fund_v7 }}
+      - name: Install funding dependencies
+        if: inputs.fund_v7
+        run: python3 -m pip install --disable-pip-version-check PyNaCl==1.5.0 substrate-interface==1.9.0
+      - name: Prepare and sign one bounded transfer without broadcasting
+        if: inputs.fund_v7
+        env:
+          DID_WALLET_KEYSTORE_JSON: ${{ secrets.DID_WALLET_KEYSTORE_JSON }}
+          DID_PASSPHRASE: ${{ secrets.DID_PASSPHRASE }}
+          SESSION_KEY_SEED_HEX: ${{ secrets.SESSION_KEY_SEED_HEX }}
+        run: |
+          set -euo pipefail
+          umask 077
+          keyfile="$RUNNER_TEMP/m49-wallet.json"
+          printf '%s' "$DID_WALLET_KEYSTORE_JSON" > "$keyfile"
+          for stage in prepare sign; do
+            timeout 75 python3 -m flopops.fund_delegate "$stage" --v7 --wallet-keystore "$keyfile"
+          done
+      - name: Lock the verified transfer fingerprint on main
+        if: inputs.fund_v7
+        run: |
+          python3 -m flopops.fund_delegate mark --v7 --wallet-keystore "$RUNNER_TEMP/m49-wallet.json"
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add -f state/m49-v7-funding.json
+          git commit -m 'state: reserve single v7 delegate transfer'
+          git push origin main
+      - name: Submit the reserved transfer once and verify finality
+        id: funding
+        if: inputs.fund_v7
+        env:
+          DID_PASSPHRASE: ${{ secrets.DID_PASSPHRASE }}
+          SESSION_KEY_SEED_HEX: ${{ secrets.SESSION_KEY_SEED_HEX }}
+        run: timeout 240 python3 -m flopops.fund_delegate submit --v7 --wallet-keystore "$RUNNER_TEMP/m49-wallet.json"
+      - name: Preserve funding outcome
+        if: always() && inputs.fund_v7 && (steps.funding.outcome == 'success' || steps.funding.outcome == 'failure')
+        run: |
+          git add -f state/m49-v7-funding.json
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m 'state: preserve v7 delegate funding outcome'
+          git push origin main
+      - name: Commit one-shot intent before runner execution
+        id: intent
+        run: |
+          test ! -e state/m49-attempt-v7.json
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          selected = json.loads((Path(os.environ['RUNNER_TEMP']) / 'm49-selected.json').read_text())
+          Path('state/m49-attempt-v7.json').write_text(json.dumps({
+            'run_id': os.environ['GITHUB_RUN_ID'],
+            'status': 'reconciliation_required', 'offer_nonce': selected['nonce'],
+            'escrow_planck': selected['escrow_planck'],
+            'admission': 'signed_offer_plus_live_endpoint_proof',
+            'offer_source': 'independent_miner_registry_verified_offline',
+            'previous_attempt_reconciliation': 'state/m49-v6-reconciliation.json'
+          }) + '\n')
+          PY
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add -f state/m49-attempt-v7.json
+          git commit -m 'state: record one-shot independent-miner settlement intent'
+          git push origin main
+      - name: Run exact capped session once
+        env:
+          SESSION_KEY_SEED_HEX: ${{ secrets.SESSION_KEY_SEED_HEX }}
+          DID_WALLET_ADDRESS: 5CvpfskrK48MtfqmH1NQnXHfGWTRBM8Vwo4YzCkQwvKuEbfq
+          FLOP_MODEL_ID: qwen/qwen3-14b
+          FLOP_V7_FUNDED: ${{ inputs.fund_v7 }}
+          FLOP_M49_OFFER_PROOF: 'true'
+          FLOP_INDEPENDENT: '1'
+          FLOP_SUPPLIED_OFFER_PATH: ${{ runner.temp }}/m49-supplied-offer.json
+        run: |
+          set -euo pipefail
+          export INDEPENDENT_MINER="$(python3 -c "import json,os;print(json.load(open(os.environ['RUNNER_TEMP']+'/m49-selected.json'))['miner'])")"
+          export INDEPENDENT_ENDPOINT="$(python3 -c "import json,os;print(json.load(open(os.environ['RUNNER_TEMP']+'/m49-selected.json'))['endpoint'])")"
+          timeout 600 node flopops/session_spend.mjs > state/m49-result-v7.json 2>/dev/null
+          python3 -c "import json;print(json.dumps(json.load(open('state/m49-result-v7.json'))))"
+      - name: Preserve sanitized evidence
+        if: always() && steps.intent.outcome == 'success'
+        run: |
+          if [ ! -f state/m49-attempt-v7.json ]; then exit 0; fi
+          if [ ! -s state/m49-result-v7.json ]; then
+            python3 - <<'PY'
+          import json
+          from pathlib import Path
+          Path('state/m49-result-v7.json').write_text(json.dumps({'status':'unknown',
+              'reason':'runner_ended_without_final', 'admission':'signed_offer_plus_live_endpoint_proof'}) + '\n')
+          PY
+          fi
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add -f state/m49-result-v7.json
+          if [ -f state/m49-chain-verification-v7.json ]; then git add -f state/m49-chain-verification-v7.json; fi
+          if [ -f state/m49-offline-verification-v7.json ]; then git add -f state/m49-offline-verification-v7.json; fi
+          if [ -f state/m49-pre-escrow-v7.json ]; then git add -f state/m49-pre-escrow-v7.json; fi
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m 'state: record sanitized independent-miner settlement result'
+          git push origin main
+      - name: Remove public input temporary file
+        if: always()
+        run: rm -f -- "$RUNNER_TEMP/m49-wallet.json" "$RUNNER_TEMP/m49-supplied-offer.json" "$RUNNER_TEMP/m49-selected.json"
