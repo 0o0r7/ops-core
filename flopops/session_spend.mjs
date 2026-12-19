@@ -11,6 +11,7 @@ import { registeredPolicy, sessionMatchesPolicy, policyBudget } from "./session_
 import { suppliedOfferResponse, isOfferListing, verifySuppliedOfflineAll, finalizedSuppliedOffers, finalizedSuppliedOffer } from "./supplied_offer.mjs";
 import { M49, v7Escrow, V7_FEE_CEILING, eligibleM49, eligibleIndependentOffer, pinnedM49ProofIdentity } from "./m49_policy.mjs";
 import { sdkDistDirectory } from "./sdk_dist.mjs";
+import { offerRuntime, deriveChannelSeed, restoreChannelKey } from "./offer_key.mjs";
 import { assertUnusedChannel } from "./channel_recovery.mjs";
 import { sessionChallengeAvailable } from "./session_challenge.mjs";
 
@@ -209,7 +210,7 @@ async function main() {
     submitters, chainModule, capacityReservation] = await Promise.all([
     import("@polkadot/api"), import("@polkadot/keyring"), import("@polkadot/util-crypto"),
     import("@flop-labs/sdk"), internal("miner-admission.js"),
-    internal("compute-channel/direct-session.js"), internal("compute-channel/direct-session-chain.js"),
+    offerRuntime(), internal("compute-channel/direct-session-chain.js"),
     internal("compute-channel/flop-submitter.js"), internal("compute-channel/chain.js"),
     internal("compute-channel/capacity-reservation.js"),
   ]);
@@ -374,6 +375,13 @@ async function main() {
     new SessionChainSubmitter(api, delegate, owner, true),
   );
   baseRuntime.offers = async () => [offerEntry];
+  const { channelIdV1 } = await internal("compute-channel/transcript.js");
+  const channelId = channelIdV1(genesisBytes, cryptoModule.decodeAddress(owner), minerKey, offerEntry.offer.nonce);
+  const channelSeed = () => {
+    const root = Buffer.from(seedHex, "hex");
+    try { return deriveChannelSeed(root, genesisBytes, channelId); }
+    finally { root.fill(0); }
+  };
   options.beforeOpen = async (method, args) => {
     if (Date.now() - adFields.issuedAtMs > MAX_AD_AGE_MS
         || Date.now() - proofVerifiedAtMs > 60_000) {
@@ -428,9 +436,10 @@ async function main() {
     // Reconstruct the SDK channel ID even after a worker restart. Never
     // submit another open for an existing channel, including closed ones.
     try {
-      const { channelIdV1 } = await internal("compute-channel/transcript.js");
-      const id = channelIdV1(genesisBytes, cryptoModule.decodeAddress(owner), minerKey, offerEntry.offer.nonce);
-      await assertUnusedChannel(api, id);
+      await assertUnusedChannel(api, channelId);
+      const root = Buffer.from(seedHex, "hex");
+      try { await restoreChannelKey(root, genesisBytes, channelId, args[4]); }
+      finally { root.fill(0); }
     } catch {
       gateFailure = "channel_reconciliation_required";
       throw new Error(gateFailure);
@@ -454,7 +463,7 @@ async function main() {
     }
   };
   const result = await direct.runDirectSession({
-    ...options,
+    ...options, channelSeed,
     prompt: substitute ? "Say hello." : "Reply with exactly: FLOP Testnet session check.",
   }, baseRuntime);
   if (!result.settlement?.cooperative || !HEX_32.test(result.settleTx)) {
