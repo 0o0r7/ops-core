@@ -844,3 +844,27 @@ complete without acceptance evidence.
 - Cloudflare 1015 on shared Actions egress IPs; self-heals ~2h. Never retry-storm.
 - Main DID last grant 2026-12-09T19:22:52Z. Spend so far: 0.7650 FLOP (airdrop metric).
 - Operational workflows withheld from public repo until output handling is sanitized.
+
+## Offer-channel restart boundary (2026-12-19)
+
+V7 is retired. Its original random channel key cannot be derived retroactively.
+A missing transaction hash in the intent is not evidence that no transfer occurred.
+
+For new signed offers, the runner derives the sr25519 channel seed with HKDF-SHA256
+from the registered delegate seed, Testnet genesis salt and a versioned label plus
+the SDK channel ID. The delegate secret must remain available in the original
+secret store. Compromise of that secret also exposes derived channel keys.
+No channel seed is saved in Git, Actions outputs, artifacts or generated code.
+
+SDK 0.17.1 exposes preparation only for force opens. The local adapter checks
+the entire direct-session module digest and substitutes only the seed source
+in a transient sibling module. Reject SDK drift. A read-only installation
+cannot run this adapter. Before broadcast, verify that the SDK acceptance
+public key can be reconstructed for the expected channel.
+
+After interruption, use recoverFinalizedKey in flopops/offer_key.mjs with the
+trusted registration, delegate seed buffer and channel ID bytes in a private
+process. Never serialize its result. It checks finalized ownership, window,
+state and public key. Key recovery does not restore a signed transcript or
+authorize a second turn, ACK, timeout or settlement. Keep uncertain outcomes
+parked. No automatic replay or new budget is enabled.

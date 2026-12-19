@@ -34,6 +34,10 @@ jobs:
           from pathlib import Path
           funded = os.environ['FLOP_FUND_V7'] == 'true'
           reuse = os.environ['FLOP_REUSE_FUNDING'] == 'true'
+          # The finalized V7 open consumed the authorization even though
+          # the worker died before writing a tx hash into the intent.
+          if Path('state/m49-v7-reconciliation.json').exists():
+              raise SystemExit('Reconciled V7 intent is retired')
           if funded and reuse:
               raise SystemExit('fund_v7 and reuse_funding are mutually exclusive')
           funding_path = Path('state/m49-v7-funding.json')
