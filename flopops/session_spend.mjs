@@ -11,6 +11,7 @@ import { registeredPolicy, sessionMatchesPolicy, policyBudget } from "./session_
 import { suppliedOfferResponse, isOfferListing, verifySuppliedOfflineAll, finalizedSuppliedOffers, finalizedSuppliedOffer } from "./supplied_offer.mjs";
 import { M49, v7Escrow, V7_FEE_CEILING, eligibleM49, eligibleIndependentOffer, pinnedM49ProofIdentity } from "./m49_policy.mjs";
 import { sdkDistDirectory } from "./sdk_dist.mjs";
+import { assertUnusedChannel } from "./channel_recovery.mjs";
 import { sessionChallengeAvailable } from "./session_challenge.mjs";
 
 const FINAL = (status, reason, extra = {}) => {
@@ -423,6 +424,16 @@ async function main() {
         gateFailure = "network_fee_recovery_reserve_insufficient";
         throw new Error(gateFailure);
       }
+    }
+    // Reconstruct the SDK channel ID even after a worker restart. Never
+    // submit another open for an existing channel, including closed ones.
+    try {
+      const { channelIdV1 } = await internal("compute-channel/transcript.js");
+      const id = channelIdV1(genesisBytes, cryptoModule.decodeAddress(owner), minerKey, offerEntry.offer.nonce);
+      await assertUnusedChannel(api, id);
+    } catch {
+      gateFailure = "channel_reconciliation_required";
+      throw new Error(gateFailure);
     }
     const freshSession = await sdk.getSession(api, owner, delegate.address);
     const freshLimits = await sdk.checkSessionLimits(api, owner, delegate.address);
