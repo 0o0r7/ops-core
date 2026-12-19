@@ -1,0 +1,41 @@
+{
+  "attempt_run_id": 50509217695,
+  "status": "finalized_open_then_orphaned",
+  "admission": "signed_offer_plus_live_endpoint_proof",
+  "offer_source": "independent_miner_registry_verified_offline",
+  "offer_nonce": "3571539856496211129",
+  "escrow_planck": "500000000000000000",
+  "channel_id": "0x80059828fe973d3a805068f62ba2f0f037f136758cb909db53b4658fc5f12069",
+  "miner": "5GCF2LAo9vMACkhgSCyvQfvJCwJhS4bdf1gzJnwehSv68GbR",
+  "agent_did": "5CvpfskrK48MtfqmH1NQnXHfGWTRBM8Vwo4YzCkQwvKuEbfq",
+  "delegate": "5Es3Efg7WcuH3hz6ifaACTd5dwqLztaQspbTL7p55HqyJ4r9",
+  "open_extrinsic_block": 1643671,
+  "open_block_hash": "0x1346c1dec103f2534143db4019b04d3bfcbe4417a04c55e056ce50f3731a8605",
+  "open_outcome": "system.ExtrinsicSuccess",
+  "open_fee_paid_planck": "1364942947750",
+  "escrow_debited_from": "owner_free",
+  "events_at_open": [
+    "computeChannel.ChannelOpened",
+    "computeChannel.CalibrationSnapshotted",
+    "computeChannel.OfferAccepted",
+    "flopSessionKeys.SessionCallExecuted",
+    "system.ExtrinsicSuccess"
+  ],
+  "runner_outcome": "killed by workflow timeout 600 while awaiting miner acknowledgement; no FINAL line; exit code 124",
+  "root_cause": "runDirectSession via=offer generates an ephemeral SessionKey per process (randomAsU8a(32)); the seed is only persisted through onPrepared, which the SDK restricts to via=force. Killing the runner orphaned the channel: turns and the cooperative agent_receipt_sig both require the lost key.",
+  "channel_state_at_reconciliation": {
+    "state": "open",
+    "lockedComputeConsumed": 0,
+    "transcriptRef": null,
+    "sla_maxDuration_seconds": 3600,
+    "openedAt": 1643668
+  },
+  "expected_resolution": "on-chain timeout at openedAt+maxDuration refunds the escrow (TimedOutRefunded pattern observed for other zero-turn channels); capacity reservation released",
+  "financial_impact": {
+    "delegate_fee_burned_planck": "1364942947750",
+    "owner_escrow_pending_refund_planck": "500000000000000000"
+  },
+  "settlement_recorded": false,
+  "do_not_replay": ["3571539856496211129"],
+  "next_cycle_requirement": "durable session path (via=force with onPrepared persistence, or SDK-level ack-timeout recovery inside the workflow timeout) before any further funded attempt; delegate fee reserve is insufficient for another open at the observed multiplier"
+}
