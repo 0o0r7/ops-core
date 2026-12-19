@@ -28,3 +28,14 @@ export function v7Escrow(minimum) {
   // 85% of 0.50 FLOP reaches 0.425 on a full cooperative payout.
   return minimum < 500_000_000_000_000_000n ? 500_000_000_000_000_000n : minimum;
 }
+
+// Independent-miner eligibility: same structural terms as m49, but the miner and
+// enclave keys come from the miner's own signed offer and are bound to the live
+// endpoint by the session-info proof; only the model identity stays pinned.
+export function eligibleIndependentOffer(offer, block, nonce, escrow, miner) {
+  const hex = bytes => Buffer.from(bytes).toString("hex");
+  return offer.nonce === nonce && offer.miner === miner && !offer.forward
+    && escrow > 0n && escrow <= M49.maxEscrow && offer.minEscrow <= escrow && offer.maxDuration >= 1200n
+    && offer.expiry > block + 200n && offer.precision === 2
+    && hex(offer.modelHash) === M49.modelHash;
+}

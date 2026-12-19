@@ -1,5 +1,3 @@
-import { M49 } from "./m49_policy.mjs";
-
 // Public input data is not trusted until the pinned SDK validates its signed fields.
 export function suppliedOfferResponse(text) {
   if (typeof text !== "string" || Buffer.byteLength(text) > 65536) throw new Error("supplied_offer_invalid");
@@ -33,19 +31,22 @@ export async function verifySuppliedOffline(text) {
   const row = JSON.parse(suppliedOfferResponse(text)).data[0];
   const signed = offerFromRow(row);
   const genesis = Buffer.from("918abd58fb16306b30ef3886514cfaebffecb4de43e82b6f8ec4795c43cfd800", "hex");
-  if (!crypto.verify(decodeAddress(M49.miner), sessionOfferMessage(genesis, signed.offer), signed.minerSignature)) {
+  // The signature must be produced by the offer's own claimed miner; m49 callers
+  // additionally re-pin the miner via eligibleM49 at the finalized-chain check.
+  if (!crypto.verify(decodeAddress(row.offer.miner), sessionOfferMessage(genesis, signed.offer), signed.minerSignature)) {
     throw new Error("supplied_offer_signature_invalid");
   }
   return signed;
 }
 
 /** Read the supplied signed row at one finalized chain head, without an indexer. */
-export async function finalizedSuppliedOffer(api, signed, miner, budget) {
+export async function finalizedSuppliedOffer(api, signed, miner, budget, eligible) {
+  const { eligibleM49 } = await import("./m49_policy.mjs");
+  const accept = eligible ?? eligibleM49;
   const head = await api.rpc.chain.getFinalizedHead();
   const [at, header] = await Promise.all([api.at(head), api.rpc.chain.getHeader(head)]);
   const block = BigInt(header.number.toString());
-  const { eligibleM49 } = await import("./m49_policy.mjs");
-  if (!eligibleM49(signed.offer, block, signed.offer.nonce, budget)) {
+  if (!accept(signed.offer, block, signed.offer.nonce, budget)) {
     throw new Error("supplied_offer_terms_or_expiry_invalid");
   }
   const { createRequire } = await import("node:module");
