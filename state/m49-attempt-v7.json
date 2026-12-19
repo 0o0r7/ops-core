@@ -1,0 +1,1 @@
+{"run_id": "50498354138", "status": "reconciliation_required", "offer_nonce": "13223694199209183835", "escrow_planck": "500000000000000000", "admission": "signed_offer_plus_live_endpoint_proof", "offer_source": "independent_miner_registry_verified_offline", "previous_attempt_reconciliation": "state/m49-v6-reconciliation.json"}
