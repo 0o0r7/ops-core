@@ -11,7 +11,7 @@ const ENCLAVE = Buffer.from("de".repeat(32), "hex");
 
 function offer(overrides = {}) {
   return {
-    nonce: "12345", miner: MINER, forward: false,
+    nonce: 12345n, miner: MINER, forward: false,
     minEscrow: 460_000_000_000_000_000n, maxDuration: 1800n, expiry: 2000n,
     precision: 2, modelHash: MODEL, enclaveKey: ENCLAVE, ...overrides,
   };
