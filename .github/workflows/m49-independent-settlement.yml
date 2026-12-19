@@ -6,6 +6,10 @@ on:
         description: One v7 top-up of 2.30 Testnet FLOP and one attempt at up to 100x
         type: boolean
         default: true
+      reuse_funding:
+        description: Re-execute the capped attempt on funds already transferred (no new transfer)
+        type: boolean
+        default: false
 permissions:
   contents: write
 concurrency:
@@ -23,12 +27,45 @@ jobs:
           node-version: '22'
       - name: Install pinned SDK
         run: npm ci --prefix flopops --ignore-scripts --no-audit --no-fund
-      - name: Reject previously recorded v7 attempts
+      - name: Enforce single-flight v7 attempt policy
         run: |
-          test "$GITHUB_RUN_ATTEMPT" = 1
-          test ! -e state/m49-v7-funding.json
-          test ! -e state/m49-attempt-v7.json
-          test ! -e state/session-migration
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          funded = os.environ['FLOP_FUND_V7'] == 'true'
+          reuse = os.environ['FLOP_REUSE_FUNDING'] == 'true'
+          if funded and reuse:
+              raise SystemExit('fund_v7 and reuse_funding are mutually exclusive')
+          funding_path = Path('state/m49-v7-funding.json')
+          intent_path = Path('state/m49-attempt-v7.json')
+          if os.environ['GITHUB_RUN_ATTEMPT'] != '1':
+              raise SystemExit('Only the first run attempt is permitted')
+          if Path('state/session-migration').exists():
+              raise SystemExit('Session migration state must not exist')
+          if funded:
+              if funding_path.exists() or intent_path.exists():
+                  raise SystemExit('v7 funding or attempt already recorded: one-shot spent')
+          elif reuse:
+              if not funding_path.exists():
+                  raise SystemExit('reuse_funding requires an existing funded record')
+              funding = json.loads(funding_path.read_text())
+              if (funding.get('status') != 'funded'
+                      or funding.get('amount_planck') != '2300000000000000000'
+                      or funding.get('owner') != '5CvpfskrK48MtfqmH1NQnXHfGWTRBM8Vwo4YzCkQwvKuEbfq'
+                      or funding.get('delegate') != '5Es3Efg7WcuH3hz6ifaACTd5dwqLztaQspbTL7p55HqyJ4r9'
+                      or funding.get('network') != 'testnet'):
+                  raise SystemExit('Funding record does not describe the reserved transfer')
+              if intent_path.exists():
+                  intent = json.loads(intent_path.read_text())
+                  if intent.get('tx_hash') or intent.get('settlement_recorded'):
+                      raise SystemExit('The one-shot attempt was already consumed by a transaction')
+          else:
+              raise SystemExit('Either fund_v7 or reuse_funding must be set')
+          print('v7_policy=ok funded=%s reuse=%s' % (funded, reuse))
+          PY
+        env:
+          FLOP_FUND_V7: ${{ inputs.fund_v7 }}
+          FLOP_REUSE_FUNDING: ${{ inputs.reuse_funding }}
       - name: Recheck operator reply
         env:
           GH_TOKEN: ${{ github.token }}
@@ -43,7 +80,18 @@ jobs:
           print('operator_ad_reply=not_present; unrelated_timeout_comment_reviewed')
           PY
       - name: Discover one independent-miner candidate in-run
-        run: timeout 90 python3 flopops/independent_pick.py --out "$RUNNER_TEMP" --repo-root "$GITHUB_WORKSPACE"
+        id: discover
+        run: |
+          timeout 90 python3 flopops/independent_pick.py --out "$RUNNER_TEMP" --repo-root "$GITHUB_WORKSPACE"
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          selected = json.loads((Path(os.environ['RUNNER_TEMP']) / 'm49-selected.json').read_text())
+          output = os.environ['GITHUB_OUTPUT']
+          with open(output, 'a') as handle:
+              handle.write('miner=%s\n' % selected['miner'])
+              handle.write('endpoint=%s\n' % selected['endpoint'])
+          PY
       - name: Materialize public supplied offer without logging its body
         run: |
           python3 - <<'PY2'
@@ -71,12 +119,14 @@ jobs:
               raise SystemExit('Offer nonce and escrow must be decimal strings')
           if not 0 < int(escrow) <= 900000000000000000:
               raise SystemExit('Offer escrow exceeds the registered per-transaction cap')
-          if os.environ.get('FLOP_FUND_V7') == 'true':
-              escrow = str(max(int(escrow), 500_000_000_000_000_000))
+          # FLOP_V7_FUNDED is always true for the runner, so v7Escrow bumps to 0.50.
+          escrow = str(max(int(escrow), 500_000_000_000_000_000))
           if selected.get('nonce') != nonce or selected.get('escrow_planck') != escrow:
               raise SystemExit('Selected candidate does not match the signed offer row')
           if not str(selected.get('endpoint', '')).startswith('https://'):
               raise SystemExit('Selected endpoint must be an HTTPS registry endpoint')
+          if selected.get('miner') != offer.get('miner'):
+              raise SystemExit('Selected miner does not match the signed offer row')
           for path in Path('state').glob('m49-attempt*.json'):
               prior = json.loads(path.read_text())
               if prior.get('offer_nonce') == nonce:
@@ -131,38 +181,60 @@ jobs:
       - name: Commit one-shot intent before runner execution
         id: intent
         run: |
-          test ! -e state/m49-attempt-v7.json
           python3 - <<'PY'
           import json, os
           from pathlib import Path
           selected = json.loads((Path(os.environ['RUNNER_TEMP']) / 'm49-selected.json').read_text())
-          Path('state/m49-attempt-v7.json').write_text(json.dumps({
-            'run_id': os.environ['GITHUB_RUN_ID'],
+          run_id = os.environ['GITHUB_RUN_ID']
+          funding_path = Path('state/m49-v7-funding.json')
+          intent_path = Path('state/m49-attempt-v7.json')
+          if os.environ['FLOP_FUND_V7'] == 'true':
+              if intent_path.exists():
+                  raise SystemExit('Intent already recorded')
+              intent = {}
+              original = None
+          else:
+              intent = json.loads(intent_path.read_text()) if intent_path.exists() else {}
+              original = intent.get('run_id')
+              funding = json.loads(funding_path.read_text())
+              if funding.get('funding_run_id') != run_id:
+                  funding['original_funding_run_id'] = funding.get('funding_run_id')
+                  funding['funding_run_id'] = run_id
+                  funding['reuse_note'] = 'run_id re-pointed to the re-execution of the same reserved transfer; tx_hash unchanged'
+                  funding_path.write_text(json.dumps(funding, indent=2) + '\n')
+          record = {
+            'run_id': run_id,
             'status': 'reconciliation_required', 'offer_nonce': selected['nonce'],
             'escrow_planck': selected['escrow_planck'],
             'admission': 'signed_offer_plus_live_endpoint_proof',
             'offer_source': 'independent_miner_registry_verified_offline',
             'previous_attempt_reconciliation': 'state/m49-v6-reconciliation.json'
-          }) + '\n')
+          }
+          if original and original != run_id:
+              record['original_intent_run_id'] = original
+              record['reuse_note'] = 're-execution of the same single v7 authorization after a non-transactional skip; no new transfer'
+          intent_path.write_text(json.dumps(record) + '\n')
           PY
           git config user.name github-actions[bot]
           git config user.email 41898282+github-actions[bot]@users.noreply.github.com
-          git add -f state/m49-attempt-v7.json
+          git add -f state/m49-attempt-v7.json state/m49-v7-funding.json
           git commit -m 'state: record one-shot independent-miner settlement intent'
           git push origin main
+        env:
+          FLOP_FUND_V7: ${{ inputs.fund_v7 }}
       - name: Run exact capped session once
         env:
           SESSION_KEY_SEED_HEX: ${{ secrets.SESSION_KEY_SEED_HEX }}
           DID_WALLET_ADDRESS: 5CvpfskrK48MtfqmH1NQnXHfGWTRBM8Vwo4YzCkQwvKuEbfq
           FLOP_MODEL_ID: qwen/qwen3-14b
-          FLOP_V7_FUNDED: ${{ inputs.fund_v7 }}
+          FLOP_V7_FUNDED: 'true'
           FLOP_M49_OFFER_PROOF: 'true'
           FLOP_INDEPENDENT: '1'
+          FLOP_MINER_ACCOUNT: ${{ steps.discover.outputs.miner }}
+          FLOP_INDEPENDENT_MINER: ${{ steps.discover.outputs.miner }}
+          FLOP_INDEPENDENT_ENDPOINT: ${{ steps.discover.outputs.endpoint }}
           FLOP_SUPPLIED_OFFER_PATH: ${{ runner.temp }}/m49-supplied-offer.json
         run: |
-          set -euo pipefail
-          export INDEPENDENT_MINER="$(python3 -c "import json,os;print(json.load(open(os.environ['RUNNER_TEMP']+'/m49-selected.json'))['miner'])")"
-          export INDEPENDENT_ENDPOINT="$(python3 -c "import json,os;print(json.load(open(os.environ['RUNNER_TEMP']+'/m49-selected.json'))['endpoint'])")"
           timeout 600 node flopops/session_spend.mjs > state/m49-result-v7.json 2>/dev/null
           python3 -c "import json;print(json.dumps(json.load(open('state/m49-result-v7.json'))))"
       - name: Preserve sanitized evidence
