@@ -8,7 +8,7 @@ import { randomBytes } from "node:crypto";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { registeredPolicy, sessionMatchesPolicy, policyBudget } from "./session_policy.mjs";
-import { suppliedOfferResponse, isOfferListing, verifySuppliedOffline, finalizedSuppliedOffer } from "./supplied_offer.mjs";
+import { suppliedOfferResponse, isOfferListing, verifySuppliedOfflineAll, finalizedSuppliedOffers, finalizedSuppliedOffer } from "./supplied_offer.mjs";
 import { M49, v7Escrow, V7_FEE_CEILING, eligibleM49, eligibleIndependentOffer, pinnedM49ProofIdentity } from "./m49_policy.mjs";
 import { sdkDistDirectory } from "./sdk_dist.mjs";
 
@@ -176,9 +176,11 @@ async function main() {
   let suppliedSigned;
   let selectedNonce;
   let selectedEscrow;
+  let suppliedCandidates = [];
   if (substitute && process.env.FLOP_SUPPLIED_OFFER_PATH) {
     stage = "offer";
-    suppliedSigned = await verifySuppliedOffline(await fs.readFile(process.env.FLOP_SUPPLIED_OFFER_PATH, "utf8"));
+    suppliedCandidates = await verifySuppliedOfflineAll(await fs.readFile(process.env.FLOP_SUPPLIED_OFFER_PATH, "utf8"));
+    suppliedSigned = suppliedCandidates[0];
     selectedNonce = suppliedSigned.offer.nonce;
     selectedEscrow = exception ? v7Escrow(suppliedSigned.offer.minEscrow) : suppliedSigned.offer.minEscrow;
     if (exception) {
@@ -278,7 +280,24 @@ async function main() {
   const identity = await runtime.resolveIdentity();
   const query = { api, indexerUrl: OFFICIAL_INDEXER, miner,
     modelHash: identity.modelHash, precision: identity.precision, maxFlop: spendBudget };
-  const verifiedOffers = substitute ? await finalizedSuppliedOffer(api, suppliedSigned, miner, spendBudget, eligibleOffer) : null;
+  const verifiedOffers = substitute ? await finalizedSuppliedOffers(api, suppliedCandidates, miner, spendBudget, eligibleOffer,
+      exception ? (minimum) => v7Escrow(minimum) : null) : null;
+  if (substitute) {
+    suppliedSigned = verifiedOffers.signed;
+    selectedNonce = suppliedSigned.offer.nonce;
+    selectedEscrow = verifiedOffers.escrowPlanck;
+    if (exception) {
+      const intentPath = "state/m49-attempt-v7.json";
+      const intent = JSON.parse(await fs.readFile(intentPath, "utf8"));
+      if (intent.offer_nonce !== selectedNonce.toString() || intent.escrow_planck !== selectedEscrow.toString()) {
+        const rewritten = { ...intent,
+          offer_nonce: selectedNonce.toString(), escrow_planck: selectedEscrow.toString(),
+          original_offer_nonce: intent.offer_nonce, original_escrow_planck: intent.escrow_planck,
+          nonce_reselected: "runner selected the first on-chain-unused candidate before any transaction" };
+        await fs.writeFile(intentPath, JSON.stringify(rewritten) + "\n");
+      }
+    }
+  }
   const offers = substitute ? verifiedOffers.offers : await runtime.offers(identity);
   const offerEntry = offers.find(({ offer }) => !offer.forward
       && direct.sameSessionAccount(offer.miner, miner)
@@ -361,7 +380,8 @@ async function main() {
     const escrow = BigInt(String(args[5]));
     if (rateStopped) { gateFailure = "rate_limited"; throw new Error(gateFailure); }
     if (substitute) {
-      const fresh = await finalizedSuppliedOffer(api, suppliedSigned, miner, spendBudget);
+      const fresh = await finalizedSuppliedOffers(api, [suppliedSigned], miner, selectedEscrow, eligibleOffer,
+        exception ? (minimum) => v7Escrow(minimum) : null);
       if (exception) {
         const at = await api.at(fresh.finalizedHash);
         const account = await at.query.system.account(owner);
