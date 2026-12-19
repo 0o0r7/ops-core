@@ -110,27 +110,36 @@ jobs:
               raise SystemExit('Supplied offer input too large')
           document = json.loads(value)
           rows = document.get('data') if isinstance(document, dict) else None
-          if not isinstance(rows, list) or len(rows) != 1:
-              raise SystemExit('Exactly one signed offer row is required')
-          offer = rows[0].get('offer', {})
+          if not isinstance(rows, list) or not 1 <= len(rows) <= 100:
+              raise SystemExit('One to one hundred signed offer rows are required')
+          attempted = set()
+          for path in Path('state').glob('m49-attempt*.json'):
+              attempted.add(str(json.loads(path.read_text()).get('offer_nonce') or ''))
+          kept = []
+          for row in rows:
+              offer = row.get('offer', {})
+              nonce = offer.get('nonce')
+              escrow = offer.get('minEscrow')
+              if not isinstance(nonce, str) or not nonce.isascii() or not nonce.isdecimal() or nonce != str(int(nonce)) or not isinstance(escrow, str) or not escrow.isdecimal():
+                  raise SystemExit('Offer nonce and escrow must be decimal strings')
+              if not 0 < int(escrow) <= 900000000000000000:
+                  raise SystemExit('Offer escrow exceeds the registered per-transaction cap')
+              if nonce in attempted:
+                  continue
+              kept.append(row)
+          if not kept:
+              raise SystemExit('Every signed offer candidate was already attempted')
+          offer = kept[0].get('offer', {})
           nonce = offer.get('nonce')
-          escrow = offer.get('minEscrow')
-          if not isinstance(nonce, str) or not nonce.isascii() or not nonce.isdecimal() or nonce != str(int(nonce)) or not isinstance(escrow, str) or not escrow.isdecimal():
-              raise SystemExit('Offer nonce and escrow must be decimal strings')
-          if not 0 < int(escrow) <= 900000000000000000:
-              raise SystemExit('Offer escrow exceeds the registered per-transaction cap')
           # FLOP_V7_FUNDED is always true for the runner, so v7Escrow bumps to 0.50.
-          escrow = str(max(int(escrow), 500_000_000_000_000_000))
+          escrow = str(max(int(offer.get('minEscrow')), 500_000_000_000_000_000))
           if selected.get('nonce') != nonce or selected.get('escrow_planck') != escrow:
               raise SystemExit('Selected candidate does not match the signed offer row')
           if not str(selected.get('endpoint', '')).startswith('https://'):
               raise SystemExit('Selected endpoint must be an HTTPS registry endpoint')
           if selected.get('miner') != offer.get('miner'):
               raise SystemExit('Selected miner does not match the signed offer row')
-          for path in Path('state').glob('m49-attempt*.json'):
-              prior = json.loads(path.read_text())
-              if prior.get('offer_nonce') == nonce:
-                  raise SystemExit('Offer nonce already attempted')
+          (temp / 'm49-supplied-offer.json').write_text(json.dumps({'data': kept}))
           (temp / 'm49-selected.json').write_text(json.dumps({
               'nonce': nonce, 'escrow_planck': escrow,
               'miner': selected.get('miner'), 'endpoint': selected.get('endpoint'),
@@ -251,7 +260,7 @@ jobs:
           fi
           git config user.name github-actions[bot]
           git config user.email 41898282+github-actions[bot]@users.noreply.github.com
-          git add -f state/m49-result-v7.json
+          git add -f state/m49-result-v7.json state/m49-attempt-v7.json
           if [ -f state/m49-chain-verification-v7.json ]; then git add -f state/m49-chain-verification-v7.json; fi
           if [ -f state/m49-offline-verification-v7.json ]; then git add -f state/m49-offline-verification-v7.json; fi
           if [ -f state/m49-pre-escrow-v7.json ]; then git add -f state/m49-pre-escrow-v7.json; fi
