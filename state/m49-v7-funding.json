@@ -6,7 +6,7 @@
   "delegate_free_planck": "3257509731116889575",
   "finalized_hash": "0x06c9b90996dc5a2d3633c1cb3d8f9d4cd2e2b7a202113c4b11d0e415e174e8e3",
   "funding_run_attempt": "1",
-  "funding_run_id": "50499135059",
+  "funding_run_id": "50509217695",
   "genesis": "0x918abd58fb16306b30ef3886514cfaebffecb4de43e82b6f8ec4795c43cfd800",
   "max_funding_fee_planck": "250000000000000000",
   "network": "testnet",
@@ -19,6 +19,6 @@
   "status": "funded",
   "tx_hash": "0x3a02b267ae90c845277e05473a0317eb0c1a30554a82b5ceb1f015a1b46ea4da",
   "worst_case_fee_planck": "242695690319500000",
-  "original_funding_run_id": "50498354138",
+  "original_funding_run_id": "50499135059",
   "reuse_note": "run_id re-pointed to the re-execution of the same reserved transfer; tx_hash unchanged"
 }
