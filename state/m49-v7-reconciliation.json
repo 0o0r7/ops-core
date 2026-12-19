@@ -12,8 +12,31 @@
   "open_extrinsic_block": 1643671,
   "open_block_hash": "0x1346c1dec103f2534143db4019b04d3bfcbe4417a04c55e056ce50f3731a8605",
   "open_outcome": "system.ExtrinsicSuccess",
-  "open_fee_paid_planck": "1364942947750",
+  "open_fee_paid_planck": "1364942947750000000",
+  "open_fee_paid_flop": "1.36494294775",
   "escrow_debited_from": "owner_free",
+  "fee_unit_correction": {
+    "note": "Supervisor-directed correction of the fee-unit error first flagged by Codex on PR #71 (https://github.com/0o0r7/ops-core/pull/71#issuecomment-7871223451). The two original values below were 1,000,000x too small; the corrected values are verified independently from finalized chain events. The original (erroneous) values and the raw on-chain evidence are preserved verbatim for audit.",
+    "recorded_original_open_fee_paid_planck": "1364942947750",
+    "recorded_original_delegate_fee_burned_planck": "1364942947750",
+    "corrected_open_fee_paid_planck": "1364942947750000000",
+    "corrected_delegate_fee_burned_planck": "1364942947750000000",
+    "corrected_open_fee_paid_flop": "1.36494294775",
+    "error_factor": 1000000,
+    "raw_evidence": {
+      "event_source": "finalized block 1643671 (0x1346c1dec103f2534143db4019b04d3bfcbe4417a04c55e056ce50f3731a8605), extrinsic #224",
+      "transaction_payment_transactionfeepaid": {
+        "who": "5Es3Efg7WcuH3hz6ifaACTd5dwqLztaQspbTL7p55HqyJ4r9",
+        "actual_fee_raw_hex": "0x12f1406113503580",
+        "actual_fee_planck": "1364942947750000000",
+        "tip": "0"
+      },
+      "balances_deposit_matches": true,
+      "verified_independently": true,
+      "verified_at_finalized_head": 1651212,
+      "verified_date": "2026-12-19"
+    }
+  },
   "events_at_open": [
     "computeChannel.ChannelOpened",
     "computeChannel.CalibrationSnapshotted",
@@ -31,8 +54,15 @@
     "openedAt": 1643668
   },
   "expected_resolution": "on-chain timeout at openedAt+maxDuration refunds the escrow (TimedOutRefunded pattern observed for other zero-turn channels); capacity reservation released",
+  "timeout_resolution_correction": {
+    "note": "Clarification per the independent review on PR #71 and supervisor-authorized read-only re-verification (2026-12-19): expiry alone does NOT move funds. TimedOutRefunded is emitted only when an explicit ComputeChannel.timeout(channel_id) extrinsic is submitted after the deadline; precedent: finalized block 1649630 contains 9 owner-signed ComputeChannel.timeout extrinsics each emitting TimedOutRefunded and a Balances.Transfer from the escrow account back to the signer. The original expected_resolution text above is preserved verbatim.",
+    "refund_requires_extrinsic": "ComputeChannel.timeout(channel_id) 0x670580059828fe973d3a805068f62ba2f0f037f136758cb909db53b4658fc5f12069",
+    "timeout_eligible_since": "finalized head already past openedAt+maxDuration under both interpretations (1646324 seconds-based / 1647268 blocks-based, head 1651212)",
+    "economics_note": "estimated fee 1,355,676,795,166,138,616 planck (1.3557 FLOP) vs 0.5 FLOP escrow: owner-signed timeout is currently net-negative (~ -0.856 FLOP); read-only assessment only, transaction execution remains with the supervisor",
+    "assessment_details": "PR #71 comment (2026-12-19): recovery assessment section"
+  },
   "financial_impact": {
-    "delegate_fee_burned_planck": "1364942947750",
+    "delegate_fee_burned_planck": "1364942947750000000",
     "owner_escrow_pending_refund_planck": "500000000000000000"
   },
   "settlement_recorded": false,
