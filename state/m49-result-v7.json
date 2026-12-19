@@ -1,1 +1,1 @@
-{"admission":"signed_offer_plus_live_endpoint_proof","offer_source":"independent_miner_registry_verified_offline","status":"skipped","reason":"offer_unavailable","sdk_error":"supplied_offer_nonce_used"}
+{"status": "unknown", "reason": "runner_ended_without_final", "admission": "signed_offer_plus_live_endpoint_proof"}
