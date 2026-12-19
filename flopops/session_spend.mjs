@@ -9,7 +9,7 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { registeredPolicy, sessionMatchesPolicy, policyBudget } from "./session_policy.mjs";
 import { suppliedOfferResponse, isOfferListing, verifySuppliedOffline, finalizedSuppliedOffer } from "./supplied_offer.mjs";
-import { M49, v7Escrow, V7_FEE_CEILING, eligibleM49, pinnedM49ProofIdentity } from "./m49_policy.mjs";
+import { M49, v7Escrow, V7_FEE_CEILING, eligibleM49, eligibleIndependentOffer, pinnedM49ProofIdentity } from "./m49_policy.mjs";
 import { sdkDistDirectory } from "./sdk_dist.mjs";
 
 const FINAL = (status, reason, extra = {}) => {
@@ -138,6 +138,20 @@ async function main() {
   const model = process.env.FLOP_MODEL_ID ?? "";
   const adText = process.env.FLOP_ENDPOINT_AD_JSON ?? "";
   const substitute = process.env.FLOP_M49_OFFER_PROOF === "true";
+  // Independent-miner extension: the miner address must equal the workflow-selected
+  // candidate and the endpoint must be the operator-registry HTTPS endpoint. The
+  // signed offer, endpoint proof, capacity, nonce and reserve gates below still bind
+  // everything cryptographically; only the m49 miner/enclave pins are relaxed.
+  const independentMiner = process.env.FLOP_INDEPENDENT_MINER ?? "";
+  const independentEndpoint = process.env.FLOP_INDEPENDENT_ENDPOINT ?? "";
+  const independent = substitute && process.env.FLOP_INDEPENDENT === "1";
+  if (substitute && process.env.FLOP_INDEPENDENT === "1"
+      && (!/^5[1-9A-HJ-NP-Za-km-z]{46,47}$/.test(independentMiner)
+        || !/^https:\/\/[a-z0-9.-]+\/?$/.test(independentEndpoint)
+        || independentMiner === M49.miner)) return FINAL("skipped", "independent_miner_configuration_invalid");
+  const eligibleOffer = independent
+    ? (offer, block, nonce, escrow) => eligibleIndependentOffer(offer, block, nonce, escrow, miner)
+    : eligibleM49;
   if (!/^[0-9a-fA-F]{64}$/.test(seedHex) || !owner || !miner || !model || (!adText && !substitute)
       || adText.length > 16_384) return FINAL("skipped", "endpoint_ad_missing");
 
@@ -234,7 +248,7 @@ async function main() {
     return FINAL("skipped", "spend_cap_reached_or_policy_mismatch");
   }
   const spendBudget = substitute ? selectedEscrow : policyBudget(limits, policy);
-  if (substitute && (miner !== M49.miner || model !== M49.model || policy.maxFlop !== "0.9"
+  if (substitute && (miner !== (independent ? independentMiner : M49.miner) || model !== M49.model || policy.maxFlop !== "0.9"
       || spendBudget <= 0n || spendBudget > M49.maxEscrow
       || spendBudget > policyBudget(limits, policy))) return FINAL("skipped", "m49_policy_mismatch");
 
@@ -257,18 +271,18 @@ async function main() {
   stage = "offer";
   const options = {
     api, signer: delegate, miner, model, maxFlop: spendBudget, maxTokens: substitute ? 32 : 16,
-    maxDurationSeconds: 1200, via: "offer", endpoint: substitute ? M49.endpoint : adFields.endpoint,
+    maxDurationSeconds: 1200, via: "offer", endpoint: substitute ? (independent ? independentEndpoint : M49.endpoint) : adFields.endpoint,
     indexerUrl: OFFICIAL_INDEXER, maxFeeMultiplierRaw: exception ? V7_FEE_CEILING : substitute ? 50_000_000_000_000_000_000n : 5_000_000_000_000_000_000n,
   };
   const runtime = await directChain.createDirectSessionRuntime(options);
   const identity = await runtime.resolveIdentity();
   const query = { api, indexerUrl: OFFICIAL_INDEXER, miner,
     modelHash: identity.modelHash, precision: identity.precision, maxFlop: spendBudget };
-  const verifiedOffers = substitute ? await finalizedSuppliedOffer(api, suppliedSigned, miner, spendBudget) : null;
+  const verifiedOffers = substitute ? await finalizedSuppliedOffer(api, suppliedSigned, miner, spendBudget, eligibleOffer) : null;
   const offers = substitute ? verifiedOffers.offers : await runtime.offers(identity);
   const offerEntry = offers.find(({ offer }) => !offer.forward
       && direct.sameSessionAccount(offer.miner, miner)
-      && (substitute ? eligibleM49(offer, verifiedOffers.finalizedBlock, selectedNonce, selectedEscrow)
+      && (substitute ? eligibleOffer(offer, verifiedOffers.finalizedBlock, selectedNonce, selectedEscrow)
         : sameBytes(offer.enclaveKey, adFields.enclaveKey))
       && sameBytes(offer.modelHash, identity.modelHash)
       && offer.precision === identity.precision
@@ -285,7 +299,7 @@ async function main() {
     }) + "\n");
   }
   if (substitute) {
-    adFields = { endpoint: M49.endpoint, account: minerKey, enclaveKey: offerEntry.offer.enclaveKey,
+    adFields = { endpoint: independent ? independentEndpoint : M49.endpoint, account: minerKey, enclaveKey: offerEntry.offer.enclaveKey,
       modelIdentityHash: admission.modelIdentityHash(pinnedM49ProofIdentity(identity)), issuedAtMs: Date.now() };
   }
 
@@ -357,7 +371,7 @@ async function main() {
           throw new Error(gateFailure);
         }
       }
-      const same = fresh.offers.find(entry => eligibleM49(entry.offer, fresh.finalizedBlock, selectedNonce, selectedEscrow)
+      const same = fresh.offers.find(entry => eligibleOffer(entry.offer, fresh.finalizedBlock, selectedNonce, selectedEscrow)
         && sameBytes(entry.minerSignature, offerEntry.minerSignature));
       if (!same || escrow !== selectedEscrow) {
         gateFailure = "offer_changed_or_unavailable"; throw new Error(gateFailure);
