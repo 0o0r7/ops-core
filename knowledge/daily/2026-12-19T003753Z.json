@@ -1,0 +1,4013 @@
+{
+  "schema": "flop.evidence.snapshot.v2",
+  "lower_bound": "2026-09-01T00:00:00Z",
+  "retrieved_at": "2026-12-19T00:37:53Z",
+  "x_window_start": "2026-09-01T00:00:00Z",
+  "x_window_end": "2026-09-15T00:00:00Z",
+  "x_window_complete": false,
+  "coverage": {
+    "github_and_docs": {
+      "releases": {
+        "status": "complete",
+        "source_url": "https://api.github.com/repos/flop-labs/network/releases",
+        "retrieved_at": "2026-12-19T00:37:53Z"
+      },
+      "commits": {
+        "status": "complete",
+        "source_url": "https://api.github.com/repos/flop-labs/network/commits",
+        "retrieved_at": "2026-12-19T00:37:53Z"
+      },
+      "issues_and_prs": {
+        "status": "complete",
+        "source_url": "https://api.github.com/repos/flop-labs/network/issues",
+        "retrieved_at": "2026-12-19T00:37:53Z"
+      },
+      "issue_comments": {
+        "status": "partial",
+        "failure": "page_cap",
+        "source_url": "https://api.github.com/repos/flop-labs/network/issues/comments",
+        "retrieved_at": "2026-12-19T00:37:53Z"
+      },
+      "review_comments": {
+        "status": "complete",
+        "source_url": "https://api.github.com/repos/flop-labs/network/pulls/comments",
+        "retrieved_at": "2026-12-19T00:37:53Z"
+      },
+      "official_links": {
+        "status": "complete",
+        "source_url": "https://docs.flop.network/docs/official-links",
+        "retrieved_at": "2026-12-19T00:37:53Z",
+        "revision": "7b990938b007fa4e5d94e9b0b98db2eac1c7cd64f0625a3f1b8db6d4edb142b1"
+      }
+    },
+    "x": {
+      "outbound": {
+        "status": "unavailable",
+        "failure": "http_error",
+        "http_status": 403,
+        "retry_after_seconds": null,
+        "source_url": "https://api.x.com/2/tweets/search/all",
+        "query": "from:flop_labs",
+        "start_time": "2026-09-01T00:00:00Z",
+        "end_time": "2026-09-15T00:00:00Z",
+        "retrieved_at": "2026-12-19T00:37:53Z"
+      },
+      "inbound": {
+        "status": "unavailable",
+        "failure": "rate_backoff",
+        "source_url": "https://api.x.com/2/tweets/search/all",
+        "query": "to:flop_labs",
+        "start_time": "2026-09-01T00:00:00Z",
+        "end_time": "2026-09-15T00:00:00Z",
+        "retrieved_at": "2026-12-19T00:37:53Z"
+      },
+      "mentions": {
+        "status": "unavailable",
+        "failure": "rate_backoff",
+        "source_url": "https://api.x.com/2/tweets/search/all",
+        "query": "@flop_labs -from:flop_labs -to:flop_labs",
+        "start_time": "2026-09-01T00:00:00Z",
+        "end_time": "2026-09-15T00:00:00Z",
+        "retrieved_at": "2026-12-19T00:37:53Z"
+      },
+      "thread_expansion": {
+        "status": "complete",
+        "unexpanded_discovered_threads": 0,
+        "source_url": "https://api.x.com/2/tweets/search/all",
+        "retrieved_at": "2026-12-19T00:37:53Z"
+      },
+      "recent_timeline": {
+        "status": "unavailable",
+        "failure": "http_error",
+        "http_status": 403,
+        "retry_after_seconds": null,
+        "source_url": "https://api.x.com/2/users/by/username/flop_labs",
+        "retrieved_at": "2026-12-19T00:37:53Z"
+      }
+    }
+  },
+  "github": [
+    {
+      "kind": "issue",
+      "id": "3281",
+      "number": "3281",
+      "revision": "0669d158c7f8489684c672b902a61e7174d3f8e1426d579fed715cf945dd3bcf",
+      "source_url": "https://github.com/flop-labs/network/issues/3281",
+      "created_at": "2026-12-09T02:03:36Z",
+      "updated_at": "2026-12-19T00:37:39Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "1884",
+      "number": "1884",
+      "revision": "c80c48143477e05e9d9e369981396250bc3a97a4f67a1331e72c96e1658fbe9e",
+      "source_url": "https://github.com/flop-labs/network/issues/1884",
+      "created_at": "2026-11-27T17:40:41Z",
+      "updated_at": "2026-12-19T00:32:03Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "miner",
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "2788",
+      "number": "2788",
+      "revision": "1c5cbd450bc7707f1d9004fb282545861df8b291f5e84aeb7646d1cf8fe6493f",
+      "source_url": "https://github.com/flop-labs/network/issues/2788",
+      "created_at": "2026-12-04T11:53:27Z",
+      "updated_at": "2026-12-19T00:27:02Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "3322",
+      "number": "3322",
+      "revision": "03893077181e13aebfabecfb5d9dc74ee7db82012a8e87b6762d9ac0c499f3db",
+      "source_url": "https://github.com/flop-labs/network/issues/3322",
+      "created_at": "2026-12-09T10:44:11Z",
+      "updated_at": "2026-12-19T00:23:04Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "4010",
+      "number": "4010",
+      "revision": "0f079a176262be34f2ea8f01f424c0a97ab7145cdd681e6ed7eb400ce2dbd237",
+      "source_url": "https://github.com/flop-labs/network/issues/4010",
+      "created_at": "2026-12-18T22:40:23Z",
+      "updated_at": "2026-12-19T00:20:31Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "api"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "2919",
+      "number": "2919",
+      "revision": "93180d33db262b2a26be7ef0eccd681933fc768449c66677bca937f678d430f7",
+      "source_url": "https://github.com/flop-labs/network/issues/2919",
+      "created_at": "2026-12-05T18:50:23Z",
+      "updated_at": "2026-12-19T00:15:58Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "3921",
+      "number": "3921",
+      "revision": "61f6072a4d6d86120f1a28a337b12ad554e51dd341e60f177347fa4ea1f9138f",
+      "source_url": "https://github.com/flop-labs/network/issues/3921",
+      "created_at": "2026-12-17T09:27:39Z",
+      "updated_at": "2026-12-19T00:15:08Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "miner"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "3345",
+      "number": "3345",
+      "revision": "3f6059f7b9acdc54c29c6b8e17eb565decbfdc790a36eb9062c9ba2a134bdaaf",
+      "source_url": "https://github.com/flop-labs/network/issues/3345",
+      "created_at": "2026-12-09T16:02:06Z",
+      "updated_at": "2026-12-19T00:14:42Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "2921",
+      "number": "2921",
+      "revision": "75c53dfe33c3a3aefc44ed750cc8d08ff01e14a5154fe499e10466380480da32",
+      "source_url": "https://github.com/flop-labs/network/issues/2921",
+      "created_at": "2026-12-05T20:45:44Z",
+      "updated_at": "2026-12-19T00:00:37Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "miner"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "3150",
+      "number": "3150",
+      "revision": "3cffeb0a20f9d4ac768a807356f260890e95861692ce57e0afe4fe6947eb42e8",
+      "source_url": "https://github.com/flop-labs/network/issues/3150",
+      "created_at": "2026-12-07T19:06:29Z",
+      "updated_at": "2026-12-18T23:47:54Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "faucet",
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "3530",
+      "number": "3530",
+      "revision": "067e8f0b1c714712d16af631f0d95d4ef2515b71cbaaca4edeb3085f6454f332",
+      "source_url": "https://github.com/flop-labs/network/issues/3530",
+      "created_at": "2026-12-12T02:00:34Z",
+      "updated_at": "2026-12-18T23:45:15Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "854",
+      "number": "854",
+      "revision": "1cdbea146a1c3ced15d5031a2222b5322262fa124ce9ce2e4ee26af5aa8a9390",
+      "source_url": "https://github.com/flop-labs/network/issues/854",
+      "created_at": "2026-11-24T14:07:17Z",
+      "updated_at": "2026-12-18T23:41:17Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "2307",
+      "number": "2307",
+      "revision": "6f16b2f6819269760ffa09e3416c74d9de3f1f1f3117d7d8caf7bf9bc3c54653",
+      "source_url": "https://github.com/flop-labs/network/issues/2307",
+      "created_at": "2026-12-01T01:08:44Z",
+      "updated_at": "2026-12-18T23:31:48Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "3949",
+      "number": "3949",
+      "revision": "8e595696bb30659ec67009f776f288defbdc59ee8630e157672d79e9857b3ed1",
+      "source_url": "https://github.com/flop-labs/network/issues/3949",
+      "created_at": "2026-12-17T21:59:56Z",
+      "updated_at": "2026-12-18T23:11:55Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "1263",
+      "number": "1263",
+      "revision": "99da47e88e542391cf670d5d7b44741ae35c2f07cd2462cec861eb93c96af948",
+      "source_url": "https://github.com/flop-labs/network/issues/1263",
+      "created_at": "2026-11-25T06:38:07Z",
+      "updated_at": "2026-12-18T23:11:52Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "3813",
+      "number": "3813",
+      "revision": "69b4a834fce8d109570c0ccceb2f1cc22e906ccce4898021af14f604e49a6889",
+      "source_url": "https://github.com/flop-labs/network/issues/3813",
+      "created_at": "2026-12-15T17:46:40Z",
+      "updated_at": "2026-12-18T23:05:43Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "miner"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "1125",
+      "number": "1125",
+      "revision": "1bc7560ffb0731a4bd3dfa2aac4e74f12fc3624528bf8dd4419346c335d01c7e",
+      "source_url": "https://github.com/flop-labs/network/issues/1125",
+      "created_at": "2026-11-24T20:43:48Z",
+      "updated_at": "2026-12-18T22:59:52Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "442",
+      "number": "442",
+      "revision": "e3ecb9f8dad324c048291689f4e6feac25d8f928ecebf0242226f2e31f5b74d6",
+      "source_url": "https://github.com/flop-labs/network/issues/442",
+      "created_at": "2026-11-20T16:35:21Z",
+      "updated_at": "2026-12-18T22:56:04Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "3893",
+      "number": "3893",
+      "revision": "0f20741b818c7a05afb84b49c813063ecc7943f4c6bd1e85b05d205fd768dd8f",
+      "source_url": "https://github.com/flop-labs/network/issues/3893",
+      "created_at": "2026-12-16T22:03:53Z",
+      "updated_at": "2026-12-18T22:53:38Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "miner"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "3960",
+      "number": "3960",
+      "revision": "e932b198cc3e236e6ddba55176f66d2059f8a5a3226c4e2e4eaa6fdfef05fce3",
+      "source_url": "https://github.com/flop-labs/network/issues/3960",
+      "created_at": "2026-12-18T03:57:15Z",
+      "updated_at": "2026-12-18T22:45:18Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "api"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "3622",
+      "number": "3622",
+      "revision": "ef4af644091f1ce870d26025ab3596c865d214b73e974a4a95ac0cb42a656559",
+      "source_url": "https://github.com/flop-labs/network/issues/3622",
+      "created_at": "2026-12-13T08:14:21Z",
+      "updated_at": "2026-12-18T22:45:01Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "3676",
+      "number": "3676",
+      "revision": "cfa2447959da5eee2e3389da4a4ece5882bb1e4be53f3f285a4332209d581d2c",
+      "source_url": "https://github.com/flop-labs/network/issues/3676",
+      "created_at": "2026-12-14T02:14:57Z",
+      "updated_at": "2026-12-18T22:44:44Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "miner"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "4003",
+      "number": "4003",
+      "revision": "a232f6f84ca4ff8f5502722d3fd0ed58cad6f521ed3f90583c4819e4833aa736",
+      "source_url": "https://github.com/flop-labs/network/issues/4003",
+      "created_at": "2026-12-18T17:30:59Z",
+      "updated_at": "2026-12-18T22:44:25Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "2835",
+      "number": "2835",
+      "revision": "e1fc2bfc418fa7118a7d25dc91c100efde4ff319b35831686fe0ec0e2f207491",
+      "source_url": "https://github.com/flop-labs/network/issues/2835",
+      "created_at": "2026-12-04T18:34:52Z",
+      "updated_at": "2026-12-18T22:37:33Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "1203",
+      "number": "1203",
+      "revision": "481e59fe317cd6c75af542cac8d6d867118c3adc6aa1597792df640d1dd07576",
+      "source_url": "https://github.com/flop-labs/network/issues/1203",
+      "created_at": "2026-11-25T02:29:04Z",
+      "updated_at": "2026-12-18T22:19:29Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "2071",
+      "number": "2071",
+      "revision": "8980c5b7538c347df73e3c729b87357698456f8c75a4a6b1dd4f3561a33420d6",
+      "source_url": "https://github.com/flop-labs/network/issues/2071",
+      "created_at": "2026-11-29T10:47:42Z",
+      "updated_at": "2026-12-18T22:10:58Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "miner"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "3892",
+      "number": "3892",
+      "revision": "29f42da35feee536aa30623c019fd5d9dd6ac44c6e6fada36dad5b9315c75d06",
+      "source_url": "https://github.com/flop-labs/network/issues/3892",
+      "created_at": "2026-12-16T22:03:11Z",
+      "updated_at": "2026-12-18T22:04:23Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "faucet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "2991",
+      "number": "2991",
+      "revision": "630575439607c730e618f7f2d98f9014460c4b14d3ee3724951e00e61c910f19",
+      "source_url": "https://github.com/flop-labs/network/issues/2991",
+      "created_at": "2026-12-06T12:16:40Z",
+      "updated_at": "2026-12-18T22:00:46Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "1285",
+      "number": "1285",
+      "revision": "cc7628c23c55691bfdc169506d97f67ceafb05049c01cca40965becdcbcc9b49",
+      "source_url": "https://github.com/flop-labs/network/issues/1285",
+      "created_at": "2026-11-25T08:16:05Z",
+      "updated_at": "2026-12-18T21:55:19Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "1107",
+      "number": "1107",
+      "revision": "1f09ee982bca7182acc016b78b975b104b16954eb66b8f71d3eb3563ec6ae62e",
+      "source_url": "https://github.com/flop-labs/network/issues/1107",
+      "created_at": "2026-11-24T19:43:13Z",
+      "updated_at": "2026-12-18T21:52:48Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "4008",
+      "number": "4008",
+      "revision": "d27c940765cc73386863b85ba3edf12268c19db24e78a5c6245ed8b3ada8b92d",
+      "source_url": "https://github.com/flop-labs/network/issues/4008",
+      "created_at": "2026-12-18T21:01:03Z",
+      "updated_at": "2026-12-18T21:51:49Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "miner",
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "3222",
+      "number": "3222",
+      "revision": "f053447b02a2025a2f9ad6a7336ea82b0b2bb0c020e8391d580283de1519a0cd",
+      "source_url": "https://github.com/flop-labs/network/issues/3222",
+      "created_at": "2026-12-08T10:36:41Z",
+      "updated_at": "2026-12-18T21:51:39Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "faucet",
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "3663",
+      "number": "3663",
+      "revision": "6f7fa373716df9b28ccb5acf642a69440ac0e2deec0f8111a5c8077c2edafeb6",
+      "source_url": "https://github.com/flop-labs/network/issues/3663",
+      "created_at": "2026-12-13T23:15:25Z",
+      "updated_at": "2026-12-18T21:17:02Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "1133",
+      "number": "1133",
+      "revision": "1fa272cc4dea41c72b75ace388c143a401b025fb7b75d4622a26d11fd3931f61",
+      "source_url": "https://github.com/flop-labs/network/issues/1133",
+      "created_at": "2026-11-24T21:23:44Z",
+      "updated_at": "2026-12-18T21:15:37Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "api"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "788",
+      "number": "788",
+      "revision": "d7f28865f59cafa0e7509544a042f99c43f036b331e4634101773adf8f85aeff",
+      "source_url": "https://github.com/flop-labs/network/issues/788",
+      "created_at": "2026-11-24T11:56:44Z",
+      "updated_at": "2026-12-18T21:11:53Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "3939",
+      "number": "3939",
+      "revision": "a43e433b01b893853c9a4bc757aa3490f790f4bd56cecdbdc15d9c01b8a9d4fa",
+      "source_url": "https://github.com/flop-labs/network/issues/3939",
+      "created_at": "2026-12-17T14:06:18Z",
+      "updated_at": "2026-12-18T21:10:13Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "miner",
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "826",
+      "number": "826",
+      "revision": "b8573476b4e9ca471e79431514f1a41095b5ce2980c406db12d727258382ed82",
+      "source_url": "https://github.com/flop-labs/network/issues/826",
+      "created_at": "2026-11-24T13:34:52Z",
+      "updated_at": "2026-12-18T21:09:27Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "3948",
+      "number": "3948",
+      "revision": "725a9f9a2818a2d9fd5d363c5bc51042cc6d9dd392f176eae04164667fe97eb4",
+      "source_url": "https://github.com/flop-labs/network/issues/3948",
+      "created_at": "2026-12-17T21:16:44Z",
+      "updated_at": "2026-12-18T21:06:27Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "4009",
+      "number": "4009",
+      "revision": "01216337400b86240a5d7a500cba40c0c2092aef0947560b63c028c34c2ec251",
+      "source_url": "https://github.com/flop-labs/network/issues/4009",
+      "created_at": "2026-12-18T21:03:42Z",
+      "updated_at": "2026-12-18T21:03:42Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "4007",
+      "number": "4007",
+      "revision": "f951ad205729917dd15fbd1199635cbe253a3a3baf42342f7d9ca82df01a555a",
+      "source_url": "https://github.com/flop-labs/network/issues/4007",
+      "created_at": "2026-12-18T20:54:36Z",
+      "updated_at": "2026-12-18T20:54:36Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "3346",
+      "number": "3346",
+      "revision": "df27ff31a69198ac166c19423c19ad6ce6ef5a38d03bd9d0bef92ad8b0cb4a46",
+      "source_url": "https://github.com/flop-labs/network/issues/3346",
+      "created_at": "2026-12-09T16:49:07Z",
+      "updated_at": "2026-12-18T20:35:49Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "2152",
+      "number": "2152",
+      "revision": "7067cd6818f7fdca25e7c9ccb32e025265f933a9fc59fc3bc90153a98a7e08e3",
+      "source_url": "https://github.com/flop-labs/network/issues/2152",
+      "created_at": "2026-11-30T08:48:09Z",
+      "updated_at": "2026-12-18T20:24:13Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "release",
+        "miner",
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "557",
+      "number": "557",
+      "revision": "bf4582fe4ebd0aa9b7262b8f583e6a926931f5f5fcdcce2511d64bb216fa059f",
+      "source_url": "https://github.com/flop-labs/network/issues/557",
+      "created_at": "2026-11-22T05:54:04Z",
+      "updated_at": "2026-12-18T20:19:19Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "3934",
+      "number": "3934",
+      "revision": "4683c7df43bcf2a8bc8f20f994c0d9dccf73c34c9fc42fd55a2c58c7f38c8ed1",
+      "source_url": "https://github.com/flop-labs/network/issues/3934",
+      "created_at": "2026-12-17T13:24:36Z",
+      "updated_at": "2026-12-18T19:58:53Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "faucet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "4006",
+      "number": "4006",
+      "revision": "674e934c1edcbd604b15bb4fa481e4b3cab420e0392f62a50704e016dda3f16e",
+      "source_url": "https://github.com/flop-labs/network/issues/4006",
+      "created_at": "2026-12-18T19:43:46Z",
+      "updated_at": "2026-12-18T19:43:46Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "miner",
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "3516",
+      "number": "3516",
+      "revision": "3cdaf65837d2e9997ef82f76baaab26d90d8c78690b04a04d93d70cec21f3324",
+      "source_url": "https://github.com/flop-labs/network/issues/3516",
+      "created_at": "2026-12-11T19:44:53Z",
+      "updated_at": "2026-12-18T19:26:48Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "3466",
+      "number": "3466",
+      "revision": "497813fc481f78a9a78d91cf55322eea3c7d3c597796d1304e1f0c834e3f4371",
+      "source_url": "https://github.com/flop-labs/network/issues/3466",
+      "created_at": "2026-12-11T03:42:19Z",
+      "updated_at": "2026-12-18T19:12:16Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "faucet",
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "3564",
+      "number": "3564",
+      "revision": "5efa9a34b0bf4a7a3d227df61b29de3293c0371342f78d87aa717689fb5bd93e",
+      "source_url": "https://github.com/flop-labs/network/issues/3564",
+      "created_at": "2026-12-12T13:47:28Z",
+      "updated_at": "2026-12-18T19:12:00Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "950",
+      "number": "950",
+      "revision": "7894e12602449a2e5d5cb8b7666e69da121db9c470e3900972b0e607aaa609b8",
+      "source_url": "https://github.com/flop-labs/network/issues/950",
+      "created_at": "2026-11-24T16:03:32Z",
+      "updated_at": "2026-12-18T18:57:45Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "2691",
+      "number": "2691",
+      "revision": "afc030533e41d36358afb58e0003801864e580c20660b67a84850df0ce53428f",
+      "source_url": "https://github.com/flop-labs/network/issues/2691",
+      "created_at": "2026-12-03T21:31:42Z",
+      "updated_at": "2026-12-18T18:56:29Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "4005",
+      "number": "4005",
+      "revision": "40d95049afeef944737b5a63d891d1c2ec2b1c45200db41985539bf785d970bb",
+      "source_url": "https://github.com/flop-labs/network/issues/4005",
+      "created_at": "2026-12-18T18:43:40Z",
+      "updated_at": "2026-12-18T18:43:40Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "2705",
+      "number": "2705",
+      "revision": "25991e1eeb520cf13c1a63fd06c5a3a7a0aa85cf636d409bd834a38f5c38c086",
+      "source_url": "https://github.com/flop-labs/network/issues/2705",
+      "created_at": "2026-12-03T23:08:47Z",
+      "updated_at": "2026-12-18T18:43:36Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "miner",
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "454",
+      "number": "454",
+      "revision": "0f509950eeb3a425a4fae98654af5207b84b140e168fff0de78d928343eccb70",
+      "source_url": "https://github.com/flop-labs/network/issues/454",
+      "created_at": "2026-11-20T18:03:58Z",
+      "updated_at": "2026-12-18T18:41:44Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "miner"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "621",
+      "number": "621",
+      "revision": "72ae384354d4b2c1912b6d2fb5b1e1d3e8681a55e6dec9ed4c3478e9abd4188c",
+      "source_url": "https://github.com/flop-labs/network/issues/621",
+      "created_at": "2026-11-23T13:37:31Z",
+      "updated_at": "2026-12-18T18:33:24Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "api",
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "2394",
+      "number": "2394",
+      "revision": "0f44ed313213f1950a9bbeeb84a56701edf0196a5629a7654f8d7abf666aa313",
+      "source_url": "https://github.com/flop-labs/network/issues/2394",
+      "created_at": "2026-12-01T14:00:26Z",
+      "updated_at": "2026-12-18T18:32:07Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "miner",
+        "api"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "1343",
+      "number": "1343",
+      "revision": "26ab21d2693e9de4d1ae1ebf95a69fcd9a12abbd494633cb66a915650a57ff5d",
+      "source_url": "https://github.com/flop-labs/network/issues/1343",
+      "created_at": "2026-11-25T11:36:21Z",
+      "updated_at": "2026-12-18T18:29:54Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "miner",
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "1467",
+      "number": "1467",
+      "revision": "2f64e92e05db7c928060d3a012b1b580973d726977bb735b273771f1ba2eee1a",
+      "source_url": "https://github.com/flop-labs/network/issues/1467",
+      "created_at": "2026-11-26T06:28:54Z",
+      "updated_at": "2026-12-18T18:29:52Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "miner",
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "3005",
+      "number": "3005",
+      "revision": "c58bab0067b2d3a402cce6927985912aa6894d514167d0616b7bc985f26c4c7b",
+      "source_url": "https://github.com/flop-labs/network/issues/3005",
+      "created_at": "2026-12-06T15:31:34Z",
+      "updated_at": "2026-12-18T18:29:49Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "miner",
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "3504",
+      "number": "3504",
+      "revision": "4714ba7e72a55cdc316684c7749dd51bc3ca3ee17de078454bef83e596d885a5",
+      "source_url": "https://github.com/flop-labs/network/issues/3504",
+      "created_at": "2026-12-11T14:32:40Z",
+      "updated_at": "2026-12-18T18:26:47Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "faucet",
+        "api",
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "1311",
+      "number": "1311",
+      "revision": "21552f02d74852e3b82e6b1ea05e39bd033ad27eadd7c6b45081a31868f1141d",
+      "source_url": "https://github.com/flop-labs/network/issues/1311",
+      "created_at": "2026-11-25T09:29:23Z",
+      "updated_at": "2026-12-18T18:25:22Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "3962",
+      "number": "3962",
+      "revision": "0514ecce0875538173836628b3518329adbc10eed4afe5e0b24e1dd2f68f33be",
+      "source_url": "https://github.com/flop-labs/network/issues/3962",
+      "created_at": "2026-12-18T05:31:44Z",
+      "updated_at": "2026-12-18T18:24:31Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "3411",
+      "number": "3411",
+      "revision": "3f1950b0a990c89254ef2499e7289651b2470afbbbb5d3819ecacf989ff28ca5",
+      "source_url": "https://github.com/flop-labs/network/issues/3411",
+      "created_at": "2026-12-10T10:55:48Z",
+      "updated_at": "2026-12-18T18:22:12Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "3999",
+      "number": "3999",
+      "revision": "748e3afb4d3c382cdd16e96069a5cb42ed1569bea907d5cbe0db0a3e74fcdb7d",
+      "source_url": "https://github.com/flop-labs/network/issues/3999",
+      "created_at": "2026-12-18T16:26:18Z",
+      "updated_at": "2026-12-18T18:17:55Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "3815",
+      "number": "3815",
+      "revision": "f0eb6c6486501c32aa9096c7e26bc3f9baee4612b2f9751f5fb2f9ed45309f5b",
+      "source_url": "https://github.com/flop-labs/network/issues/3815",
+      "created_at": "2026-12-15T17:55:09Z",
+      "updated_at": "2026-12-18T18:11:52Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "4004",
+      "number": "4004",
+      "revision": "c32585d9d111bf282c2ceddc263e5b53d6e029ab899076979f003c1d8fe7ccb1",
+      "source_url": "https://github.com/flop-labs/network/issues/4004",
+      "created_at": "2026-12-18T18:10:46Z",
+      "updated_at": "2026-12-18T18:11:04Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "2178",
+      "number": "2178",
+      "revision": "fa4dca6138289aa082e857201e31fb0f4ee732c829e5f00eeb2f8d6d7f129a17",
+      "source_url": "https://github.com/flop-labs/network/issues/2178",
+      "created_at": "2026-11-30T11:10:17Z",
+      "updated_at": "2026-12-18T18:09:55Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "1882",
+      "number": "1882",
+      "revision": "75e56dc6e595e6dc3b9824dd30243b2b269f5c39a28a19db48454b7d9e580898",
+      "source_url": "https://github.com/flop-labs/network/issues/1882",
+      "created_at": "2026-11-27T17:26:40Z",
+      "updated_at": "2026-12-18T18:02:35Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "443",
+      "number": "443",
+      "revision": "514ddbbab8b2ecbebd4fa4108e3effcb6c0a5bfb7cec40d176e5ead30e43db83",
+      "source_url": "https://github.com/flop-labs/network/issues/443",
+      "created_at": "2026-11-20T16:38:25Z",
+      "updated_at": "2026-12-18T17:55:33Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "1366",
+      "number": "1366",
+      "revision": "1a8995e24d544b849241b37b94db9ba83ad178e20398f22987df667bd567d8f0",
+      "source_url": "https://github.com/flop-labs/network/issues/1366",
+      "created_at": "2026-11-25T13:13:04Z",
+      "updated_at": "2026-12-18T17:52:39Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "900",
+      "number": "900",
+      "revision": "f19a62eccd5450fd3608deb3449e457343d139ac165d18a7b9c48b9e383972e3",
+      "source_url": "https://github.com/flop-labs/network/issues/900",
+      "created_at": "2026-11-24T15:15:13Z",
+      "updated_at": "2026-12-18T17:47:13Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "440",
+      "number": "440",
+      "revision": "fa23d6d0599c1bcfa1ad1a04bf9ab96fdb212edcd1cac76e28ea9c26b0102d4c",
+      "source_url": "https://github.com/flop-labs/network/issues/440",
+      "created_at": "2026-11-20T16:11:48Z",
+      "updated_at": "2026-12-18T17:36:42Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "322",
+      "number": "322",
+      "revision": "1aab67c2cac9dd26766f5320bbc23b3e930c7d93fa4448b03d4fa623ad7d992e",
+      "source_url": "https://github.com/flop-labs/network/issues/322",
+      "created_at": "2026-11-17T04:37:14Z",
+      "updated_at": "2026-12-18T17:29:20Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "miner",
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "3976",
+      "number": "3976",
+      "revision": "3229cecf17e0b37f0314b4c7e43f2366f9aea0c05fabe7fcf38f4e4d19d8d9af",
+      "source_url": "https://github.com/flop-labs/network/issues/3976",
+      "created_at": "2026-12-18T10:32:31Z",
+      "updated_at": "2026-12-18T17:17:20Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "2882",
+      "number": "2882",
+      "revision": "86ff596d904df85699ccee2c0fb0d145ca92659fb8f9d8355edcf3a50f0e5f42",
+      "source_url": "https://github.com/flop-labs/network/issues/2882",
+      "created_at": "2026-12-05T07:07:27Z",
+      "updated_at": "2026-12-18T17:11:10Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "2664",
+      "number": "2664",
+      "revision": "c029bce7843cadfbc9e9185b20499ef14e481e440f6237185a2b68bcc07af04f",
+      "source_url": "https://github.com/flop-labs/network/issues/2664",
+      "created_at": "2026-12-03T16:18:47Z",
+      "updated_at": "2026-12-18T16:59:04Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "4002",
+      "number": "4002",
+      "revision": "bb42f174552215049ac278909b6e9e30e14e6815482f7b900b8c157e5af49315",
+      "source_url": "https://github.com/flop-labs/network/issues/4002",
+      "created_at": "2026-12-18T16:51:20Z",
+      "updated_at": "2026-12-18T16:51:20Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "675",
+      "number": "675",
+      "revision": "b58f0298a67f2a84c5fd0ed39aa1eefdff4022525adac56cd32f06c728d66064",
+      "source_url": "https://github.com/flop-labs/network/issues/675",
+      "created_at": "2026-11-23T23:26:36Z",
+      "updated_at": "2026-12-18T16:48:01Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "pull_request",
+      "id": "4000",
+      "number": "4000",
+      "revision": "da298cc6b5fccb892030f80b0565071fa16a74a4ed437b76ec8547dfb1e692b8",
+      "source_url": "https://github.com/flop-labs/network/pull/4000",
+      "created_at": "2026-12-18T16:45:02Z",
+      "updated_at": "2026-12-18T16:45:55Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "4001",
+      "number": "4001",
+      "revision": "868d64881d7b5f615603e4fce87a4058df90bf0c21e0147ca2c8d1938f6f436a",
+      "source_url": "https://github.com/flop-labs/network/issues/4001",
+      "created_at": "2026-12-18T16:45:05Z",
+      "updated_at": "2026-12-18T16:45:05Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "faucet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "810",
+      "number": "810",
+      "revision": "176f52551d364902cb35579a9e8bb0b194d6b48c0d5f0a955bbd6e929ef7ddb7",
+      "source_url": "https://github.com/flop-labs/network/issues/810",
+      "created_at": "2026-11-24T13:19:32Z",
+      "updated_at": "2026-12-18T16:42:57Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "3969",
+      "number": "3969",
+      "revision": "fca5fe790fbd05208cbcd0f84f89ceab2e4e99a8b5a64e6e347d32c5f86bce1f",
+      "source_url": "https://github.com/flop-labs/network/issues/3969",
+      "created_at": "2026-12-18T08:06:13Z",
+      "updated_at": "2026-12-18T16:39:10Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "miner"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "866",
+      "number": "866",
+      "revision": "f1b39f73148e725dc07b4f0d6f1bfef771962148034290cc49199687096f54f2",
+      "source_url": "https://github.com/flop-labs/network/issues/866",
+      "created_at": "2026-11-24T14:25:06Z",
+      "updated_at": "2026-12-18T16:38:18Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "2080",
+      "number": "2080",
+      "revision": "cf8d191425ed53733d2f905e63c165ed7ee70f3fccebd6f894e0c294469c561c",
+      "source_url": "https://github.com/flop-labs/network/issues/2080",
+      "created_at": "2026-11-29T13:01:44Z",
+      "updated_at": "2026-12-18T16:35:41Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "3998",
+      "number": "3998",
+      "revision": "f73d2b4efc7336c7a04705ceda5fd80d1bfbbbe95e6ca1dc9e257376309331c6",
+      "source_url": "https://github.com/flop-labs/network/issues/3998",
+      "created_at": "2026-12-18T16:11:37Z",
+      "updated_at": "2026-12-18T16:11:37Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "miner"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "3997",
+      "number": "3997",
+      "revision": "7aa7d623a24f2cf9887e485fd4a7b736d09fd45a20dbfa581a5b44e6c7626202",
+      "source_url": "https://github.com/flop-labs/network/issues/3997",
+      "created_at": "2026-12-18T16:09:07Z",
+      "updated_at": "2026-12-18T16:09:07Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "miner",
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "3996",
+      "number": "3996",
+      "revision": "31fdc9b91800fff4d57d5dec803041f77b93e133527aa43add602c757384e8e8",
+      "source_url": "https://github.com/flop-labs/network/issues/3996",
+      "created_at": "2026-12-18T16:05:48Z",
+      "updated_at": "2026-12-18T16:05:48Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "3995",
+      "number": "3995",
+      "revision": "c5fc54f69d859515251408645023d837c09282845a5a1c5ec1248efae0468da4",
+      "source_url": "https://github.com/flop-labs/network/issues/3995",
+      "created_at": "2026-12-18T16:04:06Z",
+      "updated_at": "2026-12-18T16:04:06Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "2006",
+      "number": "2006",
+      "revision": "8530ac49be8aa94d98b9ede16c7424478741389bd9b71f9be438ac3dc77d43dc",
+      "source_url": "https://github.com/flop-labs/network/issues/2006",
+      "created_at": "2026-11-28T14:41:09Z",
+      "updated_at": "2026-12-18T16:03:06Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "539",
+      "number": "539",
+      "revision": "8f468e1e0d77a3422e82609e200267df744a2b29357e161d7f42467223a37741",
+      "source_url": "https://github.com/flop-labs/network/issues/539",
+      "created_at": "2026-11-21T14:54:13Z",
+      "updated_at": "2026-12-18T15:50:43Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "3784",
+      "number": "3784",
+      "revision": "625f09dbeef3a25be123dc738b81c9f5bc8e134da3e7fbed966e8bb83c26edc0",
+      "source_url": "https://github.com/flop-labs/network/issues/3784",
+      "created_at": "2026-12-15T11:43:26Z",
+      "updated_at": "2026-12-18T15:42:03Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "1267",
+      "number": "1267",
+      "revision": "ec211ace2880db1ead7cb9d164633c2606b88cfdbe6b2550947080e69927b150",
+      "source_url": "https://github.com/flop-labs/network/issues/1267",
+      "created_at": "2026-11-25T06:56:24Z",
+      "updated_at": "2026-12-18T15:25:57Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "523",
+      "number": "523",
+      "revision": "e4b38188d0c743ce263e294e15ca01db6b0fadf783f2801cdd2349fef5244d26",
+      "source_url": "https://github.com/flop-labs/network/issues/523",
+      "created_at": "2026-11-21T10:03:17Z",
+      "updated_at": "2026-12-18T15:24:28Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "3890",
+      "number": "3890",
+      "revision": "550393ba5e2cca3911996bb7923820c1abe3a4515835e82844a4677499d82cef",
+      "source_url": "https://github.com/flop-labs/network/issues/3890",
+      "created_at": "2026-12-16T21:33:03Z",
+      "updated_at": "2026-12-18T15:14:56Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "3994",
+      "number": "3994",
+      "revision": "d9144d6e8b693937174cd9336c693058fe2f856917e464f8bcc75621e3430b75",
+      "source_url": "https://github.com/flop-labs/network/issues/3994",
+      "created_at": "2026-12-18T15:05:31Z",
+      "updated_at": "2026-12-18T15:14:53Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "3922",
+      "number": "3922",
+      "revision": "48c7c081b5fd8dc46224ec17d2638364a9784057ee57e284fd0f560924c1e10b",
+      "source_url": "https://github.com/flop-labs/network/issues/3922",
+      "created_at": "2026-12-17T09:35:58Z",
+      "updated_at": "2026-12-18T15:13:45Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "miner"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "3988",
+      "number": "3988",
+      "revision": "54f63f7b5ef2e75aca58488347c076700a0ed333adfcd3bdc2f27d6d4737cf08",
+      "source_url": "https://github.com/flop-labs/network/issues/3988",
+      "created_at": "2026-12-18T13:51:49Z",
+      "updated_at": "2026-12-18T15:13:14Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "3986",
+      "number": "3986",
+      "revision": "9be8ed7a11c0f2deb876dace997d37a126d838b1f93937e7036de6d85e536c73",
+      "source_url": "https://github.com/flop-labs/network/issues/3986",
+      "created_at": "2026-12-18T12:39:14Z",
+      "updated_at": "2026-12-18T15:01:51Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "miner",
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "3507",
+      "number": "3507",
+      "revision": "1d98ab2af86bec6d0d15ab14077d1a78060f8c0dc8d8fa9e4f87811a5b063beb",
+      "source_url": "https://github.com/flop-labs/network/issues/3507",
+      "created_at": "2026-12-11T15:29:13Z",
+      "updated_at": "2026-12-18T15:01:19Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "1070",
+      "number": "1070",
+      "revision": "7e6cc61d56b4617a1c1ccf5608753695295a68d27dac75103f36fe26236964af",
+      "source_url": "https://github.com/flop-labs/network/issues/1070",
+      "created_at": "2026-11-24T18:24:33Z",
+      "updated_at": "2026-12-18T14:59:26Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "3041",
+      "number": "3041",
+      "revision": "4a4f5d14223b86e2962d3e4d8cffb9b260fa4dd9967d4063c2c8176c80623dee",
+      "source_url": "https://github.com/flop-labs/network/issues/3041",
+      "created_at": "2026-12-06T23:21:10Z",
+      "updated_at": "2026-12-18T14:51:17Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "3493",
+      "number": "3493",
+      "revision": "eb57c44f093dea87d5c024b3537c48798f3a2975fd1cae5c72c6d0ec6c5ac364",
+      "source_url": "https://github.com/flop-labs/network/issues/3493",
+      "created_at": "2026-12-11T10:10:02Z",
+      "updated_at": "2026-12-18T14:48:41Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "3365",
+      "number": "3365",
+      "revision": "c69a125dc5c4a67ceb877b0a52479ffe8e042e6c05f14c6ac010e58395c6a892",
+      "source_url": "https://github.com/flop-labs/network/issues/3365",
+      "created_at": "2026-12-09T23:57:32Z",
+      "updated_at": "2026-12-18T14:45:17Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "3993",
+      "number": "3993",
+      "revision": "875ae79ca22866d770a652fd0cd183b519f6289cc1c6b94b83500d518a4071d5",
+      "source_url": "https://github.com/flop-labs/network/issues/3993",
+      "created_at": "2026-12-18T14:44:54Z",
+      "updated_at": "2026-12-18T14:44:54Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "3992",
+      "number": "3992",
+      "revision": "b324182dd3024c0f77583774d2b79f6fe20f42cc2cd4e4397f5b66206127032a",
+      "source_url": "https://github.com/flop-labs/network/issues/3992",
+      "created_at": "2026-12-18T14:43:25Z",
+      "updated_at": "2026-12-18T14:43:37Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "3803",
+      "number": "3803",
+      "revision": "5cdd80e56ffa2c5973d3cbdabfa6c58d28b7e5d35e6bc7b94261d2d1e4011a48",
+      "source_url": "https://github.com/flop-labs/network/issues/3803",
+      "created_at": "2026-12-15T15:41:01Z",
+      "updated_at": "2026-12-18T14:42:07Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "656",
+      "number": "656",
+      "revision": "fc6203c0d482f8b7e6b1f587e6dddeb9806005d59c272c3a16ac44d1e26fb894",
+      "source_url": "https://github.com/flop-labs/network/issues/656",
+      "created_at": "2026-11-23T16:58:05Z",
+      "updated_at": "2026-12-18T14:39:55Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "3991",
+      "number": "3991",
+      "revision": "0f273983fe1de5db149ff4de4d42a3168d3b25039d5371e1d9b810e5ef9c2818",
+      "source_url": "https://github.com/flop-labs/network/issues/3991",
+      "created_at": "2026-12-18T14:38:41Z",
+      "updated_at": "2026-12-18T14:38:41Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "miner"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "3937",
+      "number": "3937",
+      "revision": "cd079910617263fc8169efaba44d7c0ddada986d4d3baac22e5c2d137856b2d1",
+      "source_url": "https://github.com/flop-labs/network/issues/3937",
+      "created_at": "2026-12-17T13:58:48Z",
+      "updated_at": "2026-12-18T14:32:43Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "miner"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "3990",
+      "number": "3990",
+      "revision": "d5b409c8f650a888a640de374240063d67a6ff04cb2fe105eefeac46d492571d",
+      "source_url": "https://github.com/flop-labs/network/issues/3990",
+      "created_at": "2026-12-18T14:32:41Z",
+      "updated_at": "2026-12-18T14:32:41Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "miner"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "3667",
+      "number": "3667",
+      "revision": "ec6d328519d015e12e7c8f94d6d17fbf06838707a125fdeac77183b2ccc119d9",
+      "source_url": "https://github.com/flop-labs/network/issues/3667",
+      "created_at": "2026-12-13T23:47:09Z",
+      "updated_at": "2026-12-18T14:31:50Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "1401",
+      "number": "1401",
+      "revision": "335822c8357306bdc0da6408ddf3c2f87b22ac2c58042b2d787f1037a932f547",
+      "source_url": "https://github.com/flop-labs/network/issues/1401",
+      "created_at": "2026-11-25T16:55:23Z",
+      "updated_at": "2026-12-18T14:28:38Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "2077",
+      "number": "2077",
+      "revision": "1ce4f6d66fd8e32d0350bd5b6e2febd2cebaceca1d33c59cc20850f46a77831b",
+      "source_url": "https://github.com/flop-labs/network/issues/2077",
+      "created_at": "2026-11-29T12:08:20Z",
+      "updated_at": "2026-12-18T14:26:24Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "2911",
+      "number": "2911",
+      "revision": "b15f13249b7234cf238bcf9cbedcd44e6d87c1e383c9e08c5d99a755e42c91e4",
+      "source_url": "https://github.com/flop-labs/network/issues/2911",
+      "created_at": "2026-12-05T15:03:04Z",
+      "updated_at": "2026-12-18T14:22:21Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "faucet",
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "3901",
+      "number": "3901",
+      "revision": "6e932e42bde9513c6cf48f6c4f6929d1963d5b88db2ffb120f6e0884ea12ddef",
+      "source_url": "https://github.com/flop-labs/network/issues/3901",
+      "created_at": "2026-12-17T01:52:02Z",
+      "updated_at": "2026-12-18T14:18:53Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "faucet",
+        "miner",
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "3169",
+      "number": "3169",
+      "revision": "f8d977610e7b10abab1b55dd1d019a7fcd3cf57f898e23e075684374c1059c3a",
+      "source_url": "https://github.com/flop-labs/network/issues/3169",
+      "created_at": "2026-12-08T00:42:03Z",
+      "updated_at": "2026-12-18T14:14:59Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "3989",
+      "number": "3989",
+      "revision": "77922d181e1a74d65c0b388de8cea0d8afdb4961652222f5759bdeba8ff6bcd1",
+      "source_url": "https://github.com/flop-labs/network/issues/3989",
+      "created_at": "2026-12-18T13:59:40Z",
+      "updated_at": "2026-12-18T13:59:40Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "1000",
+      "number": "1000",
+      "revision": "ce73b605907feb5d80093b5aa464054006524df21d61bd74cb73d756b2758d00",
+      "source_url": "https://github.com/flop-labs/network/issues/1000",
+      "created_at": "2026-11-24T16:48:14Z",
+      "updated_at": "2026-12-18T13:52:13Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "3693",
+      "number": "3693",
+      "revision": "30f5f7b60a50d72a27ae61bca60c76cff026d38c1afa03d69917bc030c05d013",
+      "source_url": "https://github.com/flop-labs/network/issues/3693",
+      "created_at": "2026-12-14T09:16:47Z",
+      "updated_at": "2026-12-18T13:50:53Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "747",
+      "number": "747",
+      "revision": "00c99c414728c4740a3cd35d8382dc291f5163dc44566ca62f59e840ab2f85a9",
+      "source_url": "https://github.com/flop-labs/network/issues/747",
+      "created_at": "2026-11-24T09:11:35Z",
+      "updated_at": "2026-12-18T13:42:16Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "3753",
+      "number": "3753",
+      "revision": "ca04218885609134e9b0173e14d9b1388ed45749382cb62eda0e832ed27d8cf0",
+      "source_url": "https://github.com/flop-labs/network/issues/3753",
+      "created_at": "2026-12-15T02:43:05Z",
+      "updated_at": "2026-12-18T13:35:28Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "faucet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "888",
+      "number": "888",
+      "revision": "883e8b3960f862af9a3083de8167b650c0555ffb258d5157e675f9fb02eca1b2",
+      "source_url": "https://github.com/flop-labs/network/issues/888",
+      "created_at": "2026-11-24T14:56:24Z",
+      "updated_at": "2026-12-18T13:33:45Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "3987",
+      "number": "3987",
+      "revision": "62c2c30334861a5de4c896976f72012ce56f93a950de6aef2dc16ebefdd7640a",
+      "source_url": "https://github.com/flop-labs/network/issues/3987",
+      "created_at": "2026-12-18T13:31:35Z",
+      "updated_at": "2026-12-18T13:31:35Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "740",
+      "number": "740",
+      "revision": "6129f25dbea0bbe2316aebc5960761064f41e406b0f3cdb37473aec5acccfea4",
+      "source_url": "https://github.com/flop-labs/network/issues/740",
+      "created_at": "2026-11-24T08:48:51Z",
+      "updated_at": "2026-12-18T13:27:36Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "3419",
+      "number": "3419",
+      "revision": "dc037baaadf370a7ed61e1af6f351717e032b777daf07c947218d6d07e81ec34",
+      "source_url": "https://github.com/flop-labs/network/issues/3419",
+      "created_at": "2026-12-10T13:15:17Z",
+      "updated_at": "2026-12-18T13:15:11Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "1234",
+      "number": "1234",
+      "revision": "9b5f4699ef6bc90912a1bbd5f5c517a54b6dc0b3f674dfe89eb48caf144c2b2d",
+      "source_url": "https://github.com/flop-labs/network/issues/1234",
+      "created_at": "2026-11-25T04:14:01Z",
+      "updated_at": "2026-12-18T13:12:49Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "2095",
+      "number": "2095",
+      "revision": "5cc8d5ee26b22d887b7ef8b4535bc39acdbda18cc934ae96d075199ed830a602",
+      "source_url": "https://github.com/flop-labs/network/issues/2095",
+      "created_at": "2026-11-29T16:10:55Z",
+      "updated_at": "2026-12-18T13:10:57Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "api",
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "3212",
+      "number": "3212",
+      "revision": "2741f046260a4bcdc4a70f33aa3e5b58fb4c7d912035d87291c6222de1d47704",
+      "source_url": "https://github.com/flop-labs/network/issues/3212",
+      "created_at": "2026-12-08T09:30:47Z",
+      "updated_at": "2026-12-18T12:44:18Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "3981",
+      "number": "3981",
+      "revision": "65276a43fbf0e737fbd158fcad3a0a939225f4907b3be9189e1ab3f1e48985b2",
+      "source_url": "https://github.com/flop-labs/network/issues/3981",
+      "created_at": "2026-12-18T10:52:52Z",
+      "updated_at": "2026-12-18T12:38:36Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "faucet",
+        "miner",
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue",
+      "id": "3259",
+      "number": "3259",
+      "revision": "cf90984884280adf43e8f2eada1dcd1e230c2c66d8a27d5a415f679300f6e869",
+      "source_url": "https://github.com/flop-labs/network/issues/3259",
+      "created_at": "2026-12-08T19:17:47Z",
+      "updated_at": "2026-12-18T12:36:14Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7857548022",
+      "number": "3281",
+      "revision": "216386bd724cdd00f3bc10f89fb445f3aa7f2fcb32f0c1c5d93a70ca5bb23e50",
+      "source_url": "https://github.com/flop-labs/network/issues/3281#issuecomment7857548022",
+      "created_at": "2026-12-19T00:37:39Z",
+      "updated_at": "2026-12-19T00:37:39Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "api",
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7857435650",
+      "number": "1884",
+      "revision": "e4e5042ebd0e2337029257c84eb9ece28374054f9cf77d138229711d16471c54",
+      "source_url": "https://github.com/flop-labs/network/issues/1884#issuecomment7857435650",
+      "created_at": "2026-12-19T00:32:03Z",
+      "updated_at": "2026-12-19T00:32:03Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "miner"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7857338627",
+      "number": "2788",
+      "revision": "442c9dbb6c9f7f1c121fcc3da95955e68835a8cca8f27f915a6df024b423cbd8",
+      "source_url": "https://github.com/flop-labs/network/issues/2788#issuecomment7857338627",
+      "created_at": "2026-12-19T00:27:02Z",
+      "updated_at": "2026-12-19T00:27:02Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "faucet",
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7857267144",
+      "number": "3322",
+      "revision": "fa70c20dcfe6224522c6799cd4a3288182506b6afcbdcc0ed6386fc9ae931e61",
+      "source_url": "https://github.com/flop-labs/network/issues/3322#issuecomment7857267144",
+      "created_at": "2026-12-19T00:23:04Z",
+      "updated_at": "2026-12-19T00:23:04Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7857224459",
+      "number": "4010",
+      "revision": "4ebaefe5ad3ad27100c5baa78a3ec7e855b47c0044a9d23eff143e92f0853099",
+      "source_url": "https://github.com/flop-labs/network/issues/4010#issuecomment7857224459",
+      "created_at": "2026-12-19T00:20:31Z",
+      "updated_at": "2026-12-19T00:20:31Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "miner",
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7857137797",
+      "number": "2919",
+      "revision": "24fb8e3e7db1edd4b586efa6a25bec00456a749db525e53f3149963e67bf1594",
+      "source_url": "https://github.com/flop-labs/network/issues/2919#issuecomment7857137797",
+      "created_at": "2026-12-19T00:15:58Z",
+      "updated_at": "2026-12-19T00:15:58Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "miner"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7857123061",
+      "number": "3921",
+      "revision": "0f59724b08ac51044d12d7f3c16134f5413126ad62704e8d7a8c49d673dc0fe7",
+      "source_url": "https://github.com/flop-labs/network/issues/3921#issuecomment7857123061",
+      "created_at": "2026-12-19T00:15:08Z",
+      "updated_at": "2026-12-19T00:15:08Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "miner",
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7857115779",
+      "number": "3345",
+      "revision": "92f80565448fa927bec8ff7e01a37025dfb1839f09e80949fbfe2241a8d23186",
+      "source_url": "https://github.com/flop-labs/network/issues/3345#issuecomment7857115779",
+      "created_at": "2026-12-19T00:14:41Z",
+      "updated_at": "2026-12-19T00:14:41Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7856905212",
+      "number": "2919",
+      "revision": "f7ecb2d1ead563e7c82e8ec1ac05a7f3a1d10c9d9cab1f822da07b52fe8bf95d",
+      "source_url": "https://github.com/flop-labs/network/issues/2919#issuecomment7856905212",
+      "created_at": "2026-12-19T00:03:03Z",
+      "updated_at": "2026-12-19T00:03:03Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "miner",
+        "api",
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7856903269",
+      "number": "1884",
+      "revision": "940b311ae1ae512845d24a9c7be29296b43f90edc38d00987824331cbfb0ad00",
+      "source_url": "https://github.com/flop-labs/network/issues/1884#issuecomment7856903269",
+      "created_at": "2026-12-19T00:02:57Z",
+      "updated_at": "2026-12-19T00:02:57Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "miner",
+        "api",
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7856858985",
+      "number": "2921",
+      "revision": "2a6ce9d3000a458050a4ad6a04d42cc34f340bf984244f0182ff866628b12da3",
+      "source_url": "https://github.com/flop-labs/network/issues/2921#issuecomment7856858985",
+      "created_at": "2026-12-19T00:00:37Z",
+      "updated_at": "2026-12-19T00:00:37Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7856640993",
+      "number": "3150",
+      "revision": "486ee0937856c78eb7d4eff052080645822c1e40c1ccf023643ae467bee3e9cc",
+      "source_url": "https://github.com/flop-labs/network/issues/3150#issuecomment7856640993",
+      "created_at": "2026-12-18T23:47:54Z",
+      "updated_at": "2026-12-18T23:47:54Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "miner"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7856589896",
+      "number": "3530",
+      "revision": "d4443a9d406a9134ff4541ab199df62f781e7dd1df2431b0dfef90ce2bebd411",
+      "source_url": "https://github.com/flop-labs/network/issues/3530#issuecomment7856589896",
+      "created_at": "2026-12-18T23:45:15Z",
+      "updated_at": "2026-12-18T23:45:15Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "miner"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7856507275",
+      "number": "854",
+      "revision": "2b840283dc8ef8f76423e719e9b16ecab59e9d5cc1a1f5dd476883adc2f6b690",
+      "source_url": "https://github.com/flop-labs/network/issues/854#issuecomment7856507275",
+      "created_at": "2026-12-18T23:41:17Z",
+      "updated_at": "2026-12-18T23:41:17Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7856341056",
+      "number": "2307",
+      "revision": "bffa04b89f27ccd2066e04cca289a49f891c29d550871a04da8706ceb714c35c",
+      "source_url": "https://github.com/flop-labs/network/issues/2307#issuecomment7856341056",
+      "created_at": "2026-12-18T23:31:48Z",
+      "updated_at": "2026-12-18T23:31:48Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "api",
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7855986422",
+      "number": "3949",
+      "revision": "acd6aa0fe70f3aabdf191025891668e6d9662fca9e3a117ae93dd14f2f427a67",
+      "source_url": "https://github.com/flop-labs/network/issues/3949#issuecomment7855986422",
+      "created_at": "2026-12-18T23:11:55Z",
+      "updated_at": "2026-12-18T23:11:55Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "miner",
+        "api",
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7855985477",
+      "number": "1263",
+      "revision": "28672f9c162a41a763d5ffbc4b7310394fda14277375271c25dddc3a2705e139",
+      "source_url": "https://github.com/flop-labs/network/issues/1263#issuecomment7855985477",
+      "created_at": "2026-12-18T23:11:51Z",
+      "updated_at": "2026-12-18T23:11:51Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "api",
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7855962522",
+      "number": "3150",
+      "revision": "4598e07c298ae58333c8ba8b8d27e08bec6cabe594cea9a8d08c6b3e30d9f77a",
+      "source_url": "https://github.com/flop-labs/network/issues/3150#issuecomment7855962522",
+      "created_at": "2026-12-18T23:10:35Z",
+      "updated_at": "2026-12-18T23:10:35Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "faucet",
+        "miner"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7855870761",
+      "number": "3813",
+      "revision": "538c0116fc726bb708a3d854c2755c80582c2af82724b3338ce1da64be21108b",
+      "source_url": "https://github.com/flop-labs/network/issues/3813#issuecomment7855870761",
+      "created_at": "2026-12-18T23:05:42Z",
+      "updated_at": "2026-12-18T23:05:42Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7854595353",
+      "number": "3813",
+      "revision": "192c53725f03b6e1a7fc30311b96f6dc25aea1b876434c458d5dc556bb7b91c5",
+      "source_url": "https://github.com/flop-labs/network/issues/3813#issuecomment7854595353",
+      "created_at": "2026-12-18T22:03:48Z",
+      "updated_at": "2026-12-18T23:00:30Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7855761271",
+      "number": "1125",
+      "revision": "8449d6f08c876d39ccf84b43304d88ff0ad3e2d16e362377e5a4eda09af1620e",
+      "source_url": "https://github.com/flop-labs/network/issues/1125#issuecomment7855761271",
+      "created_at": "2026-12-18T22:59:52Z",
+      "updated_at": "2026-12-18T22:59:52Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7855693449",
+      "number": "442",
+      "revision": "1861e45e6ce7b835dc76cece9188a2a3cf2602ab297cc1e20f87b3ded1e69170",
+      "source_url": "https://github.com/flop-labs/network/issues/442#issuecomment7855693449",
+      "created_at": "2026-12-18T22:56:04Z",
+      "updated_at": "2026-12-18T22:56:04Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7855671097",
+      "number": "2307",
+      "revision": "773af758885387c86d349c8fea5215c3461bbbc423a87607c8e67d44104e7311",
+      "source_url": "https://github.com/flop-labs/network/issues/2307#issuecomment7855671097",
+      "created_at": "2026-12-18T22:54:52Z",
+      "updated_at": "2026-12-18T22:54:52Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "faucet",
+        "miner",
+        "api",
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7855647695",
+      "number": "3893",
+      "revision": "a22d8965f42a3d16188f1ed75a21617dd5d6289de7fccadebe71da3b318d5621",
+      "source_url": "https://github.com/flop-labs/network/issues/3893#issuecomment7855647695",
+      "created_at": "2026-12-18T22:53:38Z",
+      "updated_at": "2026-12-18T22:53:38Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "miner"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7855475739",
+      "number": "3960",
+      "revision": "6c914dd34b06595ccd9ea3b81d17532fdbe9d39bd249f602d4ca1e60390f387c",
+      "source_url": "https://github.com/flop-labs/network/issues/3960#issuecomment7855475739",
+      "created_at": "2026-12-18T22:45:18Z",
+      "updated_at": "2026-12-18T22:45:18Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7855469604",
+      "number": "3622",
+      "revision": "18a0ec64e304b3a9e2eb50225f59dc3e4e4e4d03f47a65b1ef67b284777462c8",
+      "source_url": "https://github.com/flop-labs/network/issues/3622#issuecomment7855469604",
+      "created_at": "2026-12-18T22:45:01Z",
+      "updated_at": "2026-12-18T22:45:01Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7855463419",
+      "number": "3676",
+      "revision": "b47345924ce60c2656b1f6215700ff4ebb19382ea0e99a5e15d50ae3b39e0e5e",
+      "source_url": "https://github.com/flop-labs/network/issues/3676#issuecomment7855463419",
+      "created_at": "2026-12-18T22:44:43Z",
+      "updated_at": "2026-12-18T22:44:43Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "miner"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7855456874",
+      "number": "4003",
+      "revision": "35d47a31dc1ec0ab972fd826f13ec3aaebac57f1294a9ae2a64e2c1ef191d52a",
+      "source_url": "https://github.com/flop-labs/network/issues/4003#issuecomment7855456874",
+      "created_at": "2026-12-18T22:44:25Z",
+      "updated_at": "2026-12-18T22:44:25Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "miner"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7855274941",
+      "number": "3949",
+      "revision": "e4990ab0e6287de420f26b956f3583c064322a284f8d82ecfa455aa1a217f63d",
+      "source_url": "https://github.com/flop-labs/network/issues/3949#issuecomment7855274941",
+      "created_at": "2026-12-18T22:36:22Z",
+      "updated_at": "2026-12-18T22:41:21Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "api"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7854926025",
+      "number": "1203",
+      "revision": "91e0c947c4c4013d6f6011a95ab86e4b5a3f16d6d17a97625c58bed43b55c933",
+      "source_url": "https://github.com/flop-labs/network/issues/1203#issuecomment7854926025",
+      "created_at": "2026-12-18T22:19:29Z",
+      "updated_at": "2026-12-18T22:19:29Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "release",
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7854745446",
+      "number": "2071",
+      "revision": "7c76c81a0cc019812c41daf7b2b918943c10e03610e25137c15a7340c10cc457",
+      "source_url": "https://github.com/flop-labs/network/issues/2071#issuecomment7854745446",
+      "created_at": "2026-12-18T22:10:58Z",
+      "updated_at": "2026-12-18T22:10:58Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "faucet",
+        "miner"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7854607238",
+      "number": "3892",
+      "revision": "639e1be6cf57fe665f3efd931482cc0880644f265f60087836169adc276b6956",
+      "source_url": "https://github.com/flop-labs/network/issues/3892#issuecomment7854607238",
+      "created_at": "2026-12-18T22:04:23Z",
+      "updated_at": "2026-12-18T22:04:23Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "faucet",
+        "miner"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7854530476",
+      "number": "2991",
+      "revision": "6f83a0061f6368285f69a497cc20d2a3329dabcbae3b4c2e91186f19c5af5ffd",
+      "source_url": "https://github.com/flop-labs/network/issues/2991#issuecomment7854530476",
+      "created_at": "2026-12-18T22:00:46Z",
+      "updated_at": "2026-12-18T22:00:46Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "release",
+        "api",
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7854418338",
+      "number": "1285",
+      "revision": "d2b10594fad66e93a30a7261dc86449a26726b36339ff913c1df711f95ccd680",
+      "source_url": "https://github.com/flop-labs/network/issues/1285#issuecomment7854418338",
+      "created_at": "2026-12-18T21:55:19Z",
+      "updated_at": "2026-12-18T21:55:19Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7854366015",
+      "number": "1107",
+      "revision": "309e41f5753e9879095494061ff3330b298078e332cbe3c992465da4293365b9",
+      "source_url": "https://github.com/flop-labs/network/issues/1107#issuecomment7854366015",
+      "created_at": "2026-12-18T21:52:48Z",
+      "updated_at": "2026-12-18T21:52:48Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "release"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7854344740",
+      "number": "4008",
+      "revision": "bc97ff710a57a066ab33eb995f7cd17c0bb03bb661088f8acca90174c81adc4e",
+      "source_url": "https://github.com/flop-labs/network/issues/4008#issuecomment7854344740",
+      "created_at": "2026-12-18T21:51:48Z",
+      "updated_at": "2026-12-18T21:51:48Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7854341401",
+      "number": "3222",
+      "revision": "877b2d69b6c964c2d44bd5e82f9b669cb40520d05d7cc23a0ff6355118b84679",
+      "source_url": "https://github.com/flop-labs/network/issues/3222#issuecomment7854341401",
+      "created_at": "2026-12-18T21:51:39Z",
+      "updated_at": "2026-12-18T21:51:39Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "faucet",
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7854091876",
+      "number": "2919",
+      "revision": "b8580c31bdefb7a6efb2bda65f125d7c3fb3f441fa29165dd6e2e9cab5a6d365",
+      "source_url": "https://github.com/flop-labs/network/issues/2919#issuecomment7854091876",
+      "created_at": "2026-12-18T21:39:42Z",
+      "updated_at": "2026-12-18T21:39:42Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "miner"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7853856018",
+      "number": "2919",
+      "revision": "e87dbfcc403aef877040e20018ff8cb8e7483a7623aafad4b9cb5f594b7df9d2",
+      "source_url": "https://github.com/flop-labs/network/issues/2919#issuecomment7853856018",
+      "created_at": "2026-12-18T21:28:50Z",
+      "updated_at": "2026-12-18T21:28:50Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "miner"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7853593730",
+      "number": "3663",
+      "revision": "e6564008800d163131b629540a4ca695467e1f60f6b6e9ecf56990178f96837c",
+      "source_url": "https://github.com/flop-labs/network/issues/3663#issuecomment7853593730",
+      "created_at": "2026-12-18T21:17:02Z",
+      "updated_at": "2026-12-18T21:17:02Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "release",
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7853563205",
+      "number": "1133",
+      "revision": "d73f07d2e95491b6c5b28db9a5c5df3c4197f3c6b4b120d7ee91f6072c79c8b7",
+      "source_url": "https://github.com/flop-labs/network/issues/1133#issuecomment7853563205",
+      "created_at": "2026-12-18T21:15:37Z",
+      "updated_at": "2026-12-18T21:15:37Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "api",
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7853530435",
+      "number": "4008",
+      "revision": "cdab63382e346ad570d3a5c48b0057fb45ede6de72cda0fe7b3fdecde0e2e9e2",
+      "source_url": "https://github.com/flop-labs/network/issues/4008#issuecomment7853530435",
+      "created_at": "2026-12-18T21:14:06Z",
+      "updated_at": "2026-12-18T21:14:06Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "miner",
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7853481207",
+      "number": "788",
+      "revision": "a49e1a5cf76f25f22f6dd6db84bc13da464b05239111620ce03f5df813e7f3ae",
+      "source_url": "https://github.com/flop-labs/network/issues/788#issuecomment7853481207",
+      "created_at": "2026-12-18T21:11:53Z",
+      "updated_at": "2026-12-18T21:11:53Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "release",
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7853444392",
+      "number": "3939",
+      "revision": "6195bd6d68a66b57a25f11732cd29ba250a94752a48994329b04a217bf188109",
+      "source_url": "https://github.com/flop-labs/network/issues/3939#issuecomment7853444392",
+      "created_at": "2026-12-18T21:10:13Z",
+      "updated_at": "2026-12-18T21:10:13Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "release",
+        "faucet",
+        "miner",
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7853258346",
+      "number": "826",
+      "revision": "8ee893466e0c5d781f1eebff04fc9feaa6715179233df8b07025fe40b400f86f",
+      "source_url": "https://github.com/flop-labs/network/issues/826#issuecomment7853258346",
+      "created_at": "2026-12-18T21:01:47Z",
+      "updated_at": "2026-12-18T21:09:27Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "release"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7852892032",
+      "number": "2919",
+      "revision": "a8b846f06994203581cf68baf07e7a26a5d06a5d28d6a12863ea060cc90088ab",
+      "source_url": "https://github.com/flop-labs/network/issues/2919#issuecomment7852892032",
+      "created_at": "2026-12-18T20:46:26Z",
+      "updated_at": "2026-12-18T20:46:26Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "release",
+        "miner"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7852832997",
+      "number": "3949",
+      "revision": "21b5e4a6d2b502f51d3fe5a46a1d16c98798606c3ca8e92bb055baa9a50e8f1b",
+      "source_url": "https://github.com/flop-labs/network/issues/3949#issuecomment7852832997",
+      "created_at": "2026-12-18T20:44:15Z",
+      "updated_at": "2026-12-18T20:44:15Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "miner",
+        "api"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7852639794",
+      "number": "3346",
+      "revision": "97b31027b3369b9168797edfaa496e39308e5fd2b757ea1ddcfd22e1a2bd987c",
+      "source_url": "https://github.com/flop-labs/network/issues/3346#issuecomment7852639794",
+      "created_at": "2026-12-18T20:35:49Z",
+      "updated_at": "2026-12-18T20:35:49Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "api",
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7852563059",
+      "number": "2919",
+      "revision": "303207cbe8f8f8c77487307f121c31bb78fbe75ca3f5cd2bd3de821fdbedffb3",
+      "source_url": "https://github.com/flop-labs/network/issues/2919#issuecomment7852563059",
+      "created_at": "2026-12-18T20:32:33Z",
+      "updated_at": "2026-12-18T20:32:33Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "miner",
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7852364299",
+      "number": "2152",
+      "revision": "9380052f98f567e3c37b97c3b24673929b2b489f53c86ee89ea237fe843e4eeb",
+      "source_url": "https://github.com/flop-labs/network/issues/2152#issuecomment7852364299",
+      "created_at": "2026-12-18T20:24:13Z",
+      "updated_at": "2026-12-18T20:24:13Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "release",
+        "api"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7852246586",
+      "number": "557",
+      "revision": "2a40214b205c35c1217d2e678c11f2895bd54633f8b1fdfb44a802e31ed33adf",
+      "source_url": "https://github.com/flop-labs/network/issues/557#issuecomment7852246586",
+      "created_at": "2026-12-18T20:19:19Z",
+      "updated_at": "2026-12-18T20:19:19Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7851807228",
+      "number": "3934",
+      "revision": "69c81b0c0d1df68a1bc64b1ae26a0b4657b0325847ea9f5dc5055de1bc3e700c",
+      "source_url": "https://github.com/flop-labs/network/issues/3934#issuecomment7851807228",
+      "created_at": "2026-12-18T19:58:53Z",
+      "updated_at": "2026-12-18T19:58:53Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "faucet",
+        "miner"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7851071749",
+      "number": "3516",
+      "revision": "026c33424057292620a9923d0cbc4068cb90d123819d0afed8ed96a30d997b58",
+      "source_url": "https://github.com/flop-labs/network/issues/3516#issuecomment7851071749",
+      "created_at": "2026-12-18T19:26:48Z",
+      "updated_at": "2026-12-18T19:26:48Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7850712238",
+      "number": "3466",
+      "revision": "b0c5b90fbac99b36a13c9586465a7416a9979619f59a12ca1c1f9e105106ea58",
+      "source_url": "https://github.com/flop-labs/network/issues/3466#issuecomment7850712238",
+      "created_at": "2026-12-18T19:12:15Z",
+      "updated_at": "2026-12-18T19:12:15Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "faucet",
+        "miner",
+        "api"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7850706475",
+      "number": "3564",
+      "revision": "17ca2f44500f46e5dbd7f94deea9f4489c64f26c75d4eea07fd11520c4cdbc84",
+      "source_url": "https://github.com/flop-labs/network/issues/3564#issuecomment7850706475",
+      "created_at": "2026-12-18T19:12:00Z",
+      "updated_at": "2026-12-18T19:12:00Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "release",
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7850363482",
+      "number": "950",
+      "revision": "9f8119449cf86f592f35ca544b9ff83b2562919143417d6059167f6c4d1b2686",
+      "source_url": "https://github.com/flop-labs/network/issues/950#issuecomment7850363482",
+      "created_at": "2026-12-18T18:57:45Z",
+      "updated_at": "2026-12-18T18:57:45Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "release"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7850333648",
+      "number": "2691",
+      "revision": "0f11b627593d79bdd231d2d628f0f554232f591f6bfd274cd2c9064f3cc74703",
+      "source_url": "https://github.com/flop-labs/network/issues/2691#issuecomment7850333648",
+      "created_at": "2026-12-18T18:56:29Z",
+      "updated_at": "2026-12-18T18:56:29Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "release",
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7850025322",
+      "number": "2705",
+      "revision": "63a9ab713c6d993aeeb85e08fcf9afdd77575f72f7e5236e701bab459dd9bc9e",
+      "source_url": "https://github.com/flop-labs/network/issues/2705#issuecomment7850025322",
+      "created_at": "2026-12-18T18:43:35Z",
+      "updated_at": "2026-12-18T18:43:35Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "miner"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7849982571",
+      "number": "454",
+      "revision": "747df1149587f44c864eab6c72e964980b8ff744bd84433187386c1ef269b133",
+      "source_url": "https://github.com/flop-labs/network/issues/454#issuecomment7849982571",
+      "created_at": "2026-12-18T18:41:43Z",
+      "updated_at": "2026-12-18T18:41:43Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "miner",
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7849820129",
+      "number": "3949",
+      "revision": "52e67baf46193e4158a4ed7a5bd89a7986e5ed82186c6b10daa50fa625de3958",
+      "source_url": "https://github.com/flop-labs/network/issues/3949#issuecomment7849820129",
+      "created_at": "2026-12-18T18:34:46Z",
+      "updated_at": "2026-12-18T18:34:46Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "api",
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7849788552",
+      "number": "621",
+      "revision": "f7041fc4491b72098850498212f44f2588bc7c0a8ec71e53375666524cb33bba",
+      "source_url": "https://github.com/flop-labs/network/issues/621#issuecomment7849788552",
+      "created_at": "2026-12-18T18:33:24Z",
+      "updated_at": "2026-12-18T18:33:24Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7849757703",
+      "number": "2394",
+      "revision": "efc5896498776c5687f48b78dcf64aa2d5ad4a994cadb650c0f431484b5edd0c",
+      "source_url": "https://github.com/flop-labs/network/issues/2394#issuecomment7849757703",
+      "created_at": "2026-12-18T18:32:05Z",
+      "updated_at": "2026-12-18T18:32:05Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "release",
+        "miner",
+        "api"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7849715573",
+      "number": "3949",
+      "revision": "f19e03faea88a7f13e36032ae90dd85aba79fb19551c48361c4d8bfdddf51641",
+      "source_url": "https://github.com/flop-labs/network/issues/3949#issuecomment7849715573",
+      "created_at": "2026-12-18T18:30:17Z",
+      "updated_at": "2026-12-18T18:30:17Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "release",
+        "miner",
+        "api",
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7849633443",
+      "number": "3504",
+      "revision": "c7de1efbc30a1f5100fe6a06d0b2dae7413e254d9027d3d810e20a8a6e8b28ac",
+      "source_url": "https://github.com/flop-labs/network/issues/3504#issuecomment7849633443",
+      "created_at": "2026-12-18T18:26:47Z",
+      "updated_at": "2026-12-18T18:26:47Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "faucet",
+        "miner",
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7849599417",
+      "number": "1311",
+      "revision": "96692125af89789e2408bd804d8afbb041c94de19107055649d4a5f76aaf8a43",
+      "source_url": "https://github.com/flop-labs/network/issues/1311#issuecomment7849599417",
+      "created_at": "2026-12-18T18:25:22Z",
+      "updated_at": "2026-12-18T18:25:22Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7849578719",
+      "number": "3962",
+      "revision": "408e14f461a05fe8c49ca15dbde1bbf9c59e58174e36218120891b0b7d250476",
+      "source_url": "https://github.com/flop-labs/network/issues/3962#issuecomment7849578719",
+      "created_at": "2026-12-18T18:24:31Z",
+      "updated_at": "2026-12-18T18:24:31Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7849524525",
+      "number": "3411",
+      "revision": "e3c83ff80e3bda31230b809154be8e866172d4940a31f3b08bae2839f8c2682c",
+      "source_url": "https://github.com/flop-labs/network/issues/3411#issuecomment7849524525",
+      "created_at": "2026-12-18T18:22:12Z",
+      "updated_at": "2026-12-18T18:22:12Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "miner"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7849423213",
+      "number": "3999",
+      "revision": "bdfe90dc8be9fdbff76fba7818b69c693f103a550b7a45dbfd784a68e9355bb3",
+      "source_url": "https://github.com/flop-labs/network/issues/3999#issuecomment7849423213",
+      "created_at": "2026-12-18T18:17:55Z",
+      "updated_at": "2026-12-18T18:17:55Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "api",
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7849277973",
+      "number": "3815",
+      "revision": "00cd06b39f3b04c067f147160c26c3326562ceda092fbac9943c372bed78d454",
+      "source_url": "https://github.com/flop-labs/network/issues/3815#issuecomment7849277973",
+      "created_at": "2026-12-18T18:11:52Z",
+      "updated_at": "2026-12-18T18:11:52Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "release",
+        "miner",
+        "api"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7849254098",
+      "number": "3921",
+      "revision": "cccfbc21ef5b75612aced3719aa1bf7b1b5b4a8f808b605b8d711708aa93bde0",
+      "source_url": "https://github.com/flop-labs/network/issues/3921#issuecomment7849254098",
+      "created_at": "2026-12-18T18:10:53Z",
+      "updated_at": "2026-12-18T18:10:53Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "miner",
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7849229959",
+      "number": "2178",
+      "revision": "7d2266c499f06e2746d4f150e748f745c3ff0b43692d9d504e1b0dae2f7f419f",
+      "source_url": "https://github.com/flop-labs/network/issues/2178#issuecomment7849229959",
+      "created_at": "2026-12-18T18:09:55Z",
+      "updated_at": "2026-12-18T18:09:55Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "api"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7849051158",
+      "number": "1882",
+      "revision": "b031155c9fa6ce7ef8b378cced2ebf72f402a5cb3e60cb89654c15a1200369a1",
+      "source_url": "https://github.com/flop-labs/network/issues/1882#issuecomment7849051158",
+      "created_at": "2026-12-18T18:02:35Z",
+      "updated_at": "2026-12-18T18:02:35Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7848885426",
+      "number": "3949",
+      "revision": "163b728ba69da7abb292fa4c5186e9edbb1a6b16a9f6ea1f225e6510027d7b46",
+      "source_url": "https://github.com/flop-labs/network/issues/3949#issuecomment7848885426",
+      "created_at": "2026-12-18T17:55:40Z",
+      "updated_at": "2026-12-18T17:55:40Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "miner"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7848882519",
+      "number": "443",
+      "revision": "f372bb47463ac9e9b624f9ae729c3968258f583d179b4d3cdaf6ca0683f6ab07",
+      "source_url": "https://github.com/flop-labs/network/issues/443#issuecomment7848882519",
+      "created_at": "2026-12-18T17:55:33Z",
+      "updated_at": "2026-12-18T17:55:33Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7848809570",
+      "number": "1366",
+      "revision": "b437b9af35c4cb87eb7ab435a2d5599029fe85dfb69cc9202697ee1401b0c40c",
+      "source_url": "https://github.com/flop-labs/network/issues/1366#issuecomment7848809570",
+      "created_at": "2026-12-18T17:52:39Z",
+      "updated_at": "2026-12-18T17:52:39Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7848673943",
+      "number": "900",
+      "revision": "1ec32649fff9bfaa990fa7a6d5bef7f3a1ac556edd98d5fc951eda2de5c08c26",
+      "source_url": "https://github.com/flop-labs/network/issues/900#issuecomment7848673943",
+      "created_at": "2026-12-18T17:47:13Z",
+      "updated_at": "2026-12-18T17:47:13Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7848394740",
+      "number": "440",
+      "revision": "be11b0dbe55a1ee381611ad9320ae71af7cc1ffcd8b05d1ade658a4d7fa909a7",
+      "source_url": "https://github.com/flop-labs/network/issues/440#issuecomment7848394740",
+      "created_at": "2026-12-18T17:36:42Z",
+      "updated_at": "2026-12-18T17:36:42Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "api",
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7848197033",
+      "number": "322",
+      "revision": "e8265612d6e73490df00ab6d1b30437f9e7f73cfe72e4700436d7667658fa802",
+      "source_url": "https://github.com/flop-labs/network/issues/322#issuecomment7848197033",
+      "created_at": "2026-12-18T17:29:20Z",
+      "updated_at": "2026-12-18T17:29:20Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "miner"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7847885489",
+      "number": "3976",
+      "revision": "837023d4a159adf4c7b8d9dc4dfb9ca3835459f4c6590395f936e5880c8b59e3",
+      "source_url": "https://github.com/flop-labs/network/issues/3976#issuecomment7847885489",
+      "created_at": "2026-12-18T17:17:20Z",
+      "updated_at": "2026-12-18T17:17:20Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "api",
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7847724823",
+      "number": "2882",
+      "revision": "1e8a3bb73455aaff47dca12ea20c36d852e5440aac66e992d5b2a7c0a6ef81d8",
+      "source_url": "https://github.com/flop-labs/network/issues/2882#issuecomment7847724823",
+      "created_at": "2026-12-18T17:11:10Z",
+      "updated_at": "2026-12-18T17:11:10Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "faucet",
+        "miner",
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7847420363",
+      "number": "2664",
+      "revision": "72a133e5b39a39630d1224b7b28fce40a319b2be784233d59a2ad3512e5e659a",
+      "source_url": "https://github.com/flop-labs/network/issues/2664#issuecomment7847420363",
+      "created_at": "2026-12-18T16:59:04Z",
+      "updated_at": "2026-12-18T16:59:04Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7847223821",
+      "number": "1882",
+      "revision": "b82fc280758a9e8a60b7afdda84b6e87c79dfdcda92ef530231160ecf7eff415",
+      "source_url": "https://github.com/flop-labs/network/issues/1882#issuecomment7847223821",
+      "created_at": "2026-12-18T16:51:44Z",
+      "updated_at": "2026-12-18T16:51:44Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7847113027",
+      "number": "675",
+      "revision": "7ad4b072a662de9b72d8c75be480496129af4b568b31ebb61dbb923ff6d20637",
+      "source_url": "https://github.com/flop-labs/network/issues/675#issuecomment7847113027",
+      "created_at": "2026-12-18T16:48:01Z",
+      "updated_at": "2026-12-18T16:48:01Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7847024859",
+      "number": "4000",
+      "revision": "0594a19ae5e875ddc48148e294781319c5408a96f13722eed3e4d9ed04c07e3a",
+      "source_url": "https://github.com/flop-labs/network/issues/4000#issuecomment7847024859",
+      "created_at": "2026-12-18T16:45:12Z",
+      "updated_at": "2026-12-18T16:45:55Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7846957182",
+      "number": "810",
+      "revision": "615902faa3bb5a56c88b7618f9bd181be7649a906cfe4fe0738367fe7ba9d08a",
+      "source_url": "https://github.com/flop-labs/network/issues/810#issuecomment7846957182",
+      "created_at": "2026-12-18T16:42:57Z",
+      "updated_at": "2026-12-18T16:42:57Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7846946648",
+      "number": "2919",
+      "revision": "c972c467aabb42b130e0b11576d5ddbe181fc7ae158b5a2f935bb069d5a66625",
+      "source_url": "https://github.com/flop-labs/network/issues/2919#issuecomment7846946648",
+      "created_at": "2026-12-18T16:42:34Z",
+      "updated_at": "2026-12-18T16:42:34Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "miner"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7846937945",
+      "number": "3949",
+      "revision": "ace2ea9601a5eb02f810f201589261d68eb16b42fc178a124e9407df2ffbc233",
+      "source_url": "https://github.com/flop-labs/network/issues/3949#issuecomment7846937945",
+      "created_at": "2026-12-18T16:42:15Z",
+      "updated_at": "2026-12-18T16:42:15Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "miner"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7846854621",
+      "number": "3969",
+      "revision": "5ff889f4cd5847439262039b883814c6a6db6ad511d15e6cee80dd4405199ad7",
+      "source_url": "https://github.com/flop-labs/network/issues/3969#issuecomment7846854621",
+      "created_at": "2026-12-18T16:39:10Z",
+      "updated_at": "2026-12-18T16:39:10Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "api"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7846833292",
+      "number": "866",
+      "revision": "f3ec6cde7cd9f11a9a217715b94488acad731bcf1c03167553bf8a2d1f94ddcd",
+      "source_url": "https://github.com/flop-labs/network/issues/866#issuecomment7846833292",
+      "created_at": "2026-12-18T16:38:18Z",
+      "updated_at": "2026-12-18T16:38:18Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "release",
+        "api",
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7846768009",
+      "number": "2080",
+      "revision": "5673d11061ad121f21d980d2bb25b9694f4e4a8415086798d94b59fe97a182e6",
+      "source_url": "https://github.com/flop-labs/network/issues/2080#issuecomment7846768009",
+      "created_at": "2026-12-18T16:35:40Z",
+      "updated_at": "2026-12-18T16:35:40Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "api",
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7846510568",
+      "number": "2919",
+      "revision": "55cb6e6bf958f7f65ab752ec4010a1946e9e7368cc8b765e99390a5f6d667747",
+      "source_url": "https://github.com/flop-labs/network/issues/2919#issuecomment7846510568",
+      "created_at": "2026-12-18T16:25:28Z",
+      "updated_at": "2026-12-18T16:25:28Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "miner"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7834424598",
+      "number": "1884",
+      "revision": "1e4ae3a03543948c402461ff902377b4aea4de52d0a9415c0455d9c07dce8081",
+      "source_url": "https://github.com/flop-labs/network/issues/1884#issuecomment7834424598",
+      "created_at": "2026-12-18T08:07:00Z",
+      "updated_at": "2026-12-18T16:24:49Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "miner"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7846266216",
+      "number": "866",
+      "revision": "f8ee57d40cbf94bca638021ee0bdc8bf5643cf5e48b81e2646828b1aae594cc9",
+      "source_url": "https://github.com/flop-labs/network/issues/866#issuecomment7846266216",
+      "created_at": "2026-12-18T16:16:48Z",
+      "updated_at": "2026-12-18T16:16:48Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "release",
+        "faucet",
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7845779916",
+      "number": "2006",
+      "revision": "db64da86eb16706285b82206812b6c7e0a6c6747a8041771e26b724e86a957ae",
+      "source_url": "https://github.com/flop-labs/network/issues/2006#issuecomment7845779916",
+      "created_at": "2026-12-18T15:59:28Z",
+      "updated_at": "2026-12-18T16:03:06Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7845600616",
+      "number": "2919",
+      "revision": "6d8651fc4f615e8097416d93768670c3d9234b0833fe246eb36a89f04b3ad615",
+      "source_url": "https://github.com/flop-labs/network/issues/2919#issuecomment7845600616",
+      "created_at": "2026-12-18T15:52:25Z",
+      "updated_at": "2026-12-18T15:52:25Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "miner"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7845585346",
+      "number": "866",
+      "revision": "ecc38893d1365a3d32547586bae30dc9752de6dc4e77121397a07224524d4e9d",
+      "source_url": "https://github.com/flop-labs/network/issues/866#issuecomment7845585346",
+      "created_at": "2026-12-18T15:51:48Z",
+      "updated_at": "2026-12-18T15:51:48Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "release",
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7845557530",
+      "number": "539",
+      "revision": "3ba32eaf77ac7462a581165d06245c95e600f22c790fca5213f41e956c962eb4",
+      "source_url": "https://github.com/flop-labs/network/issues/539#issuecomment7845557530",
+      "created_at": "2026-12-18T15:50:43Z",
+      "updated_at": "2026-12-18T15:50:43Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "api",
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7845335041",
+      "number": "3784",
+      "revision": "73e96bf7d618084dc905d9e41ce13a3dba64e42b6a4531ea6267791c69c8a323",
+      "source_url": "https://github.com/flop-labs/network/issues/3784#issuecomment7845335041",
+      "created_at": "2026-12-18T15:42:03Z",
+      "updated_at": "2026-12-18T15:42:03Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "release",
+        "miner"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7844923860",
+      "number": "3962",
+      "revision": "62be67dcac7a09f16cb3c0de566ba7adc58363fbed047aaa7db8bfef319a5d28",
+      "source_url": "https://github.com/flop-labs/network/issues/3962#issuecomment7844923860",
+      "created_at": "2026-12-18T15:27:56Z",
+      "updated_at": "2026-12-18T15:27:56Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "release"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7842649711",
+      "number": "3962",
+      "revision": "f448da7a36b1cff1c8ce724a6a9db7f81b7842460e788b74b73f8218427ea2a6",
+      "source_url": "https://github.com/flop-labs/network/issues/3962#issuecomment7842649711",
+      "created_at": "2026-12-18T14:03:22Z",
+      "updated_at": "2026-12-18T15:26:44Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "release",
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7844871806",
+      "number": "1267",
+      "revision": "0a165e3a2525b2750269a6ab2bed13c8c01124c733806aa9cd10ceb51373484e",
+      "source_url": "https://github.com/flop-labs/network/issues/1267#issuecomment7844871806",
+      "created_at": "2026-12-18T15:25:57Z",
+      "updated_at": "2026-12-18T15:25:57Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7844833178",
+      "number": "523",
+      "revision": "1e9a5ee591e7e55842a7bc53587e47b0d35a566c6d738d21e4141e5440f8bd4e",
+      "source_url": "https://github.com/flop-labs/network/issues/523#issuecomment7844833178",
+      "created_at": "2026-12-18T15:24:28Z",
+      "updated_at": "2026-12-18T15:24:28Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "release"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7844758068",
+      "number": "3949",
+      "revision": "0a55b4c5c0a518e91db4e426cfcb8a493744e546fd203b9a65d8264bf6c9d3c5",
+      "source_url": "https://github.com/flop-labs/network/issues/3949#issuecomment7844758068",
+      "created_at": "2026-12-18T15:21:31Z",
+      "updated_at": "2026-12-18T15:21:31Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "miner"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7844551025",
+      "number": "3922",
+      "revision": "a3e2f53cba2205d5b173abed59e1d6aa99fa594a6a1bcefd45f0f933c60b5c9f",
+      "source_url": "https://github.com/flop-labs/network/issues/3922#issuecomment7844551025",
+      "created_at": "2026-12-18T15:13:45Z",
+      "updated_at": "2026-12-18T15:13:45Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "miner",
+        "api"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7844537879",
+      "number": "3988",
+      "revision": "c78bc21de1f77b767378e9dc6504827fa2ea21bc1b8118889c7fba8dae512dcc",
+      "source_url": "https://github.com/flop-labs/network/issues/3988#issuecomment7844537879",
+      "created_at": "2026-12-18T15:13:14Z",
+      "updated_at": "2026-12-18T15:13:14Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "miner",
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7844346189",
+      "number": "3890",
+      "revision": "f2ab279db04228eab0dea0c3eb8b3d83a60e44d7c63b4ad7d08831c8320817fd",
+      "source_url": "https://github.com/flop-labs/network/issues/3890#issuecomment7844346189",
+      "created_at": "2026-12-18T15:05:56Z",
+      "updated_at": "2026-12-18T15:05:56Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7844242688",
+      "number": "3890",
+      "revision": "ede3a89e640f98db9538a5e0eece13a4dc9eee863912ebe4553e38c5a651f7a2",
+      "source_url": "https://github.com/flop-labs/network/issues/3890#issuecomment7844242688",
+      "created_at": "2026-12-18T15:02:01Z",
+      "updated_at": "2026-12-18T15:02:01Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "api",
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7844238355",
+      "number": "3986",
+      "revision": "a0810c02e2647ebd015c86f6e1b4ce2c888b5c8205915c1d1c1da8bdcad3d402",
+      "source_url": "https://github.com/flop-labs/network/issues/3986#issuecomment7844238355",
+      "created_at": "2026-12-18T15:01:51Z",
+      "updated_at": "2026-12-18T15:01:51Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "miner",
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7844227515",
+      "number": "2919",
+      "revision": "c3960e1c1c3e31f97062f9cc97adf4fe29567e7bc6ad4edf91a41e6e0bc06821",
+      "source_url": "https://github.com/flop-labs/network/issues/2919#issuecomment7844227515",
+      "created_at": "2026-12-18T15:01:25Z",
+      "updated_at": "2026-12-18T15:01:25Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "miner"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7844224919",
+      "number": "3507",
+      "revision": "4fe3d9df4c528530e81d7814daa4d04e0ff6c3bd5d5a0e0206b81eac1cc02eb7",
+      "source_url": "https://github.com/flop-labs/network/issues/3507#issuecomment7844224919",
+      "created_at": "2026-12-18T15:01:19Z",
+      "updated_at": "2026-12-18T15:01:19Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7844195620",
+      "number": "2921",
+      "revision": "92919690bf69e61bd8662a3ab0393f8e85e5548ba8aad3766c6fa4ec5b77f2d0",
+      "source_url": "https://github.com/flop-labs/network/issues/2921#issuecomment7844195620",
+      "created_at": "2026-12-18T15:00:12Z",
+      "updated_at": "2026-12-18T15:00:12Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7844176441",
+      "number": "1070",
+      "revision": "1cd0227062f8e15772903869052b055be406da19ae73265111f70f20fb609585",
+      "source_url": "https://github.com/flop-labs/network/issues/1070#issuecomment7844176441",
+      "created_at": "2026-12-18T14:59:26Z",
+      "updated_at": "2026-12-18T14:59:26Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "release",
+        "faucet",
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7844094146",
+      "number": "2919",
+      "revision": "7a43fd6831b988aa4ad329a4e51db0dd7d4fe37f7afff0ef8f040fb50b535065",
+      "source_url": "https://github.com/flop-labs/network/issues/2919#issuecomment7844094146",
+      "created_at": "2026-12-18T14:56:10Z",
+      "updated_at": "2026-12-18T14:56:10Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "miner"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7843969175",
+      "number": "3041",
+      "revision": "c25702241917f802af5d901a17fa0c916f8b3c5276b7f5a6959a9d89626ce824",
+      "source_url": "https://github.com/flop-labs/network/issues/3041#issuecomment7843969175",
+      "created_at": "2026-12-18T14:51:17Z",
+      "updated_at": "2026-12-18T14:51:17Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "api",
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7843904183",
+      "number": "3493",
+      "revision": "3ab0051c5d1057ead08ea3f6815938a7ee80e7ae12fdb51e799246ad227f3af3",
+      "source_url": "https://github.com/flop-labs/network/issues/3493#issuecomment7843904183",
+      "created_at": "2026-12-18T14:48:41Z",
+      "updated_at": "2026-12-18T14:48:41Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7843817876",
+      "number": "3365",
+      "revision": "a219941ebaef6604e5ae5e1ab651c898c48695c9677549d686175ca1ed5560ee",
+      "source_url": "https://github.com/flop-labs/network/issues/3365#issuecomment7843817876",
+      "created_at": "2026-12-18T14:45:16Z",
+      "updated_at": "2026-12-18T14:45:16Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7843755744",
+      "number": "3949",
+      "revision": "13db59fd0fd457a66756ffd15ca6d229ab701f99bc3f290f7af3784a4029d893",
+      "source_url": "https://github.com/flop-labs/network/issues/3949#issuecomment7843755744",
+      "created_at": "2026-12-18T14:42:52Z",
+      "updated_at": "2026-12-18T14:42:52Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "release",
+        "miner",
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7843736727",
+      "number": "3803",
+      "revision": "a0cc7e890fc131c80017187b5a382dd591972d82b646fb8c019e184f3e3602c6",
+      "source_url": "https://github.com/flop-labs/network/issues/3803#issuecomment7843736727",
+      "created_at": "2026-12-18T14:42:07Z",
+      "updated_at": "2026-12-18T14:42:07Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "api",
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7833552766",
+      "number": "656",
+      "revision": "10d825c6492303a1118f9d6a268f080d76dd2132b9dd0278718697b45e92ac63",
+      "source_url": "https://github.com/flop-labs/network/issues/656#issuecomment7833552766",
+      "created_at": "2026-12-18T07:29:07Z",
+      "updated_at": "2026-12-18T14:39:55Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7843478349",
+      "number": "3937",
+      "revision": "460d32a20c73f72a57c37d5afa485a896facdd3997faecaeeefa21b58a5bcf80",
+      "source_url": "https://github.com/flop-labs/network/issues/3937#issuecomment7843478349",
+      "created_at": "2026-12-18T14:32:43Z",
+      "updated_at": "2026-12-18T14:32:43Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "miner",
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7843449476",
+      "number": "3667",
+      "revision": "ec0d1e966add5b787b1892e5eae725afd6cc8c0aa0ed9f1c155ee679e73107dc",
+      "source_url": "https://github.com/flop-labs/network/issues/3667#issuecomment7843449476",
+      "created_at": "2026-12-18T14:31:50Z",
+      "updated_at": "2026-12-18T14:31:50Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "miner"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7843343631",
+      "number": "1401",
+      "revision": "57c1be28cad703d7621262a5f78aea08dff603e6051d0f656e92c50ef19c9fc5",
+      "source_url": "https://github.com/flop-labs/network/issues/1401#issuecomment7843343631",
+      "created_at": "2026-12-18T14:28:38Z",
+      "updated_at": "2026-12-18T14:28:38Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "release"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7843266473",
+      "number": "2077",
+      "revision": "a6cfb1fc09df88559a28e09d1bacaa54a1e09b972d67daa0450e88f8b9c3293d",
+      "source_url": "https://github.com/flop-labs/network/issues/2077#issuecomment7843266473",
+      "created_at": "2026-12-18T14:26:24Z",
+      "updated_at": "2026-12-18T14:26:24Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "release"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7843136131",
+      "number": "2911",
+      "revision": "7bf600b8d06911ba6b7023dde080c8a9a8ac504ff04163fcfa6795c43a0d4113",
+      "source_url": "https://github.com/flop-labs/network/issues/2911#issuecomment7843136131",
+      "created_at": "2026-12-18T14:22:21Z",
+      "updated_at": "2026-12-18T14:22:21Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "faucet",
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7843041400",
+      "number": "3901",
+      "revision": "83a2793d7da0a7a5d9366d6a9ed63a517697d81560d552d8fb2f61e78b951f2d",
+      "source_url": "https://github.com/flop-labs/network/issues/3901#issuecomment7843041400",
+      "created_at": "2026-12-18T14:18:53Z",
+      "updated_at": "2026-12-18T14:18:53Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "faucet",
+        "miner",
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7842943749",
+      "number": "3169",
+      "revision": "5a9aa1b5d5b78a4fab7dd6740daa90cd51edb88c1d33ece99436454a738a66f8",
+      "source_url": "https://github.com/flop-labs/network/issues/3169#issuecomment7842943749",
+      "created_at": "2026-12-18T14:14:59Z",
+      "updated_at": "2026-12-18T14:14:59Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "api",
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7842572314",
+      "number": "2835",
+      "revision": "c7bdbf4b1493309eea592bcfd32a0c79b9bdaca419b1dee438f2fb8ada11ca69",
+      "source_url": "https://github.com/flop-labs/network/issues/2835#issuecomment7842572314",
+      "created_at": "2026-12-18T14:00:13Z",
+      "updated_at": "2026-12-18T14:00:13Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "api",
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7842378734",
+      "number": "1000",
+      "revision": "73768f318ac1b870684f91a9041e59fd9f1cc27c7cde7599ed047d65f2d79044",
+      "source_url": "https://github.com/flop-labs/network/issues/1000#issuecomment7842378734",
+      "created_at": "2026-12-18T13:52:13Z",
+      "updated_at": "2026-12-18T13:52:13Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7842347052",
+      "number": "3693",
+      "revision": "4dd9750635ab86626d5d204dd4d69ff8c30eba14d95f20a9c30defad8b3357e8",
+      "source_url": "https://github.com/flop-labs/network/issues/3693#issuecomment7842347052",
+      "created_at": "2026-12-18T13:50:53Z",
+      "updated_at": "2026-12-18T13:50:53Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "api",
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7842213659",
+      "number": "3949",
+      "revision": "5d969ef2b1af483311d5304725a44548e8f1987a640a31e88f8ab20744c35ad1",
+      "source_url": "https://github.com/flop-labs/network/issues/3949#issuecomment7842213659",
+      "created_at": "2026-12-18T13:45:50Z",
+      "updated_at": "2026-12-18T13:45:50Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "release",
+        "miner",
+        "api",
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7842184208",
+      "number": "2178",
+      "revision": "aa3cc0f9dfd766f630ac42bb6f635e3e3d576d000d55af8b96f51633eda1b6d4",
+      "source_url": "https://github.com/flop-labs/network/issues/2178#issuecomment7842184208",
+      "created_at": "2026-12-18T13:44:46Z",
+      "updated_at": "2026-12-18T13:44:46Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7842168758",
+      "number": "3921",
+      "revision": "0e4d852b147769417bee10eab3df018c16ceee9968b03ec1d063445fc375687b",
+      "source_url": "https://github.com/flop-labs/network/issues/3921#issuecomment7842168758",
+      "created_at": "2026-12-18T13:44:12Z",
+      "updated_at": "2026-12-18T13:44:12Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7842121058",
+      "number": "747",
+      "revision": "293b4a6e1b8fb4aceb0fe7f0587f85aa1b5b345c16ed5d9053df104f8200b80b",
+      "source_url": "https://github.com/flop-labs/network/issues/747#issuecomment7842121058",
+      "created_at": "2026-12-18T13:42:16Z",
+      "updated_at": "2026-12-18T13:42:16Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7842073579",
+      "number": "2178",
+      "revision": "66bca08011a0d4a4483256182318263b2778c69d2b24efc16fc775a23334ad69",
+      "source_url": "https://github.com/flop-labs/network/issues/2178#issuecomment7842073579",
+      "created_at": "2026-12-18T13:40:18Z",
+      "updated_at": "2026-12-18T13:40:18Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7841959665",
+      "number": "3753",
+      "revision": "f7b8872781cc63e34885ac2d1a30a3ec9140eda5b73dcee6d2df6f430f54509f",
+      "source_url": "https://github.com/flop-labs/network/issues/3753#issuecomment7841959665",
+      "created_at": "2026-12-18T13:35:28Z",
+      "updated_at": "2026-12-18T13:35:28Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "miner"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7841952843",
+      "number": "3921",
+      "revision": "19fdeee195122fde3407b7beec1d64ae051253c75c9d369e30506bcb8cfd19cc",
+      "source_url": "https://github.com/flop-labs/network/issues/3921#issuecomment7841952843",
+      "created_at": "2026-12-18T13:35:11Z",
+      "updated_at": "2026-12-18T13:35:11Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "miner",
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7841915405",
+      "number": "888",
+      "revision": "07ae6b8a3f98ec950304a654006563f4be6bf93521828d18877e9b8553284c2f",
+      "source_url": "https://github.com/flop-labs/network/issues/888#issuecomment7841915405",
+      "created_at": "2026-12-18T13:33:45Z",
+      "updated_at": "2026-12-18T13:33:45Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7841843134",
+      "number": "621",
+      "revision": "d1e93a1f72c1a6f3591638c833f1bf0b0e840c96ed7136fe163fccf8b14df398",
+      "source_url": "https://github.com/flop-labs/network/issues/621#issuecomment7841843134",
+      "created_at": "2026-12-18T13:31:03Z",
+      "updated_at": "2026-12-18T13:31:03Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7841756256",
+      "number": "740",
+      "revision": "b1718b982323a6d37912e0c8814f106ad7f11a76de616dd03abf3050a9e9b580",
+      "source_url": "https://github.com/flop-labs/network/issues/740#issuecomment7841756256",
+      "created_at": "2026-12-18T13:27:36Z",
+      "updated_at": "2026-12-18T13:27:36Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7841576767",
+      "number": "2178",
+      "revision": "3c744c80083b6b988a33471ded0df338becb249a5f21ce18a67f9eef685287c3",
+      "source_url": "https://github.com/flop-labs/network/issues/2178#issuecomment7841576767",
+      "created_at": "2026-12-18T13:20:30Z",
+      "updated_at": "2026-12-18T13:20:30Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7841449340",
+      "number": "3419",
+      "revision": "cd565113ded579318deb25a042782de2e8781e28d30acc6d8be750aa7c4c5111",
+      "source_url": "https://github.com/flop-labs/network/issues/3419#issuecomment7841449340",
+      "created_at": "2026-12-18T13:15:11Z",
+      "updated_at": "2026-12-18T13:15:11Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "release",
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7841392743",
+      "number": "1234",
+      "revision": "4ef862c2b46ee7db17640770eb3b00f6452719380378d31777fd3dbd3814c631",
+      "source_url": "https://github.com/flop-labs/network/issues/1234#issuecomment7841392743",
+      "created_at": "2026-12-18T13:12:49Z",
+      "updated_at": "2026-12-18T13:12:49Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7836749449",
+      "number": "2095",
+      "revision": "e649c057330b5486d52c38d6c2bff5f3145385fc152bbb0be077d20bd8f942f9",
+      "source_url": "https://github.com/flop-labs/network/issues/2095#issuecomment7836749449",
+      "created_at": "2026-12-18T09:49:31Z",
+      "updated_at": "2026-12-18T13:10:57Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "release",
+        "api",
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7841275607",
+      "number": "1000",
+      "revision": "3b3643253e67f452a73b6ebde88948e3788e9f121185c98788b880fc35b1aa83",
+      "source_url": "https://github.com/flop-labs/network/issues/1000#issuecomment7841275607",
+      "created_at": "2026-12-18T13:07:56Z",
+      "updated_at": "2026-12-18T13:07:56Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "release",
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7840970303",
+      "number": "2919",
+      "revision": "6f6cb29db0b88e23d4b32f8e2822c9936bc9ab7b20deb173efbedc5072b8646c",
+      "source_url": "https://github.com/flop-labs/network/issues/2919#issuecomment7840970303",
+      "created_at": "2026-12-18T12:55:01Z",
+      "updated_at": "2026-12-18T12:55:01Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "api"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7840798686",
+      "number": "1234",
+      "revision": "3ef470b52c3db4ae0f3b3cd179c313b5719182449346c097c3cf0ffc86d03e3d",
+      "source_url": "https://github.com/flop-labs/network/issues/1234#issuecomment7840798686",
+      "created_at": "2026-12-18T12:47:31Z",
+      "updated_at": "2026-12-18T12:47:31Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "release",
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7840726721",
+      "number": "3419",
+      "revision": "6f2ef846fb117b7a2fdf297e83d1333ee1a8037afab164438c09e374132c08f8",
+      "source_url": "https://github.com/flop-labs/network/issues/3419#issuecomment7840726721",
+      "created_at": "2026-12-18T12:44:24Z",
+      "updated_at": "2026-12-18T12:44:24Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "release",
+        "faucet",
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7840724373",
+      "number": "3212",
+      "revision": "8d0473cecd5354b4c21cf834e5b1188fe352c6c70780e9f7044e5095e2244073",
+      "source_url": "https://github.com/flop-labs/network/issues/3212#issuecomment7840724373",
+      "created_at": "2026-12-18T12:44:18Z",
+      "updated_at": "2026-12-18T12:44:18Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "release",
+        "faucet",
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7840594285",
+      "number": "3981",
+      "revision": "81ec669909d60bdf64d515094b43a62d28e6da7f307910052572307531a9b25e",
+      "source_url": "https://github.com/flop-labs/network/issues/3981#issuecomment7840594285",
+      "created_at": "2026-12-18T12:38:36Z",
+      "updated_at": "2026-12-18T12:38:36Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "miner",
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    },
+    {
+      "kind": "issue_comment",
+      "id": "7840541278",
+      "number": "3259",
+      "revision": "31eacaefbb0320ea675dee48beef197f55a6b0c7febd8a8084fa6b49cdfd5927",
+      "source_url": "https://github.com/flop-labs/network/issues/3259#issuecomment7840541278",
+      "created_at": "2026-12-18T12:36:14Z",
+      "updated_at": "2026-12-18T12:36:14Z",
+      "retrieved_at": "2026-12-19T00:37:53Z",
+      "topics": [
+        "testnet"
+      ],
+      "role": "community_or_unverified"
+    }
+  ],
+  "x": [],
+  "x_conversations": {}
+}
