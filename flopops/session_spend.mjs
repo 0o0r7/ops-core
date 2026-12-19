@@ -11,6 +11,7 @@ import { registeredPolicy, sessionMatchesPolicy, policyBudget } from "./session_
 import { suppliedOfferResponse, isOfferListing, verifySuppliedOfflineAll, finalizedSuppliedOffers, finalizedSuppliedOffer } from "./supplied_offer.mjs";
 import { M49, v7Escrow, V7_FEE_CEILING, eligibleM49, eligibleIndependentOffer, pinnedM49ProofIdentity } from "./m49_policy.mjs";
 import { sdkDistDirectory } from "./sdk_dist.mjs";
+import { sessionChallengeAvailable } from "./session_challenge.mjs";
 
 const FINAL = (status, reason, extra = {}) => {
   process.stdout.write(`${JSON.stringify({ ...(process.env.FLOP_M49_OFFER_PROOF === "true" ? { admission: "signed_offer_plus_live_endpoint_proof", ...(process.env.FLOP_SUPPLIED_OFFER_PATH ? { offer_source: process.env.FLOP_INDEPENDENT === "1" ? "independent_miner_registry_verified_offline" : "supervisor_supplied_verified_offline" } : {}) } : {}), status, ...(reason ? { reason } : {}), ...extra })}\n`);
@@ -350,6 +351,11 @@ async function main() {
     return FINAL("skipped", "model_identity_mismatch");
   }
 
+  // Exercise the same bridge as runtime.info before paying the open fee.
+  // Discard this challenge. The SDK obtains its own after finalization.
+  if (!await sessionChallengeAvailable(adFields.endpoint, safeFetch)) {
+    return FINAL("skipped", rateStopped ? "rate_limited" : "session_challenge_unavailable");
+  }
   stage = "calibration";
   if (!await runtime.minerCalibrated()) return FINAL("skipped", "miner_not_calibrated");
   if (substitute) {

@@ -1,10 +1,48 @@
 import datetime as dt
 import unittest
+from email.message import Message
+from unittest.mock import patch
+from urllib.error import HTTPError
 
 from flopops.http_helper import HTTPClientError, _validate_url, parse_retry_after, request
 
 
 class HTTPHelperTests(unittest.TestCase):
+    @patch("flopops.http_helper.urllib.request.build_opener")
+    def test_only_unsigned_session_probe_receives_one_valid_challenge(self, opener):
+        challenge = "ab" * 32
+        url = "https://example.com/session/info"
+        def respond(values, retry=False):
+            headers = Message()
+            headers["Set-Cookie"] = "excluded"
+            for value in values:
+                headers["X-Flop-Session-Challenge"] = value
+            if retry:
+                headers["Retry-After"] = "20"
+            opener.return_value.open.side_effect = HTTPError(url, 401, "", headers, None)
+
+        respond([challenge])
+        response = request(url, session_probe=True)
+        self.assertEqual(response.status, 401)
+        self.assertEqual(response.headers, {"x-flop-session-challenge": challenge})
+        self.assertEqual(response.body, b"")
+        for endpoint, options, values in (
+            (url, {"session_probe": False}, [challenge]),
+            (url, {"headers": {"x-flop-signature": "signed"}}, [challenge]),
+            (url, {"method": "POST"}, [challenge]),
+            (url + "-proof", {}, [challenge]),
+            (url, {}, [challenge, challenge]),
+            (url, {}, ["z" * 64]),
+            (url, {}, []),
+        ):
+            respond(values)
+            with self.assertRaises(HTTPClientError):
+                request(endpoint, **{"session_probe": True, **options})
+        respond([challenge], retry=True)
+        with self.assertRaises(HTTPClientError) as error:
+            request(url, session_probe=True)
+        self.assertEqual(error.exception.retry_after_seconds, 20)
+
     def test_requires_https_without_embedded_credentials_or_fragment(self):
         for url in (
             "http://example.com", "https://user:pass@example.com", "https://example.com/#fragment",

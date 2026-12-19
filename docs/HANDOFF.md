@@ -803,6 +803,28 @@ changes the session's 0.9/0.9/9 spend policy. A funded delegate alone is not
 permission to open a channel: a later attempt still needs a fresh signed
 offer, all admission gates, and a bounded recovery budget.
 
+#### V7 follow-up — miner authentication and recovery (2026-12-19)
+
+[Run 50509217695](https://github.com/0o0r7/ops-core/actions/runs/50509217695)
+finalized an offer open, not a settlement. The exact point of failure before
+the runner deadline was not logged. Do not infer miner silence from exit 124.
+SDK 0.17.1 `compute-channel/direct-session-chain.js` (lines 69–73, 189–196)
+requires the unsigned GET /session/info challenge before signing the next GET.
+The former Python bridge discarded every HTTP 401 header except Retry-After.
+This made that handshake impossible even with a responsive miner. The SDK's
+`direct-session.js` refund loop can outlive the runner. The new preflight
+discards its challenge and the SDK obtains another after open. A passing
+preflight proves neither signed access nor a paid turn.
+
+Read-only observation via https://testnet.flop.network/ at finalized block
+1651868 (`0x333a4344acc35e0bb93ea5391830a476c255abbbb866795aad5d093c24197e30`):
+the [V7 channel](../state/m49-v7-reconciliation.json) remained Open with
+0.5 FLOP escrow. Owner and delegate free balances were 4.155356240369506249
+and 1.892566783366889575 FLOP. The contemporaneous owner timeout paymentInfo
+quote was 1.3562544457 FLOP, exceeding the refund by 0.8562544457 FLOP.
+No timeout submitted. Keep the consumed intent parked. Require durable recovery,
+fresh authorization and new admission and reserve checks before any new open.
+
 ### T5 — Dashboard (read-only)
 `web/` reads public repo data via GitHub API (no client token): DID status,
 claim age, spend, escrow, knowledge index. Deploy to GitHub Pages.

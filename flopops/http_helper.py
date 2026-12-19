@@ -1,6 +1,7 @@
 """Bounded HTTP transport shared by FLOP ops modules.
 
-HTTP errors expose status and Retry-After metadata only. Response bodies are
+The SDK may also receive the public challenge on an unsigned session probe.
+Other HTTP errors expose status and Retry-After only. Error bodies are
 never included in exceptions or logs. Requests are never automatically retried.
 Substrate WebSocket RPC remains the responsibility of its pinned chain client.
 """
@@ -84,7 +85,8 @@ def _validate_url(url: str) -> None:
 def request(url: str, *, method: str = "GET", headers: Mapping[str, str] | None = None,
             body: bytes | None = None, timeout: int = DEFAULT_TIMEOUT_SECONDS,
             max_response_bytes: int = DEFAULT_MAX_RESPONSE_BYTES,
-            proxy_url: str | None = None, public_m49_proof: bool = False) -> HTTPResponse:
+            proxy_url: str | None = None, public_m49_proof: bool = False,
+            session_probe: bool = False) -> HTTPResponse:
     """Make one HTTPS request with bounded I/O, no redirects and no retries."""
     _validate_url(url)
     if not isinstance(timeout, int) or not 1 <= timeout <= MAX_TIMEOUT_SECONDS:
@@ -129,6 +131,15 @@ def request(url: str, *, method: str = "GET", headers: Mapping[str, str] | None 
                             if k.lower() in RESPONSE_HEADERS}
             return HTTPResponse(response.status, safe_headers, data)
     except urllib.error.HTTPError as exc:
+        # A 401 is the miner's challenge handshake, never a successful login.
+        # Do not forward cookies, error bodies, or headers from signed requests.
+        if (session_probe and exc.code == 401 and method == "GET" and not headers
+                and body is None and urllib.parse.urlsplit(url).path == "/session/info"
+                and "Retry-After" not in exc.headers):
+            challenges = exc.headers.get_all("x-flop-session-challenge", [])
+            if len(challenges) == 1 and re.fullmatch(r"[a-fA-F0-9]{64}", challenges[0]):
+                exc.close()
+                return HTTPResponse(401, {"x-flop-session-challenge": challenges[0]}, b"")
         retry_after = parse_retry_after(exc.headers.get("Retry-After"))
         status = int(exc.code)
         exc.close()
@@ -155,6 +166,7 @@ def _stdio() -> int:
         result = request(
             spec["url"], method=spec.get("method", "GET"), headers=spec.get("headers", {}),
             public_m49_proof=spec.get("public_m49_proof") is True,
+            session_probe=True,
             body=body, timeout=spec.get("timeout_seconds", DEFAULT_TIMEOUT_SECONDS),
             max_response_bytes=spec.get("max_response_bytes", DEFAULT_MAX_RESPONSE_BYTES),
         )
