@@ -1,0 +1,15 @@
+{
+  "amount_planck": "2300000000000000000",
+  "delegate": "5Es3Efg7WcuH3hz6ifaACTd5dwqLztaQspbTL7p55HqyJ4r9",
+  "funding_run_attempt": "1",
+  "funding_run_id": "50498354138",
+  "genesis": "0x918abd58fb16306b30ef3886514cfaebffecb4de43e82b6f8ec4795c43cfd800",
+  "max_funding_fee_planck": "250000000000000000",
+  "network": "testnet",
+  "owner": "5CvpfskrK48MtfqmH1NQnXHfGWTRBM8Vwo4YzCkQwvKuEbfq",
+  "quoted_fee_planck": "220632445745000000",
+  "runtime_spec_version": 1014057,
+  "status": "broadcast_attempted",
+  "tx_hash": "0x3a02b267ae90c845277e05473a0317eb0c1a30554a82b5ceb1f015a1b46ea4da",
+  "worst_case_fee_planck": "242695690319500000"
+}
