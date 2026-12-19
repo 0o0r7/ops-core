@@ -61,6 +61,18 @@ def attempted_nonces(repo_root):
     return nonces
 
 
+def offer_priority(candidate):
+    """Compare actual escrow exposure for the same workload and route.
+
+    Below the policy floor, lower advertised minima save nothing. Prefer fewer
+    observed open failures, then more settlements and a longer expiry margin.
+    These public hints never replace finalized admission or exact fee quotes.
+    """
+    return (max(candidate["escrow"], MIN_V7_ESCROW_PLANCK),
+            candidate["open_failed"], -candidate["settled"],
+            -int(candidate["row"]["offer"]["expiry"]))
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--out", default=os.environ.get("RUNNER_TEMP", "/tmp"))
@@ -118,7 +130,7 @@ def main():
     if not candidates:
         print("independent_pick=no_candidate")
         return 1
-    candidates.sort(key=lambda c: (c["escrow"], c["open_failed"]))
+    candidates.sort(key=offer_priority)
     chosen = candidates[0]
     escrow_planck = max(chosen["escrow"], MIN_V7_ESCROW_PLANCK)
     if escrow_planck > MAX_ESCROW_PLANCK:
