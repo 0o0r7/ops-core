@@ -3,6 +3,10 @@
 Read `docs/STANDARDS.md` and the handoff package before any change. These rules
 are enforced by `.github/workflows/ci-gate.yml`; violations block merge.
 
+Before any spend, faucet, session, or settlement change, read
+`docs/CODER-ROADMAP.md`. It is the work order for settled agent participation.
+It does not authorize a signature by itself.
+
 1. Nothing secret in the tree — passphrases/PEMs only via GitHub Secrets.
 2. No plaintext private keys committed (CI runs gitleaks).
 3. Timing jitter only via `flopops/humanize.py` (randomized, human-like, low

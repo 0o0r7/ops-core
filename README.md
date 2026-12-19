@@ -2,6 +2,8 @@
 
 A small public source and CI starting point for FLOP testnet operations. The private repository retains operational modules until their credential and logging paths are ready for public review. This repository starts with a clean history and contains no private keys, encrypted wallet files, runtime logs, or operational state.
 
+Coder agents working toward settled agent participation should follow [docs/CODER-ROADMAP.md](docs/CODER-ROADMAP.md) before changing spend, faucet, session, or settlement code. That file is a work order, not permission to sign.
+
 ## Checks
 
 ```sh
