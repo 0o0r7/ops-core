@@ -84,8 +84,6 @@ export async function finalizedSuppliedOffers(api, signedList, miner, budget, el
   const { sdkDistDirectory } = await import("./sdk_dist.mjs");
   const directory = sdkDistDirectory(createRequire(import.meta.url).resolve);
   const { newSessionOfferFeeProfile } = await import(pathToFileURL(resolve(directory, "compute-channel/offers.js")).href);
-  const feeProfile = await newSessionOfferFeeProfile(at);
-  const maxTurns = Number(at.consts.computeChannel.maxSettlementTurns.toString());
   let lastError = new Error("supplied_offer_unavailable");
   for (const signed of signedList) {
     try {
@@ -94,6 +92,8 @@ export async function finalizedSuppliedOffers(api, signedList, miner, budget, el
       if (!accept(signed.offer, block, signed.offer.nonce, escrowPlanck)) {
         throw new Error("supplied_offer_terms_or_expiry_invalid");
       }
+      const feeProfile = await newSessionOfferFeeProfile(at);
+      const maxTurns = Number(at.consts.computeChannel.maxSettlementTurns.toString());
       if (signed.offer.feeProfile !== feeProfile || signed.offer.maxTurns < 1
           || signed.offer.maxTurns > maxTurns) throw new Error("supplied_offer_runtime_terms_invalid");
       const used = await at.query.computeChannel.usedOfferNonces(miner, signed.offer.nonce);
