@@ -13,7 +13,7 @@ import { M49, v7Escrow, V7_FEE_CEILING, eligibleM49, eligibleIndependentOffer, p
 import { sdkDistDirectory } from "./sdk_dist.mjs";
 
 const FINAL = (status, reason, extra = {}) => {
-  process.stdout.write(`${JSON.stringify({ ...(process.env.FLOP_M49_OFFER_PROOF === "true" ? { admission: "signed_offer_plus_live_endpoint_proof", ...(process.env.FLOP_SUPPLIED_OFFER_PATH ? { offer_source: "supervisor_supplied_verified_offline" } : {}) } : {}), status, ...(reason ? { reason } : {}), ...extra })}\n`);
+  process.stdout.write(`${JSON.stringify({ ...(process.env.FLOP_M49_OFFER_PROOF === "true" ? { admission: "signed_offer_plus_live_endpoint_proof", ...(process.env.FLOP_SUPPLIED_OFFER_PATH ? { offer_source: process.env.FLOP_INDEPENDENT === "1" ? "independent_miner_registry_verified_offline" : "supervisor_supplied_verified_offline" } : {}) } : {}), status, ...(reason ? { reason } : {}), ...extra })}\n`);
 };
 
 // Third-party libraries must never print raw responses, signer data or stack traces.
@@ -192,7 +192,7 @@ async function main() {
           funding.owner !== owner || !HEX_32.test(funding.tx_hash)) return FINAL("skipped", "m49_policy_mismatch");
     }
     await fs.writeFile("state/m49-offline-verification-v7.json", JSON.stringify({
-      offer_source: "supervisor_supplied_verified_offline", signature_valid: true,
+      offer_source: independent ? "independent_miner_registry_verified_offline" : "supervisor_supplied_verified_offline", signature_valid: true,
       sdk: "0.17.1", nonce: selectedNonce.toString(),
       chain_checks_complete: false,
     }) + "\n");
@@ -291,7 +291,7 @@ async function main() {
   if (!offerEntry) return FINAL("skipped", "no_matching_signed_offer");
   if (substitute) {
     await fs.writeFile("state/m49-chain-verification-v7.json", JSON.stringify({
-      offer_source: "supervisor_supplied_verified_offline", signature_valid: true,
+      offer_source: independent ? "independent_miner_registry_verified_offline" : "supervisor_supplied_verified_offline", signature_valid: true,
       chain_checks_complete: true, finalized_block: verifiedOffers.finalizedBlock.toString(),
       finalized_hash: verifiedOffers.finalizedHash, nonce_unspent: true,
       expiry_margin_blocks: (offerEntry.offer.expiry - verifiedOffers.finalizedBlock).toString(),
@@ -409,7 +409,7 @@ async function main() {
       const fs = await import("node:fs/promises");
       await fs.writeFile("state/m49-pre-escrow-v7.json", JSON.stringify({
         admission: "signed_offer_plus_live_endpoint_proof",
-        ...(process.env.FLOP_SUPPLIED_OFFER_PATH ? { offer_source: "supervisor_supplied_verified_offline" } : {}), miner, model,
+        ...(process.env.FLOP_SUPPLIED_OFFER_PATH ? { offer_source: independent ? "independent_miner_registry_verified_offline" : "supervisor_supplied_verified_offline" } : {}), miner, model,
         offer_nonce: selectedNonce.toString(), escrow_planck: escrow.toString(),
         policy_per_tx: policy.perTx.toString(), policy_daily: policy.daily.toString(),
         policy_lifetime: policy.sessionCap.toString(), gates_verified: true,
