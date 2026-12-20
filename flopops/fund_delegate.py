@@ -183,8 +183,12 @@ def main() -> int:
         store(path, state)
         print(f"FINAL|delegate_funding={state['status']}|tx={tx_hash}|block={state['block_number']}")
         return 0 if state["status"] == "funded" else 1
-    except Exception:
-        return fail("verification_or_rpc_error")
+    except Exception as exc:
+        detail = type(exc).__name__ + (": " + str(exc)[:160] if str(exc) else "")
+        if "PASSPHRASE" in detail or "SEED" in detail or "keystore" in detail.lower():
+            detail = type(exc).__name__
+        print(f"FINAL|delegate_funding=skipped|reason=verification_or_rpc_error|detail={detail}")
+        return 1
     finally:
         os.environ.pop("SESSION_KEY_SEED_HEX", None)
         os.environ.pop("WALLET_PASSPHRASE", None)
