@@ -277,7 +277,7 @@ async function main() {
   const options = {
     api, signer: delegate, miner, model, maxFlop: spendBudget, maxTokens: substitute ? 32 : 16,
     maxDurationSeconds: 1200, via: "offer", endpoint: substitute ? (independent ? independentEndpoint : M49.endpoint) : adFields.endpoint,
-    indexerUrl: OFFICIAL_INDEXER, maxFeeMultiplierRaw: exception ? V7_FEE_CEILING : substitute ? 50_000_000_000_000_000_000n : 5_000_000_000_000_000_000n,
+    indexerUrl: OFFICIAL_INDEXER, maxFeeMultiplierRaw: exception ? V7_FEE_CEILING : substitute ? BigInt(process.env.FLOP_FEE_CEILING_RAW ?? "50000000000000000000") : 5_000_000_000_000_000_000n,
   };
   const runtime = await directChain.createDirectSessionRuntime(options);
   const identity = await runtime.resolveIdentity();
