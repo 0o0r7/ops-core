@@ -54,3 +54,24 @@ def funding_gate(*, quoted_fee: int, multiplier_raw: int, spec_version: int,
     if amount <= existential_deposit:
         raise ValueError("delegate_funding_too_small")
     return bound
+
+V8_AMOUNT = 1_600_000_000_000_000_000
+V8_EXPECTED_DELEGATE = 1_892_566_783_366_889_575
+V8_MAX_FEE = 2_000_000_000_000_000_000
+
+
+def v8_funding_gate(*, quoted_fee: int, multiplier_raw: int, owner_free: int,
+                    delegate_free: int, existential_deposit: int) -> int:
+    """One bounded 1.6 FLOP top-up of the active funded delegate; reject before signing."""
+    if quoted_fee <= 0 or not 0 < multiplier_raw <= RUNTIME_FEE_MULTIPLIER_CAP:
+        raise ValueError("fee_quote_invalid")
+    bound = worst_case_funding_fee(quoted_fee, multiplier_raw)
+    if bound > V8_MAX_FEE:
+        raise ValueError("funding_fee_cap_exceeded")
+    if delegate_free != V8_EXPECTED_DELEGATE:
+        raise ValueError("delegate_balance_changed")
+    if owner_free <= V8_AMOUNT + bound + existential_deposit:
+        raise ValueError("owner_balance_insufficient")
+    if V8_AMOUNT <= existential_deposit:
+        raise ValueError("delegate_funding_too_small")
+    return bound
