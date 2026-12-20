@@ -33,10 +33,11 @@ jobs:
       - name: Install pinned SDK
         run: npm ci --prefix flopops --ignore-scripts --no-audit --no-fund
       - name: Chain feasibility gate (free when unmet)
+        id: gate
         run: |
           python3 -m pip install --disable-pip-version-check --quiet substrate-interface==1.9.0
           python3 - <<'PY'
-          import json, sys, time, urllib.request
+          import json, os, sys, time, urllib.request
           from substrateinterface import SubstrateInterface
 
           OWNER = "5CvpfskrK48MtfqmH1NQnXHfGWTRBM8Vwo4YzCkQwvKuEbfq"
@@ -65,19 +66,34 @@ jobs:
           raw = retry(lambda: sub.rpc_request("state_getStorageAt", [mkey]))["result"]
           mult = int.from_bytes(bytes.fromhex(raw[2:]), "little") if raw and raw != "0x" else 0
           print("head=%s epoch_end=%s budget=%s mult=%s" % (head, epoch_end, budget, mult / 1e18))
+          feasible = True
           if budget < MIN_OFFER_ESCROW:
+              feasible = False
               print("FINAL|mode=v8|status=waiting|reason=session_budget|budget=%s" % budget)
-              sys.exit(0)
-          if mult <= 0 or mult > SDK_FEE_CEILING_RAW:
+          elif mult <= 0 or mult > SDK_FEE_CEILING_RAW:
+              feasible = False
               print("FINAL|mode=v8|status=waiting|reason=fee_multiplier|mult_raw=%s" % mult)
-              sys.exit(0)
-          print("v8_gate=feasible")
+          if feasible:
+              print("v8_gate=feasible")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as handle:
+              handle.write("feasible=%s\n" % ("true" if feasible else "false"))
           PY
       - name: Recheck operator reply
+        if: steps.gate.outputs.feasible == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh api 'repos/flop-labs/network/issues/3771/comments?per_page=100' > "$RUNNER_TEMP/m49-comments.json"
+          set -euo pipefail
+          for attempt in 1 2 3 4 5; do
+            if gh api 'repos/flop-labs/network/issues/3771/comments?per_page=100' > "$RUNNER_TEMP/m49-comments.json" 2>/dev/null; then
+              break
+            fi
+            if [ "$attempt" = 5 ]; then
+              echo 'operator_thread_unreachable: failing closed'
+              exit 1
+            fi
+            sleep 12
+          done
           python3 - <<'PY'
           import json, os
           from pathlib import Path
@@ -87,6 +103,7 @@ jobs:
           print('operator_ad_reply=not_present; unrelated_timeout_comment_reviewed')
           PY
       - name: Discover one independent-miner candidate in-run
+        if: steps.gate.outputs.feasible == 'true'
         id: discover
         run: |
           timeout 90 python3 flopops/independent_pick.py --out "$RUNNER_TEMP" --repo-root "$GITHUB_WORKSPACE"
@@ -100,6 +117,7 @@ jobs:
               handle.write('endpoint=%s\n' % selected['endpoint'])
           PY
       - name: Materialize public supplied offer without logging its body
+        if: steps.gate.outputs.feasible == 'true'
         run: |
           python3 - <<'PY2'
           import json, os
@@ -150,6 +168,7 @@ jobs:
           PY2
       - name: Commit one-shot intent before runner execution
         id: intent
+        if: steps.gate.outputs.feasible == 'true'
         run: |
           python3 - <<'PY'
           import json, os
@@ -182,6 +201,7 @@ jobs:
           git commit -m 'state: record one-shot v8 independent-miner settlement intent'
           git push origin main
       - name: Run exact capped session once
+        if: steps.gate.outputs.feasible == 'true'
         env:
           SESSION_KEY_SEED_HEX: ${{ secrets.SESSION_KEY_SEED_HEX }}
           DID_WALLET_ADDRESS: 5CvpfskrK48MtfqmH1NQnXHfGWTRBM8Vwo4YzCkQwvKuEbfq
