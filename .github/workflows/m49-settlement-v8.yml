@@ -85,7 +85,7 @@ jobs:
           OWNER = "5CvpfskrK48MtfqmH1NQnXHfGWTRBM8Vwo4YzCkQwvKuEbfq"
           DELEGATE = "5Es3Efg7WcuH3hz6ifaACTd5dwqLztaQspbTL7p55HqyJ4r9"
           MIN_OFFER_ESCROW = 420_000_000_000_000_000
-          SDK_FEE_CEILING_RAW = 50 * 10**18
+          SDK_FEE_CEILING_RAW = 100 * 10**18
           EPOCH = 86_400
 
           def retry(fn, tries=10, delay=2.0):
@@ -256,6 +256,7 @@ jobs:
           FLOP_INDEPENDENT_ENDPOINT: ${{ steps.discover.outputs.endpoint }}
           FLOP_SUPPLIED_OFFER_PATH: ${{ runner.temp }}/m49-supplied-offer.json
           FLOP_OWNER_RESERVE_FLOOR_PLANCK: '550000000000000000'
+          FLOP_FEE_CEILING_RAW: '100000000000000000000'
         run: |
           timeout 600 node flopops/session_spend.mjs > state/m49-result-v8.json 2>/dev/null
           python3 -c "import json;print(json.dumps(json.load(open('state/m49-result-v8.json'))))"
