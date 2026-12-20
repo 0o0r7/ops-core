@@ -20,7 +20,7 @@ import urllib.request
 MODEL_HASH = "0x4f8fcb1427199f8eaeaab751b6df123366a5792d021a695223c2c78e9e2634ce"
 MODEL_ID = "qwen/qwen3-14b"
 MAX_ESCROW_PLANCK = 900_000_000_000_000_000
-MIN_V7_ESCROW_PLANCK = 500_000_000_000_000_000
+MIN_V7_ESCROW_PLANCK = int(os.environ.get("FLOP_MIN_ESCROW_PLANCK", "0"))
 EXPIRY_MARGIN_BLOCKS = 300
 RPC = "https://testnet.flop.network"
 REGISTRY = "https://flopmesh.com/api/miners?model=" + MODEL_ID
