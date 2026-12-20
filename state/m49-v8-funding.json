@@ -9,6 +9,7 @@
   "owner": "5CvpfskrK48MtfqmH1NQnXHfGWTRBM8Vwo4YzCkQwvKuEbfq",
   "quoted_fee_planck": "220632445745000000",
   "runtime_spec_version": 1014057,
-  "status": "pending",
+  "status": "broadcast_attempted",
+  "tx_hash": "0x1a3ea5a2a7e88bac16ee6f60e8194317e33c9f0bfe4d80c00fe3fbcdfab4fa31",
   "worst_case_fee_planck": "242695690319500000"
 }
