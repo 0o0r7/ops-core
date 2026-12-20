@@ -6,10 +6,16 @@ on:
     # SessionEpochLength 86400, ~22:20 UTC). Every run re-reads the chain and
     # fails closed for free while the session budget, the 50x fee ceiling or
     # the network-fee reserve is unmet; only a fully feasible window submits.
+    # Tight cadence in the post-roll race window (offers are snatched by other
+    # agents within minutes); wide cadence afterwards. Waiting runs are free.
     - cron: '17 22 * * *'
-    - cron: '47 22 * * *'
-    - cron: '17 23 * * *'
-    - cron: '47 23 * * *'
+    - cron: '31 22 * * *'
+    - cron: '45 22 * * *'
+    - cron: '59 22 * * *'
+    - cron: '13 23 * * *'
+    - cron: '27 23 * * *'
+    - cron: '41 23 * * *'
+    - cron: '55 23 * * *'
     - cron: '17 0 * * *'
     - cron: '47 0 * * *'
     - cron: '17 1 * * *'
