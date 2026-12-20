@@ -24,6 +24,7 @@ jobs:
           printf '%s' "$DID_WALLET_KEYSTORE_JSON" > "$RUNNER_TEMP/v8-wallet.json"
       - name: Prepare bounded v8 funding intent without a transaction
         env:
+          DID_PASSPHRASE: ${{ secrets.DID_PASSPHRASE }}
           SESSION_KEY_SEED_HEX: ${{ secrets.SESSION_KEY_SEED_HEX }}
         run: python3 flopops/fund_delegate.py prepare --v8 --wallet-keystore "$RUNNER_TEMP/v8-wallet.json"
       - name: Commit pending funding intent
