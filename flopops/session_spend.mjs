@@ -400,7 +400,8 @@ async function main() {
       if (exception) {
         const at = await api.at(fresh.finalizedHash);
         const account = await at.query.system.account(owner);
-        if (BigInt(account.data.free.toString()) < 3_725_000_000_000_000_000n + escrow ||
+        const ownerFloor = BigInt(process.env.FLOP_OWNER_RESERVE_FLOOR_PLANCK ?? "3725000000000000000");
+        if (BigInt(account.data.free.toString()) < ownerFloor + escrow ||
             !account.data.frozen.isZero()) {
           gateFailure = "owner_reserve_insufficient";
           throw new Error(gateFailure);
