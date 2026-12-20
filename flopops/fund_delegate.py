@@ -13,11 +13,13 @@ from substrateinterface import ExtrinsicReceipt, Keypair, KeypairType, Substrate
 
 try:
     from .credentials import wallet_decrypt
-    from .funding_policy import FUND_AMOUNT, MAX_FUNDING_FEE, V7_AMOUNT, funding_gate, v7_funding_allowed
+    from .funding_policy import (FUND_AMOUNT, MAX_FUNDING_FEE, V7_AMOUNT, V8_AMOUNT, V8_EXPECTED_DELEGATE,
+                                 V8_MAX_FEE, funding_gate, v7_funding_allowed, v8_funding_gate)
     from .funding_rpc import submit_and_wait
 except ImportError:
     from credentials import wallet_decrypt
-    from funding_policy import FUND_AMOUNT, MAX_FUNDING_FEE, V7_AMOUNT, funding_gate, v7_funding_allowed
+    from funding_policy import (FUND_AMOUNT, MAX_FUNDING_FEE, V7_AMOUNT, V8_AMOUNT, V8_EXPECTED_DELEGATE,
+                                V8_MAX_FEE, funding_gate, v7_funding_allowed, v8_funding_gate)
     from funding_rpc import submit_and_wait
 
 
