@@ -5,3 +5,4 @@
 2026-12-16T08:52:33Z|FINAL|mode=probe|chain=testnet|claim=not_attempted|balance=8510982508365363364|presence=not_attempted|spend=not_attempted|faucet_status=indexer_unavailable
 2026-12-16T08:53:52Z|FINAL|mode=grant|chain=testnet|claim=skipped|balance=8510982508365363364|presence=skipped|spend=skipped|claim_reason=claim_requires_reconciliation|presence_reason=presence_cooldown|spend_reason=endpoint_ad_missing|spend_skipped=endpoint_ad_missing
 2026-12-18T02:29:03Z|FINAL|mode=grant|chain=testnet|claim=refused|balance=7175988686114506249|presence=posted|spend=skipped|claim_reason=http_403|spend_reason=endpoint_ad_missing|spend_skipped=endpoint_ad_missing|claim_nonce=1797560933000
+2026-12-20T16:22:05Z|FINAL|mode=grant|chain=testnet|claim=skipped|balance=4155356240369506249|presence=posted|spend=skipped|claim_reason=proxy_unavailable|spend_reason=endpoint_ad_missing|spend_skipped=endpoint_ad_missing
