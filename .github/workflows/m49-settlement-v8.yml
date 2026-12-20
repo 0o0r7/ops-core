@@ -1,0 +1,213 @@
+name: m49-settlement-v8
+on:
+  workflow_dispatch: {}
+  schedule:
+    # The delegate session epoch rolls at block 1730071 (epoch_start 1643671 +
+    # SessionEpochLength 86400, ~22:20 UTC). Every run re-reads the chain and
+    # fails closed for free while the session budget, the 50x fee ceiling or
+    # the network-fee reserve is unmet; only a fully feasible window submits.
+    - cron: '17 22 * * *'
+    - cron: '47 22 * * *'
+    - cron: '17 23 * * *'
+    - cron: '47 23 * * *'
+    - cron: '17 0 * * *'
+    - cron: '47 0 * * *'
+    - cron: '17 1 * * *'
+    - cron: '47 1 * * *'
+    - cron: '17 2 * * *'
+permissions:
+  contents: write
+concurrency:
+  group: m49-v8-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  settlement:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install pinned SDK
+        run: npm ci --prefix flopops --ignore-scripts --no-audit --no-fund
+      - name: Chain feasibility gate (free when unmet)
+        run: |
+          python3 -m pip install --disable-pip-version-check --quiet substrate-interface==1.9.0
+          python3 - <<'PY'
+          import json, sys, urllib.request
+          from substrateinterface import SubstrateInterface
+
+          OWNER = "5CvpfskrK48MtfqmH1NQnXHfGWTRBM8Vwo4YzCkQwvKuEbfq"
+          DELEGATE = "5Es3Efg7WcuH3hz6ifaACTd5dwqLztaQspbTL7p55HqyJ4r9"
+          MIN_OFFER_ESCROW = 420_000_000_000_000_000
+          SDK_FEE_CEILING_RAW = 50 * 10**18
+          EPOCH = 86_400
+
+          sub = SubstrateInterface(url="https://testnet.flop.network/")
+          head = int(sub.rpc_request("chain_getHeader", [])["result"]["number"], 16)
+          s = sub.query("FlopSessionKeys", "Sessions", params=[OWNER, DELEGATE]).value
+          epoch_end = int(s["epoch_start"]) + EPOCH
+          budget = int(s["daily_cap"]) if head >= epoch_end else int(s["daily_cap"]) - int(s["epoch_spent"])
+          from substrateinterface.utils.hasher import xxh128
+          mkey = "0x" + (xxh128(b"TransactionPayment") + xxh128(b"NextFeeMultiplier")).hex()
+          raw = sub.rpc_request("state_getStorageAt", [mkey])["result"]
+          mult = int.from_bytes(bytes.fromhex(raw[2:]), "little") if raw and raw != "0x" else 0
+          print("head=%s epoch_end=%s budget=%s mult=%s" % (head, epoch_end, budget, mult / 1e18))
+          if budget < MIN_OFFER_ESCROW:
+              print("FINAL|mode=v8|status=waiting|reason=session_budget|budget=%s" % budget)
+              sys.exit(0)
+          if mult <= 0 or mult > SDK_FEE_CEILING_RAW:
+              print("FINAL|mode=v8|status=waiting|reason=fee_multiplier|mult_raw=%s" % mult)
+              sys.exit(0)
+          print("v8_gate=feasible")
+          PY
+      - name: Recheck operator reply
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api 'repos/flop-labs/network/issues/3771/comments?per_page=100' > "$RUNNER_TEMP/m49-comments.json"
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          rows = json.loads((Path(os.environ['RUNNER_TEMP']) / 'm49-comments.json').read_text())
+          if [row['id'] for row in rows] != [7767575362, 7810035732]:
+              raise SystemExit('Operator thread changed: review before execution')
+          print('operator_ad_reply=not_present; unrelated_timeout_comment_reviewed')
+          PY
+      - name: Discover one independent-miner candidate in-run
+        id: discover
+        run: |
+          timeout 90 python3 flopops/independent_pick.py --out "$RUNNER_TEMP" --repo-root "$GITHUB_WORKSPACE"
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          selected = json.loads((Path(os.environ['RUNNER_TEMP']) / 'm49-selected.json').read_text())
+          output = os.environ['GITHUB_OUTPUT']
+          with open(output, 'a') as handle:
+              handle.write('miner=%s\n' % selected['miner'])
+              handle.write('endpoint=%s\n' % selected['endpoint'])
+          PY
+      - name: Materialize public supplied offer without logging its body
+        run: |
+          python3 - <<'PY2'
+          import json, os
+          from pathlib import Path
+          temp = Path(os.environ['RUNNER_TEMP'])
+          value = (temp / 'm49-supplied-offer.json').read_text()
+          selected = json.loads((temp / 'm49-selected.json').read_text())
+          if len(value.encode()) > 65536:
+              raise SystemExit('Supplied offer input too large')
+          document = json.loads(value)
+          rows = document.get('data') if isinstance(document, dict) else None
+          if not isinstance(rows, list) or not 1 <= len(rows) <= 100:
+              raise SystemExit('One to one hundred signed offer rows are required')
+          attempted = set()
+          for path in Path('state').glob('m49-attempt*.json'):
+              try:
+                  attempted.add(str(json.loads(path.read_text()).get('offer_nonce') or ''))
+              except (OSError, ValueError):
+                  continue
+          kept = []
+          for row in rows:
+              offer = row.get('offer', {})
+              nonce = offer.get('nonce')
+              escrow = offer.get('minEscrow')
+              if not isinstance(nonce, str) or not nonce.isascii() or not nonce.isdecimal() or nonce != str(int(nonce)) or not isinstance(escrow, str) or not escrow.isdecimal():
+                  raise SystemExit('Offer nonce and escrow must be decimal strings')
+              if not 0 < int(escrow) <= 900000000000000000:
+                  raise SystemExit('Offer escrow exceeds the registered per-transaction cap')
+              if nonce in attempted:
+                  continue
+              kept.append(row)
+          if not kept:
+              raise SystemExit('Every signed offer candidate was already attempted')
+          offer = kept[0].get('offer', {})
+          nonce = offer.get('nonce')
+          escrow = str(int(offer.get('minEscrow')))
+          if selected.get('nonce') != nonce or selected.get('escrow_planck') != escrow:
+              raise SystemExit('Selected candidate does not match the signed offer row')
+          if not str(selected.get('endpoint', '')).startswith('https://'):
+              raise SystemExit('Selected endpoint must be an HTTPS registry endpoint')
+          if selected.get('miner') != offer.get('miner'):
+              raise SystemExit('Selected miner does not match the signed offer row')
+          (temp / 'm49-supplied-offer.json').write_text(json.dumps({'data': kept}))
+          (temp / 'm49-selected.json').write_text(json.dumps({
+              'nonce': nonce, 'escrow_planck': escrow,
+              'miner': selected.get('miner'), 'endpoint': selected.get('endpoint'),
+          }))
+          PY2
+      - name: Commit one-shot intent before runner execution
+        id: intent
+        run: |
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          selected = json.loads((Path(os.environ['RUNNER_TEMP']) / 'm49-selected.json').read_text())
+          run_id = os.environ['GITHUB_RUN_ID']
+          intent_path = Path('state/m49-attempt-v8.json')
+          if intent_path.exists():
+              prior = json.loads(intent_path.read_text())
+              if prior.get('tx_hash') or prior.get('settlement_recorded'):
+                  raise SystemExit('The one-shot v8 attempt was already consumed by a transaction')
+              result_path = Path('state/m49-result-v8.json')
+              if result_path.exists():
+                  status = json.loads(result_path.read_text()).get('status')
+                  if status not in (None, 'skipped', 'failed'):
+                      raise SystemExit('v8 result %s requires reconciliation before a retry' % status)
+          record = {
+            'run_id': run_id,
+            'status': 'reconciliation_required', 'offer_nonce': selected['nonce'],
+            'escrow_planck': selected['escrow_planck'],
+            'admission': 'signed_offer_plus_live_endpoint_proof',
+            'offer_source': 'independent_miner_registry_verified_offline',
+            'previous_attempt_reconciliation': 'state/m49-v7-reconciliation.json'
+          }
+          intent_path.write_text(json.dumps(record) + '\n')
+          PY
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add -f state/m49-attempt-v8.json
+          git commit -m 'state: record one-shot v8 independent-miner settlement intent'
+          git push origin main
+      - name: Run exact capped session once
+        env:
+          SESSION_KEY_SEED_HEX: ${{ secrets.SESSION_KEY_SEED_HEX }}
+          DID_WALLET_ADDRESS: 5CvpfskrK48MtfqmH1NQnXHfGWTRBM8Vwo4YzCkQwvKuEbfq
+          FLOP_MODEL_ID: qwen/qwen3-14b
+          FLOP_V7_FUNDED: 'false'
+          FLOP_M49_OFFER_PROOF: 'true'
+          FLOP_INDEPENDENT: '1'
+          FLOP_MINER_ACCOUNT: ${{ steps.discover.outputs.miner }}
+          FLOP_INDEPENDENT_MINER: ${{ steps.discover.outputs.miner }}
+          FLOP_INDEPENDENT_ENDPOINT: ${{ steps.discover.outputs.endpoint }}
+          FLOP_SUPPLIED_OFFER_PATH: ${{ runner.temp }}/m49-supplied-offer.json
+          FLOP_OWNER_RESERVE_FLOOR_PLANCK: '550000000000000000'
+        run: |
+          timeout 600 node flopops/session_spend.mjs > state/m49-result-v8.json 2>/dev/null
+          python3 -c "import json;print(json.dumps(json.load(open('state/m49-result-v8.json'))))"
+      - name: Preserve sanitized evidence
+        if: always() && steps.intent.outcome == 'success'
+        run: |
+          if [ ! -f state/m49-attempt-v8.json ]; then exit 0; fi
+          if [ ! -s state/m49-result-v8.json ]; then
+            python3 - <<'PY'
+          import json
+          from pathlib import Path
+          Path('state/m49-result-v8.json').write_text(json.dumps({'status':'unknown',
+              'reason':'runner_ended_without_final', 'admission':'signed_offer_plus_live_endpoint_proof'}) + '\n')
+          PY
+          fi
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add -f state/m49-result-v8.json state/m49-attempt-v8.json
+          for extra in state/m49-pre-escrow-v7.json state/m49-chain-verification-v8.json state/m49-offline-verification-v8.json; do
+            if [ -f "$extra" ]; then git add -f "$extra"; fi
+          done
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m 'state: record sanitized v8 settlement result'
+          git push origin main
+      - name: Remove public input temporary file
+        if: always()
+        run: rm -f -- "$RUNNER_TEMP/m49-supplied-offer.json" "$RUNNER_TEMP/m49-selected.json"
