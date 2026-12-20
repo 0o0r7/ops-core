@@ -49,16 +49,20 @@ def main() -> int:
     parser.add_argument("stage", choices=("prepare", "sign", "mark", "submit"))
     parser.add_argument("--wallet-keystore", type=Path, required=True)
     parser.add_argument("--v7", action="store_true", help="Use the one-time v7 top-up policy")
+    parser.add_argument("--v8", action="store_true", help="Use the one-time v8 delegate top-up policy")
     args = parser.parse_args()
-    path = Path("state/m49-v7-funding.json") if args.v7 else STATE
-    amount = V7_AMOUNT if args.v7 else FUND_AMOUNT
+    if args.v7 and args.v8:
+        return fail("v7_and_v8_are_exclusive")
+    path = (Path("state/m49-v7-funding.json") if args.v7
+            else Path("state/m49-v8-funding.json") if args.v8 else STATE)
+    amount = V8_AMOUNT if args.v8 else V7_AMOUNT if args.v7 else FUND_AMOUNT
     prior = json.loads(path.read_text()) if path.exists() else None
     if args.stage == "prepare" and path.exists():
         return fail("funding_attempt_already_exists")
     expected = {"sign": ("pending",), "mark": ("signed", "transport_reconciled_no_broadcast"),
                 "submit": ("broadcast_attempted",)}
     binding = {}
-    if args.v7:
+    if args.v7 or args.v8:
         run = os.environ.get("GITHUB_RUN_ID", "")
         attempt = os.environ.get("GITHUB_RUN_ATTEMPT", "")
         if not run.isdecimal() or attempt != "1" or os.environ.get("GITHUB_REF") != "refs/heads/main":
@@ -66,7 +70,7 @@ def main() -> int:
         binding = {"funding_run_id": run, "funding_run_attempt": attempt}
         if prior and any(prior.get(k) != v for k, v in binding.items()):
             return fail("funding_resume_prohibited")
-        if not v7_funding_allowed(json.loads(STATE.read_text()), json.loads(REGISTRATION.read_text()), GENESIS):
+        if args.v7 and not v7_funding_allowed(json.loads(STATE.read_text()), json.loads(REGISTRATION.read_text()), GENESIS):
             return fail("v7_previous_funding_or_registration_invalid")
         expected["mark"] = ("signed",)
     if args.stage != "prepare" and (not prior or prior.get("status") not in expected[args.stage]):
@@ -100,7 +104,7 @@ def main() -> int:
         if substrate.chain != "FLOP Testnet" or substrate.get_block_hash(0) != GENESIS:
             return fail("chain_identity_mismatch")
         spec_version = int(substrate.runtime_version)
-        head = substrate.get_chain_finalised_head() if args.v7 else None
+        head = substrate.get_chain_finalised_head() if (args.v7 or args.v8) else None
         multiplier_raw = int(substrate.query("TransactionPayment", "NextFeeMultiplier", block_hash=head).value)
         existential_deposit = int(substrate.get_constant("Balances", "ExistentialDeposit").value)
         owner_before = free_balance(substrate, owner.ss58_address, head)
@@ -108,7 +112,7 @@ def main() -> int:
         call = substrate.compose_call("Balances", "transfer_keep_alive", {
             "dest": delegate.ss58_address, "value": amount,
         })
-        if args.v7:
+        if args.v7 or args.v8:
             # Pin query_info and the multiplier to the same finalized block.
             # Like get_payment_info, use an inert signature for the size estimate.
             probe = substrate.create_signed_extrinsic(call=call, keypair=owner, signature="0x" + "00" * 64)
@@ -119,9 +123,14 @@ def main() -> int:
         else:
             quote = substrate.get_payment_info(call=call, keypair=owner)
         quoted_fee = int(quote["partialFee"])
-        bound = funding_gate(quoted_fee=quoted_fee, multiplier_raw=multiplier_raw,
-                             spec_version=spec_version, owner_free=owner_before,
-                             delegate_free=delegate_before, existential_deposit=existential_deposit, v7=args.v7)
+        if args.v8:
+            bound = v8_funding_gate(quoted_fee=quoted_fee, multiplier_raw=multiplier_raw,
+                                    owner_free=owner_before, delegate_free=delegate_before,
+                                    existential_deposit=existential_deposit)
+        else:
+            bound = funding_gate(quoted_fee=quoted_fee, multiplier_raw=multiplier_raw,
+                                 spec_version=spec_version, owner_free=owner_before,
+                                 delegate_free=delegate_before, existential_deposit=existential_deposit, v7=args.v7)
         if prior and (prior.get("owner") != owner.ss58_address
                       or prior.get("delegate") != delegate.ss58_address
                       or prior.get("amount_planck") != str(amount)):
@@ -148,7 +157,7 @@ def main() -> int:
         if tx_hash != prior.get("tx_hash"):
             return fail("signed_transaction_changed")
 
-        if args.v7:
+        if args.v7 or args.v8:
             # A crash or timeout must leave no locally reusable submission state.
             store(path, {**prior, "status": "reconciliation_required"})
         block_hash = submit_and_wait(substrate, extrinsic, tx_hash)
@@ -164,9 +173,9 @@ def main() -> int:
         state = {**prior, "status": "funded", "tx_hash": tx_hash,
                  "block_number": substrate.get_block_number(block_hash),
                  "owner_fee_paid_planck": str(fee_paid), "delegate_free_planck": str(delegate_after)}
-        if fee_paid < 0 or fee_paid > MAX_FUNDING_FEE or delegate_after != delegate_before + amount:
+        if fee_paid < 0 or fee_paid > (V8_MAX_FEE if args.v8 else MAX_FUNDING_FEE) or delegate_after != delegate_before + amount:
             state["status"] = "reconciliation_required"
-        if args.v7:
+        if args.v7 or args.v8:
             state.update(owner_free_planck=str(owner_after), delegate_before_planck=str(delegate_before),
                          owner_before_planck=str(owner_before), finalized_hash=block_hash)
         store(path, state)
