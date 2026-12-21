@@ -90,7 +90,19 @@ PY
   commit_state "intent attempt$ATTEMPTS"
   NONCE=$(python3 -c "import json;print(json.load(open('state/m49-attempt-v8.json'))['offer_nonce'])")
   log "attempt $ATTEMPTS nonce=$NONCE"
-  timeout 600 node flopops/session_spend.mjs > state/m49-result-v8.json 2>/dev/null
+  env SESSION_KEY_SEED_HEX="$SESSION_KEY_SEED_HEX" \
+      DID_WALLET_ADDRESS=5CvpfskrK48MtfqmH1NQnXHfGWTRBM8Vwo4YzCkQwvKuEbfq \
+      FLOP_MODEL_ID=qwen/qwen3-14b \
+      FLOP_V7_FUNDED=false \
+      FLOP_M49_OFFER_PROOF=true \
+      FLOP_INDEPENDENT=1 \
+      FLOP_MINER_ACCOUNT="$MINER" \
+      FLOP_INDEPENDENT_MINER="$MINER" \
+      FLOP_INDEPENDENT_ENDPOINT="$ENDPOINT" \
+      FLOP_SUPPLIED_OFFER_PATH="$RUNNER_TEMP/m49-supplied-offer.json" \
+      FLOP_OWNER_RESERVE_FLOOR_PLANCK=550000000000000000 \
+      FLOP_FEE_CEILING_RAW=100000000000000000000 \
+      timeout 600 node flopops/session_spend.mjs > state/m49-result-v8.json 2>/dev/null
   if [ ! -s state/m49-result-v8.json ]; then
     python3 -c "import json;from pathlib import Path;Path('state/m49-result-v8.json').write_text(json.dumps({'status':'unknown','reason':'hunter_runner_ended_without_final','admission':'signed_offer_plus_live_endpoint_proof'})+'\n')"
   fi
