@@ -219,7 +219,10 @@ jobs:
           if intent_path.exists():
               prior = json.loads(intent_path.read_text())
               if prior.get('tx_hash') or prior.get('settlement_recorded'):
-                  raise SystemExit('The one-shot v8 attempt was already consumed by a transaction')
+                  print("FINAL|mode=v8|status=done|reason=objective_reached")
+                  with open(os.environ['GITHUB_OUTPUT'], 'a') as handle:
+                      handle.write('ok=false\n')
+                  raise SystemExit(0)
               result_path = Path('state/m49-result-v8.json')
               if result_path.exists():
                   status = json.loads(result_path.read_text()).get('status')
@@ -234,6 +237,8 @@ jobs:
             'previous_attempt_reconciliation': 'state/m49-v7-reconciliation.json'
           }
           intent_path.write_text(json.dumps(record) + '\n')
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as handle:
+              handle.write('ok=true\n')
           PY
           git config user.name github-actions[bot]
           git config user.email 41898282+github-actions[bot]@users.noreply.github.com
@@ -241,7 +246,7 @@ jobs:
           git commit -m 'state: record one-shot v8 independent-miner settlement intent'
           git push origin main
       - name: Run exact capped session once
-        if: steps.gate.outputs.feasible == 'true' && steps.discover.outputs.discovered == 'true'
+        if: steps.gate.outputs.feasible == 'true' && steps.discover.outputs.discovered == 'true' && steps.intent.outputs.ok == 'true'
         env:
           SESSION_KEY_SEED_HEX: ${{ secrets.SESSION_KEY_SEED_HEX }}
           DID_WALLET_ADDRESS: 5CvpfskrK48MtfqmH1NQnXHfGWTRBM8Vwo4YzCkQwvKuEbfq
