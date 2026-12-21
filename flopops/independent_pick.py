@@ -15,57 +15,79 @@ import argparse
 import json
 import os
 import sys
-import random
-import time
 import urllib.request
 
 MODEL_HASH = "0x4f8fcb1427199f8eaeaab751b6df123366a5792d021a695223c2c78e9e2634ce"
 MODEL_ID = "qwen/qwen3-14b"
 MAX_ESCROW_PLANCK = 900_000_000_000_000_000
-MIN_V7_ESCROW_PLANCK = int(os.environ.get("FLOP_MIN_ESCROW_PLANCK", "0"))
+MIN_V7_ESCROW_PLANCK = 500_000_000_000_000_000
 EXPIRY_MARGIN_BLOCKS = 300
 RPC = "https://testnet.flop.network"
 REGISTRY = "https://flopmesh.com/api/miners?model=" + MODEL_ID
 MAILBOX = "https://mailbox.testnet.flop.network/api/session-offers"
 
 
-def get_json(url, timeout=25, attempts=5):
-    """Fetch JSON with bounded retries: discovery must survive transient 5xx/502."""
-    last_error = None
-    for attempt in range(attempts):
-        request = urllib.request.Request(url, headers={"User-Agent": "ops-core-independent-pick"})
-        try:
-            with urllib.request.urlopen(request, timeout=timeout) as response:
-                return json.loads(response.read(2_000_000))
-        except urllib.error.HTTPError as exc:
-            last_error = exc
-            if exc.code < 500 and exc.code != 429:
-                raise
-        except (urllib.error.URLError, TimeoutError, OSError) as exc:
-            last_error = exc
-        if attempt + 1 < attempts:
-            time.sleep(min(30, 5 * (2 ** attempt) + random.randint(0, 5)))
-    raise last_error
+def get_json(url, timeout=25):
+    request = urllib.request.Request(url, headers={"User-Agent": "ops-core-independent-pick"})
+    with urllib.request.urlopen(request, timeout=timeout) as response:
+        return json.loads(response.read(2_000_000))
 
 
-def chain_head(attempts=4):
-    """Finalized-head lookup with bounded retries; a blip here must not kill the run."""
-    last_error = None
-    for attempt in range(attempts):
-        request = urllib.request.Request(
-            RPC, data=json.dumps({"jsonrpc": "2.0", "id": 1, "method": "chain_getHeader",
-                                  "params": []}).encode(),
-            headers={"Content-Type": "application/json"})
-        try:
-            with urllib.request.urlopen(request, timeout=25) as response:
-                payload = json.loads(response.read(65536))
-            return int(payload["result"]["number"], 16)
-        except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError,
-                OSError, KeyError, ValueError) as exc:
-            last_error = exc
-            if attempt + 1 < attempts:
-                time.sleep(min(20, 4 * (2 ** attempt) + random.randint(0, 4)))
-    raise last_error
+def chain_head():
+    request = urllib.request.Request(
+        RPC, data=json.dumps({"jsonrpc": "2.0", "id": 1, "method": "chain_getHeader",
+                              "params": []}).encode(),
+        headers={"Content-Type": "application/json"})
+    with urllib.request.urlopen(request, timeout=25) as response:
+        payload = json.loads(response.read(65536))
+    return int(payload["result"]["number"], 16)
+
+
+def capacity_fits(head, miner):
+    """Mirror the SDK's readMinerCapacity/minerCapacity: does this miner have free
+    capacity for one more session reservation at the finalized head?"""
+    try:
+        from substrateinterface import SubstrateInterface
+    except ImportError:
+        return True  # dependency missing upstream: keep old behaviour, runner re-checks
+    try:
+        sub = SubstrateInterface(url=RPC)
+        block = sub.get_block_number(sub.get_block_hash(head))
+    except Exception:
+        return True  # RPC hiccup: keep old behaviour, runner re-checks
+    try:
+        pending = sub.query("HwCalibration", "RecoveryRenewals", params=[miner], block_hash=head).value
+        pending = bool(pending) and getattr(pending, "isSome", bool(pending))
+        lease = int(sub.get_constant("HwCalibration", "CalibrationLeaseBlocks").value)
+        caps = sub.query("HwCalibration", "BenchmarkBurstCaps", params=[miner], block_hash=head).value
+        rate_raw = sub.query("ComputeChannel", "MinerCapacityReservationRate", params=[miner], block_hash=head).value
+        res = sub.query("ComputeChannel", "MinerCapacityReservations", params=[miner], block_hash=head).value
+        max_res = sub.get_constant("ComputeChannel", "MaxCapacityReservationsPerMiner").value
+    except Exception:
+        return True  # unknown runtime shape: keep old behaviour, runner re-checks
+    def f(value, camel, snake):
+        if value is None:
+            return None
+        if isinstance(value, dict):
+            return value.get(camel, value.get(snake))
+        return value
+    cap_raw = f(caps, "capGflopsPerSec", "cap_gflops_per_sec")
+    accepted = f(caps, "acceptedAt", "accepted_at")
+    cap = 0
+    if not pending and cap_raw is not None and accepted is not None:
+        at = block + 30  # CAPACITY_INCLUSION_MARGIN_BLOCKS
+        if (at - accepted if at > accepted else 0) < lease:
+            cap = int(cap_raw)
+    rate = int(rate_raw) if rate_raw else cap
+    live = [r for r in (res or []) if int(f(r, "lapsesAt", "lapses_at") or 0) > block]
+    reserved = sum(int(f(r, "rateGnPerSec", "rate_gn_per_sec") or 0) for r in live)
+    if cap == 0 or rate == 0:
+        return False
+    if reserved + rate > cap:
+        return False
+    if max_res and len(live) >= int(max_res):
+        return False
+    return True
 
 
 def attempted_nonces(repo_root):
@@ -84,18 +106,6 @@ def attempted_nonces(repo_root):
         except (OSError, ValueError):
             continue
     return nonces
-
-
-def offer_priority(candidate):
-    """Compare actual escrow exposure for the same workload and route.
-
-    Below the policy floor, lower advertised minima save nothing. Prefer fewer
-    observed open failures, then more settlements and a longer expiry margin.
-    These public hints never replace finalized admission or exact fee quotes.
-    """
-    return (max(candidate["escrow"], MIN_V7_ESCROW_PLANCK),
-            candidate["open_failed"], -candidate["settled"],
-            -int(candidate["row"]["offer"]["expiry"]))
 
 
 def main():
@@ -155,8 +165,18 @@ def main():
     if not candidates:
         print("independent_pick=no_candidate")
         return 1
-    candidates.sort(key=offer_priority)
+    fits_cache = {}
+    for candidate in candidates:
+        miner = candidate["miner"]
+        if miner not in fits_cache:
+            fits_cache[miner] = capacity_fits(head, miner)
+        candidate["fits"] = fits_cache[miner]
+    # Prefer miners with free capacity: a full-capacity miner fails the runner's
+    # capacity gate after the expensive verification stages.
+    candidates.sort(key=lambda c: (not c["fits"], c["escrow"], c["open_failed"]))
     chosen = candidates[0]
+    print("independent_pick=capacity fits=%s chosen=%s of=%d" % (
+        chosen["fits"], chosen["miner"][:12], sum(1 for v in fits_cache.values() if v)))
     escrow_planck = max(chosen["escrow"], MIN_V7_ESCROW_PLANCK)
     if escrow_planck > MAX_ESCROW_PLANCK:
         print("independent_pick=escrow_cap_exceeded")
