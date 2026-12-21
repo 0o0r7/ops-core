@@ -449,6 +449,10 @@ async function main() {
       const reserve = BigInt(openInfo.partialFee.toString()) + BigInt(timeoutInfo.partialFee.toString());
       const free = BigInt(accountInfo.data.free.toString());
       const existential = BigInt(api.consts.balances.existentialDeposit.toString());
+      console.log("GATE|reserve=" + reserve.toString() + "|free=" + free.toString()
+        + "|existential=" + existential.toString()
+        + "|open_partial=" + openInfo.partialFee.toString()
+        + "|timeout_partial=" + timeoutInfo.partialFee.toString());
       if (free <= existential || reserve * 11n > (free - existential) * 10n) {
         gateFailure = "network_fee_recovery_reserve_insufficient";
         throw new Error(gateFailure);
