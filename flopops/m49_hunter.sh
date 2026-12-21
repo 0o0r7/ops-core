@@ -118,6 +118,10 @@ PY
       exit 0 ;;
     skipped|failed)
       sleep 150 ;;
+    unknown)
+      # Timeout-kill mid-attempt: nonce/limit gates protect the retry; keep hunting.
+      log "unknown outcome; retrying after cooldown"
+      sleep 240 ;;
     *)
       log "status=$RESULT_STATUS requires reconciliation; stopping"
       exit 1 ;;
