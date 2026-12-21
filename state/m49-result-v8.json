@@ -1,1 +1,1 @@
-{"status":"skipped","reason":"endpoint_ad_missing"}
+{"admission":"signed_offer_plus_live_endpoint_proof","offer_source":"independent_miner_registry_verified_offline","status":"skipped","reason":"offer_unavailable","sdk_error":"supplied_offer_nonce_missing_or_duplicate"}
