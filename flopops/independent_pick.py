@@ -27,6 +27,18 @@ REGISTRY = "https://flopmesh.com/api/miners?model=" + MODEL_ID
 MAILBOX = "https://mailbox.testnet.flop.network/api/session-offers"
 
 
+def offer_priority(candidate):
+    """Compare actual escrow exposure for the same workload and route.
+
+    Below the policy floor, lower advertised minima save nothing. Prefer fewer
+    observed open failures, then more settlements and a longer expiry margin.
+    These public hints never replace finalized admission or exact fee quotes.
+    """
+    return (max(candidate["escrow"], MIN_V7_ESCROW_PLANCK),
+            candidate["open_failed"], -candidate["settled"],
+            -int(candidate["row"]["offer"]["expiry"]))
+
+
 def get_json(url, timeout=25):
     request = urllib.request.Request(url, headers={"User-Agent": "ops-core-independent-pick"})
     with urllib.request.urlopen(request, timeout=timeout) as response:
