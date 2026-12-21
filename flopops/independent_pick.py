@@ -15,6 +15,8 @@ import argparse
 import json
 import os
 import sys
+import random
+import time
 import urllib.request
 
 MODEL_HASH = "0x4f8fcb1427199f8eaeaab751b6df123366a5792d021a695223c2c78e9e2634ce"
@@ -27,20 +29,43 @@ REGISTRY = "https://flopmesh.com/api/miners?model=" + MODEL_ID
 MAILBOX = "https://mailbox.testnet.flop.network/api/session-offers"
 
 
-def get_json(url, timeout=25):
-    request = urllib.request.Request(url, headers={"User-Agent": "ops-core-independent-pick"})
-    with urllib.request.urlopen(request, timeout=timeout) as response:
-        return json.loads(response.read(2_000_000))
+def get_json(url, timeout=25, attempts=5):
+    """Fetch JSON with bounded retries: discovery must survive transient 5xx/502."""
+    last_error = None
+    for attempt in range(attempts):
+        request = urllib.request.Request(url, headers={"User-Agent": "ops-core-independent-pick"})
+        try:
+            with urllib.request.urlopen(request, timeout=timeout) as response:
+                return json.loads(response.read(2_000_000))
+        except urllib.error.HTTPError as exc:
+            last_error = exc
+            if exc.code < 500 and exc.code != 429:
+                raise
+        except (urllib.error.URLError, TimeoutError, OSError) as exc:
+            last_error = exc
+        if attempt + 1 < attempts:
+            time.sleep(min(30, 5 * (2 ** attempt) + random.randint(0, 5)))
+    raise last_error
 
 
-def chain_head():
-    request = urllib.request.Request(
-        RPC, data=json.dumps({"jsonrpc": "2.0", "id": 1, "method": "chain_getHeader",
-                              "params": []}).encode(),
-        headers={"Content-Type": "application/json"})
-    with urllib.request.urlopen(request, timeout=25) as response:
-        payload = json.loads(response.read(65536))
-    return int(payload["result"]["number"], 16)
+def chain_head(attempts=4):
+    """Finalized-head lookup with bounded retries; a blip here must not kill the run."""
+    last_error = None
+    for attempt in range(attempts):
+        request = urllib.request.Request(
+            RPC, data=json.dumps({"jsonrpc": "2.0", "id": 1, "method": "chain_getHeader",
+                                  "params": []}).encode(),
+            headers={"Content-Type": "application/json"})
+        try:
+            with urllib.request.urlopen(request, timeout=25) as response:
+                payload = json.loads(response.read(65536))
+            return int(payload["result"]["number"], 16)
+        except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError,
+                OSError, KeyError, ValueError) as exc:
+            last_error = exc
+            if attempt + 1 < attempts:
+                time.sleep(min(20, 4 * (2 ** attempt) + random.randint(0, 4)))
+    raise last_error
 
 
 def attempted_nonces(repo_root):
