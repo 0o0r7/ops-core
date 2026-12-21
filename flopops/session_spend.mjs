@@ -223,9 +223,10 @@ async function main() {
   stage = "chain";
   // The RPC load balancer intermittently hands out a node whose genesisHash differs
   // from the pinned one; verify identity per connection and retry with a fresh
-  // connection a bounded number of times before giving up.
+  // connection a bounded number of times before falling back to the HTTPS pool.
   let genesisVerified = false;
-  for (let chainAttempt = 0; chainAttempt < 3 && !genesisVerified; chainAttempt++) {
+  for (let chainAttempt = 0; chainAttempt < 5 && !genesisVerified; chainAttempt++) {
+    if (chainAttempt > 0) await new Promise((resolveTimer) => setTimeout(resolveTimer, 3_000));
     provider = new apiModule.WsProvider(TESTNET_RPC, false, {}, 30_000);
     api = new apiModule.ApiPromise({ provider, noInitWarn: true });
     let connectTimer;
@@ -240,12 +241,20 @@ async function main() {
         }),
       ]);
     } catch (error) {
-      if (chainAttempt === 2) throw error;
+      if (chainAttempt === 4) break;
       continue;
     } finally { clearTimeout(connectTimer); }
     genesisVerified = api.genesisHash.toHex().toLowerCase() === TESTNET_GENESIS;
-    if (!genesisVerified && chainAttempt === 2) return FINAL("skipped", "chain_identity_mismatch");
-    if (!genesisVerified) { try { await api.disconnect(); } catch { /* already down */ } }
+    if (!genesisVerified && chainAttempt < 4) { try { await api.disconnect(); } catch { /* already down */ } }
+  }
+  if (!genesisVerified) {
+    // Last resort: the HTTPS endpoint serves the same genesis from a different node
+    // pool. The pre-session flow is query-only and HttpProvider emulates the
+    // subscription surface the runtime needs; if even this genesis disagrees with
+    // the pinned hash the attempt must stop.
+    provider = new apiModule.HttpProvider("https://testnet.flop.network/");
+    api = await apiModule.ApiPromise.create({ provider, noInitWarn: true });
+    if (api.genesisHash.toHex().toLowerCase() !== TESTNET_GENESIS) return FINAL("skipped", "chain_identity_mismatch");
   }
 
   stage = "session";
