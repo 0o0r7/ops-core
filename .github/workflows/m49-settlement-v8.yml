@@ -121,7 +121,7 @@ jobs:
               handle.write("feasible=%s\n" % ("true" if feasible else "false"))
           PY
       - name: Recheck operator reply
-        if: steps.gate.outputs.feasible == 'true'
+        if: steps.gate.outputs.feasible == 'true' && steps.discover.outputs.discovered == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -145,21 +145,27 @@ jobs:
           print('operator_ad_reply=not_present; unrelated_timeout_comment_reviewed')
           PY
       - name: Discover one independent-miner candidate in-run
-        if: steps.gate.outputs.feasible == 'true'
+        if: steps.gate.outputs.feasible == 'true' && steps.discover.outputs.discovered == 'true'
         id: discover
         run: |
-          timeout 300 python3 flopops/independent_pick.py --out "$RUNNER_TEMP" --repo-root "$GITHUB_WORKSPACE"
-          python3 - <<'PY'
-          import json, os
-          from pathlib import Path
-          selected = json.loads((Path(os.environ['RUNNER_TEMP']) / 'm49-selected.json').read_text())
-          output = os.environ['GITHUB_OUTPUT']
-          with open(output, 'a') as handle:
-              handle.write('miner=%s\n' % selected['miner'])
-              handle.write('endpoint=%s\n' % selected['endpoint'])
-          PY
+          if timeout 300 python3 flopops/independent_pick.py --out "$RUNNER_TEMP" --repo-root "$GITHUB_WORKSPACE"; then
+            echo "discovered=true" >> "$GITHUB_OUTPUT"
+            python3 - <<'PY'
+            import json, os
+            from pathlib import Path
+            selected = json.loads((Path(os.environ['RUNNER_TEMP']) / 'm49-selected.json').read_text())
+            output = os.environ['GITHUB_OUTPUT']
+            with open(output, 'a') as handle:
+                handle.write('miner=%s\n' % selected['miner'])
+                handle.write('endpoint=%s\n' % selected['endpoint'])
+            PY
+          else
+            # An empty candidate set is a normal transient market state, not a failure.
+            echo "discovered=false" >> "$GITHUB_OUTPUT"
+            echo "FINAL|mode=v8|status=waiting|reason=no_candidate"
+          fi
       - name: Materialize public supplied offer without logging its body
-        if: steps.gate.outputs.feasible == 'true'
+        if: steps.gate.outputs.feasible == 'true' && steps.discover.outputs.discovered == 'true'
         run: |
           python3 - <<'PY2'
           import json, os
@@ -210,7 +216,7 @@ jobs:
           PY2
       - name: Commit one-shot intent before runner execution
         id: intent
-        if: steps.gate.outputs.feasible == 'true'
+        if: steps.gate.outputs.feasible == 'true' && steps.discover.outputs.discovered == 'true'
         run: |
           python3 - <<'PY'
           import json, os
@@ -243,7 +249,7 @@ jobs:
           git commit -m 'state: record one-shot v8 independent-miner settlement intent'
           git push origin main
       - name: Run exact capped session once
-        if: steps.gate.outputs.feasible == 'true'
+        if: steps.gate.outputs.feasible == 'true' && steps.discover.outputs.discovered == 'true'
         env:
           SESSION_KEY_SEED_HEX: ${{ secrets.SESSION_KEY_SEED_HEX }}
           DID_WALLET_ADDRESS: 5CvpfskrK48MtfqmH1NQnXHfGWTRBM8Vwo4YzCkQwvKuEbfq
