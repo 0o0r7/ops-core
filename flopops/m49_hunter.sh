@@ -88,6 +88,9 @@ ip.write_text(json.dumps({
 print('intent=' + str(sel['nonce']))
 PY
   commit_state "intent attempt$ATTEMPTS"
+  MINER=$(python3 -c "import json,os;print(json.load(open(os.environ['RUNNER_TEMP']+'/m49-selected.json'))['miner'])")
+  ENDPOINT=$(python3 -c "import json,os;print(json.load(open(os.environ['RUNNER_TEMP']+'/m49-selected.json'))['endpoint'])")
+  if [ -z "$MINER" ] || [ -z "$ENDPOINT" ]; then log "empty miner/endpoint from selection"; sleep 120; continue; fi
   NONCE=$(python3 -c "import json;print(json.load(open('state/m49-attempt-v8.json'))['offer_nonce'])")
   log "attempt $ATTEMPTS nonce=$NONCE"
   env SESSION_KEY_SEED_HEX="$SESSION_KEY_SEED_HEX" \
