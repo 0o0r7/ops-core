@@ -148,7 +148,7 @@ jobs:
         if: steps.gate.outputs.feasible == 'true'
         id: discover
         run: |
-          timeout 90 python3 flopops/independent_pick.py --out "$RUNNER_TEMP" --repo-root "$GITHUB_WORKSPACE"
+          timeout 300 python3 flopops/independent_pick.py --out "$RUNNER_TEMP" --repo-root "$GITHUB_WORKSPACE"
           python3 - <<'PY'
           import json, os
           from pathlib import Path
