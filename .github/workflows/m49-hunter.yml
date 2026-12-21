@@ -1,0 +1,35 @@
+name: m49-hunter
+on:
+  schedule:
+    - cron: '*/20 * * * *'
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency:
+  group: m49-hunter
+  cancel-in-progress: false
+jobs:
+  hunt:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install pinned SDK
+        run: npm ci --prefix flopops --ignore-scripts --no-audit --no-fund
+      - name: Install pinned python deps
+        run: python3 -m pip install --disable-pip-version-check --quiet PyNaCl==1.5.0 substrate-interface==1.9.0
+      - name: Skip if another hunter is already active
+        run: |
+          ACTIVE=$(curl -s -m 20 "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/m49-hunter.yml/runs?per_page=5" \
+            -H "Authorization: Bearer ${{ github.token }}" \
+            | python3 -c "import json,sys;rs=[r for r in json.load(sys.stdin)['workflow_runs'] if r['status'] in ('in_progress','queued') and r['id']!=int('${{ github.run_id }}')];print(len(rs))")
+          if [ "$ACTIVE" != "0" ]; then echo "another hunter run is active/queued; exiting"; exit 0; fi
+      - name: Hunt until settled
+        env:
+          DID_PASSPHRASE: ${{ secrets.DID_PASSPHRASE }}
+          SESSION_KEY_SEED_HEX: ${{ secrets.SESSION_KEY_SEED_HEX }}
+        run: bash flopops/m49_hunter.sh
