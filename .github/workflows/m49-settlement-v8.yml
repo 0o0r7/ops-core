@@ -145,7 +145,7 @@ jobs:
           print('operator_ad_reply=not_present; unrelated_timeout_comment_reviewed')
           PY
       - name: Discover one independent-miner candidate in-run
-        if: steps.gate.outputs.feasible == 'true' && steps.discover.outputs.discovered == 'true'
+        if: steps.gate.outputs.feasible == 'true'
         id: discover
         run: |
           if timeout 300 python3 flopops/independent_pick.py --out "$RUNNER_TEMP" --repo-root "$GITHUB_WORKSPACE"; then
