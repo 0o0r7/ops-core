@@ -37,6 +37,16 @@ PRESENCE_TEXT = "DID identity active. Technocore presence confirmed."
 DEFAULT_STATE = Path("state/faucet.log")
 RECONCILIATION_EVIDENCE = Path("state/faucet-reconciliation.json")
 RETIRED_CLAIM_NONCES = frozenset({"1797345241000"})
+RETIRED_CLAIM_NONCES_FILE = Path("state/retired-claim-nonces.json")
+
+
+def _retired_claim_nonces() -> frozenset:
+    """Base set plus ops-retired nonces recorded in the committed state file."""
+    try:
+        extra = {str(v) for v in json.loads(RETIRED_CLAIM_NONCES_FILE.read_text(encoding="utf-8"))}
+    except (OSError, ValueError, TypeError):
+        extra = set()
+    return frozenset(set(RETIRED_CLAIM_NONCES) | extra)
 FLOP = 10**18
 MAX_ESCROW = 35 * 10**17
 BALANCE_FEE_MARGIN = 1 * 10**17
@@ -157,7 +167,7 @@ def faucet_readiness(limits: dict[str, Any]) -> str:
 
 def _claim_reconciled_not_landed(prior: dict[str, str], now: dt.datetime) -> bool:
     """Only the reviewed on-chain evidence can release the parked claim lock."""
-    if prior.get("claim_nonce") not in RETIRED_CLAIM_NONCES:
+    if prior.get("claim_nonce") not in _retired_claim_nonces():
         return False
     try:
         evidence = json.loads(RECONCILIATION_EVIDENCE.read_text(encoding="utf-8"))
@@ -206,7 +216,7 @@ def claim_faucet(address: str, keystore_path: Path, records: list[dict[str, str]
         return "skipped", f"faucet_{readiness}", None, None, None
 
     nonce = reconcile_nonce if reconcile_nonce is not None else str(int(now.timestamp() * 1000))
-    if nonce in RETIRED_CLAIM_NONCES:
+    if nonce in _retired_claim_nonces():
         return "skipped", "claim_nonce_retired", nonce, None, None
     if not re.fullmatch(r"(?:0|[1-9][0-9]{0,18})", nonce):
         raise ValueError("claim_nonce_invalid")
@@ -315,7 +325,7 @@ def reconcile_claim(address: str, keystore_path: Path, records: list[dict[str, s
                          prior.get("claim_reason", "").startswith("http_5")):
         return "skipped", "no_uncertain_claim", None, None, None
     nonce = prior.get("claim_nonce", "")
-    if nonce in RETIRED_CLAIM_NONCES:
+    if nonce in _retired_claim_nonces():
         return "skipped", "claim_nonce_retired", nonce, None, None
     if not re.fullmatch(r"(?:0|[1-9][0-9]{0,18})", nonce):
         return "skipped", "claim_nonce_invalid", None, None, None
