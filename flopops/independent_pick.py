@@ -171,10 +171,11 @@ def main():
     }
     with open(os.path.join(args.out, "m49-selected.json"), "w") as handle:
         json.dump(selected, handle)
-    # Supply the full ordered candidate list: the runner picks the first row whose
-    # signed terms and on-chain nonce state still pass at a finalized head.
+    # The verifier envelope accepts exactly ONE row (suppliedOfferResponse hard-checks
+    # rows.length === 1 and rejects anything else as nonce_missing_or_duplicate);
+    # supply only the chosen candidate.
     with open(os.path.join(args.out, "m49-supplied-offer.json"), "w") as handle:
-        json.dump({"data": [c["row"] for c in candidates[:8]]}, handle)
+        json.dump({"data": [chosen["row"]]}, handle)
     print("independent_pick=selected nonce=%s miner=%s escrow=%s margin=%s settled=%s" % (
         selected["nonce"], selected["miner"][:12], escrow_planck / 1e18,
         selected["expiry_margin"], chosen["settled"]))
