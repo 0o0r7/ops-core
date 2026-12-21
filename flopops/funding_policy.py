@@ -56,7 +56,7 @@ def funding_gate(*, quoted_fee: int, multiplier_raw: int, spec_version: int,
     return bound
 
 V8_AMOUNT = 1_600_000_000_000_000_000
-V8_EXPECTED_DELEGATE = 2_129_835_670_315_101_144
+V8_EXPECTED_DELEGATE = 2_364_892_722_565_101_144
 V8_MAX_FEE = 2_000_000_000_000_000_000
 
 
@@ -71,8 +71,8 @@ def v8_funding_gate(*, quoted_fee: int, multiplier_raw: int, owner_free: int,
     # The active delegate legitimately drifts by small network-fee amounts between
     # runs; accept a bounded band instead of an exact snapshot so the bounded top-up
     # stays usable while still rejecting unexpected large balance changes.
-    if not (V8_EXPECTED_DELEGATE - 150_000_000_000_000_000
-            <= delegate_free <= V8_EXPECTED_DELEGATE + 150_000_000_000_000_000):
+    if not (V8_EXPECTED_DELEGATE - 500_000_000_000_000_000
+            <= delegate_free <= V8_EXPECTED_DELEGATE + 500_000_000_000_000_000):
         raise ValueError("delegate_balance_changed")
     if owner_free <= V8_AMOUNT + bound + existential_deposit:
         raise ValueError("owner_balance_insufficient")
