@@ -150,15 +150,7 @@ jobs:
         run: |
           if timeout 300 python3 flopops/independent_pick.py --out "$RUNNER_TEMP" --repo-root "$GITHUB_WORKSPACE"; then
             echo "discovered=true" >> "$GITHUB_OUTPUT"
-            python3 - <<'PY'
-            import json, os
-            from pathlib import Path
-            selected = json.loads((Path(os.environ['RUNNER_TEMP']) / 'm49-selected.json').read_text())
-            output = os.environ['GITHUB_OUTPUT']
-            with open(output, 'a') as handle:
-                handle.write('miner=%s\n' % selected['miner'])
-                handle.write('endpoint=%s\n' % selected['endpoint'])
-            PY
+            python3 -c "import json,os; from pathlib import Path; s=json.loads((Path(os.environ['RUNNER_TEMP'])/'m49-selected.json').read_text()); h=open(os.environ['GITHUB_OUTPUT'],'a'); h.write('miner=%s\n' % s['miner']); h.write('endpoint=%s\n' % s['endpoint']); h.close()"
           else
             # An empty candidate set is a normal transient market state, not a failure.
             echo "discovered=false" >> "$GITHUB_OUTPUT"
