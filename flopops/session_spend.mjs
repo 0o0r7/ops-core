@@ -221,21 +221,32 @@ async function main() {
   if (delegate.address !== registration.delegate) return FINAL("skipped", "delegate_identity_mismatch");
 
   stage = "chain";
-  provider = new apiModule.WsProvider(TESTNET_RPC, false, {}, 30_000);
-  api = new apiModule.ApiPromise({ provider, noInitWarn: true });
-  let connectTimer;
-  try {
-    await Promise.race([
-      (async () => {
-        await provider.connect();
-        await api.isReadyOrError;
-      })(),
-      new Promise((_, reject) => {
-        connectTimer = setTimeout(() => reject(new Error("chain_connect_timeout")), 45_000);
-      }),
-    ]);
-  } finally { clearTimeout(connectTimer); }
-  if (api.genesisHash.toHex().toLowerCase() !== TESTNET_GENESIS) return FINAL("skipped", "chain_identity_mismatch");
+  // The RPC load balancer intermittently hands out a node whose genesisHash differs
+  // from the pinned one; verify identity per connection and retry with a fresh
+  // connection a bounded number of times before giving up.
+  let genesisVerified = false;
+  for (let chainAttempt = 0; chainAttempt < 3 && !genesisVerified; chainAttempt++) {
+    provider = new apiModule.WsProvider(TESTNET_RPC, false, {}, 30_000);
+    api = new apiModule.ApiPromise({ provider, noInitWarn: true });
+    let connectTimer;
+    try {
+      await Promise.race([
+        (async () => {
+          await provider.connect();
+          await api.isReadyOrError;
+        })(),
+        new Promise((_, reject) => {
+          connectTimer = setTimeout(() => reject(new Error("chain_connect_timeout")), 45_000);
+        }),
+      ]);
+    } catch (error) {
+      if (chainAttempt === 2) throw error;
+      continue;
+    } finally { clearTimeout(connectTimer); }
+    genesisVerified = api.genesisHash.toHex().toLowerCase() === TESTNET_GENESIS;
+    if (!genesisVerified && chainAttempt === 2) return FINAL("skipped", "chain_identity_mismatch");
+    if (!genesisVerified) { try { await api.disconnect(); } catch { /* already down */ } }
+  }
 
   stage = "session";
   const session = await sdk.getSession(api, owner, delegate.address);
