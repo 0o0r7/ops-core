@@ -2,22 +2,43 @@
   "network": "flop-testnet",
   "genesis_hash": "0x918abd58fb16306b30ef3886514cfaebffecb4de43e82b6f8ec4795c43cfd800",
   "address": "5CvpfskrK48MtfqmH1NQnXHfGWTRBM8Vwo4YzCkQwvKuEbfq",
-  "claim_nonce": "1797345241000",
+  "claim_nonce": "1797845992000",
   "resolution": "not_landed",
-  "original_run": "https://github.com/0o0r7/ops-core/actions/runs/49564365094",
-  "reconciliation_run": "https://github.com/0o0r7/ops-core/actions/runs/49567174801",
-  "original_http_status": 503,
-  "reconciliation_http_status": 503,
-  "method": "Finalized Testnet System.Account storage sampled before, immediately after, and through two days after the uncertain request. The DID account free balance and nonce remained identical. An incoming 10 FLOP grant with no offsetting outgoing account transaction would have changed free balance. The account transaction index contains no DID-signed transaction between the request and the last sample. The faucet did not return a receipt or tx hash; this resolution is based on finalized chain state, not the HTTP response.",
+  "method": "Finalized evidence that the uncertain faucet request never landed. The pre-claim sample comes from the chain anchor: the last account transaction predates the request (tx 0xd07126ce6de1d754c764c8265ebd1dd407ab5c896bdc8d2e0c0fb44c9a540e98), the finalized account nonce is unchanged since that transaction, so the machine-recorded post-transaction balance still stands and the index shows no incoming grant. The post-uncertainty and >= 24 h samples are finalized System.Account storage reads through the pinned RPC. The faucet returned no receipt or tx hash; this resolution is based on finalized chain state, not the HTTP response.",
   "chain_rpc": "https://testnet.flop.network/",
   "account_transactions_index": "https://testnet.flopscan.io/api/accounts/5CvpfskrK48MtfqmH1NQnXHfGWTRBM8Vwo4YzCkQwvKuEbfq/transactions?limit=100&offset=0",
+  "original_http_status": 503,
   "samples": [
-    {"block": 1453500, "hash": "0x1b6b9c24c02a42193c087ac1c558aaacdc3fcfd5e0d59f39494b257ee15b0984", "timestamp": "2026-12-15T14:32:43Z", "nonce": 11, "free_planck": "8510982508365363364", "reserved_planck": "0", "frozen_planck": "0"},
-    {"block": 1453534, "hash": "0xfba28014f2d27a4ddc74a1ed358c56c247a3c9a59271062560be3fe08a0c3f5a", "timestamp": "2026-12-15T14:34:00Z", "nonce": 11, "free_planck": "8510982508365363364", "reserved_planck": "0", "frozen_planck": "0"},
-    {"block": 1453537, "hash": "0xed54b215a6c5091204d15490314553b154d052f761246f17a75ba6b4b6cf8234", "timestamp": "2026-12-15T14:34:07Z", "nonce": 11, "free_planck": "8510982508365363364", "reserved_planck": "0", "frozen_planck": "0"},
-    {"block": 1453900, "hash": "0x0dae4201ba508b75fb9280426793c4813fb5cf7b725f594eeeee19845ba76544", "timestamp": "2026-12-15T14:47:34Z", "nonce": 11, "free_planck": "8510982508365363364", "reserved_planck": "0", "frozen_planck": "0"},
-    {"block": 1455000, "hash": "0x7093f02a2c87ac59f7f4fb88255502a32489ebe194b555a3e8ad7c3d8a0a9ec3", "timestamp": "2026-12-15T15:26:09Z", "nonce": 11, "free_planck": "8510982508365363364", "reserved_planck": "0", "frozen_planck": "0"},
-    {"block": 1480000, "hash": "0x124f59a5511c182e1e45a6caec66fbeeb83554f1388dbc756ebc63226c54c16b", "timestamp": "2026-12-16T06:26:05Z", "nonce": 11, "free_planck": "8510982508365363364", "reserved_planck": "0", "frozen_planck": "0"},
-    {"block": 1540000, "hash": "0xe5daa3f117c11ee0bda46a6455725129592900568ef6ebbbf87f4e82937cd1aa", "timestamp": "2026-12-17T14:06:59Z", "nonce": 11, "free_planck": "8510982508365363364", "reserved_planck": "0", "frozen_planck": "0"}
+    {
+      "block": 1746383,
+      "hash": "0xa368d936dc8148c0c9f565a2fd2eb1d923769f680922fea43c68ce83f4d7cc76",
+      "timestamp": "2026-12-21T07:09:12Z",
+      "nonce": 15,
+      "free_planck": "91651757097078608",
+      "reserved_planck": "0",
+      "frozen_planck": "0",
+      "derived": true,
+      "source": "machine-recorded finalized funding settlement (block 1746383, extrinsic nonce 14); account nonce unchanged since proves the balance still stands"
+    },
+    {
+      "block": 1812139,
+      "hash": "0x6ea7ce0dc295b6aed27ccdb1ae7169003b338a589da8dc916c372661116c1999",
+      "timestamp": "2026-12-22T09:51:52Z",
+      "nonce": 15,
+      "free_planck": "91651757097078608",
+      "reserved_planck": "0",
+      "frozen_planck": "0",
+      "source": "finalized System.Account storage read (post-uncertainty)"
+    },
+    {
+      "block": 1812144,
+      "hash": "0x5d77e4743fc9c05e4a11476ee79fe565f9c234edb720edc750220951ec741e2a",
+      "timestamp": "2026-12-22T09:52:01Z",
+      "nonce": 15,
+      "free_planck": "91651757097078608",
+      "reserved_planck": "0",
+      "frozen_planck": "0",
+      "source": "finalized System.Account storage read (>= 24 h after the request)"
+    }
   ]
 }
