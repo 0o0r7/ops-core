@@ -1,10 +1,10 @@
 {
-  "recorded_at_utc": "2026-12-22T11:35:17Z",
-  "claim": "skipped",
-  "reason": "faucet_indexer_unavailable",
-  "claim_nonce": "1797938949483",
+  "recorded_at_utc": "2026-12-22T11:45:18Z",
+  "claim": "refused",
+  "reason": "http_403",
+  "claim_nonce": "1797939582197",
   "claim_tx": null,
-  "requests": 11,
+  "requests": 10,
   "retry_after_s": null,
   "owner_free_planck": "91651757097078608",
   "funded": false
