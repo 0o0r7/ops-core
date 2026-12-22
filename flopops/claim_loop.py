@@ -1,19 +1,26 @@
 #!/usr/bin/env python3
-"""Bounded same-nonce faucet claim window for the registered DID wallet.
+"""Bounded same-nonce faucet claim windows for the registered DID wallet.
 
-One logical claim — one address, one nonce, one signed payload — replayed
-politely while the faucet's global queue gate answers 503 with Retry-After.
-The window stops on any definitive outcome, on a quota rejection (429/1015 or
-a Cloudflare 403), on an address cooldown, or on the deadline. No nonce refresh
-and no exit-IP rotation ever happen inside a window: the fixed egress route is
-selected once and kept for the whole window, and every replay honors the
-faucet's Retry-After plus a small randomized delay.
+Each inner window is one logical claim — one address, one nonce, one signed
+payload, one fixed egress route — replayed politely while the faucet's global
+queue gate answers 503 with Retry-After, and held open while the faucet
+reports a transient global hold (signing held, stale reader, indexer down).
+
+An inner window stops on any definitive outcome, on a quota rejection
+(429/1015), or on an address cooldown. An edge rejection of the route itself
+(Cloudflare 403) retires that exit node for the burn-list TTL and the next
+inner window selects the next unburned node from the subscription — one node
+per window, never mid-window rotation, never a second nonce for a request
+whose outcome is uncertain. The subscription is fetched fresh each window;
+node identities are never printed.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import os
+import tempfile
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -21,18 +28,30 @@ from pathlib import Path
 try:
     from .daily_cycle import claim_faucet, read_balance
     from .humanize import sleep_jitter
-    from .proxy_preflight import fixed_faucet_egress
+    from .http_helper import request as http_request
+    from .singbox import SingBox, proxy_url
+    from .subparse import parse_subscription
 except ImportError:  # Direct execution from the flopops directory.
     from daily_cycle import claim_faucet, read_balance
     from humanize import sleep_jitter
-    from proxy_preflight import fixed_faucet_egress
+    from http_helper import request as http_request
+    from singbox import SingBox, proxy_url
+    from subparse import parse_subscription
 
-DEFAULT_DEADLINE_SECONDS = 4500
-DEFAULT_MAX_REQUESTS = 80
+TOTAL_DEADLINE_SECONDS = 4500
+TOTAL_MAX_REQUESTS = 80
+WINDOW_SECONDS = 1080
+WINDOW_MAX_REQUESTS = 25
 MIN_RETRY_DELAY = 30
 FUNDING_THRESHOLD_PLANCK = 2_600_000_000_000_000_000
 STATE_LOG = Path("state/claim-loop.log")
 STATE_JSON = Path("state/claim-window.json")
+BURN_PATH = Path("state/proxy-burned.json")
+BURN_TTL_SECONDS = 2 * 3600  # an edge-blocked exit route heals in a few hours
+TRANSIENT_HOLDS = {
+    "faucet_signing_held", "faucet_stale", "faucet_indexer_unavailable",
+}
+EDGE_REJECTIONS = {"http_403", "http_1015"}
 
 
 def utc_now_iso() -> str:
@@ -45,11 +64,98 @@ def final_line(**fields: object) -> str:
     )
 
 
+def load_burn() -> dict:
+    try:
+        return json.loads(BURN_PATH.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def save_burn(burn: dict) -> None:
+    now = time.time()
+    live = {k: v for k, v in burn.items() if now - v.get("ts", 0) < BURN_TTL_SECONDS}
+    BURN_PATH.parent.mkdir(parents=True, exist_ok=True)
+    BURN_PATH.write_text(json.dumps(live, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+
+
+def select_node(burn: dict) -> tuple[dict, int]:
+    """First unburned node from a fresh subscription fetch; never its identity."""
+    source = os.environ.get("PROXY_SUB_URL", "")
+    binary = os.environ.get("OPS_CORE_SINGBOX_BINARY", "")
+    if not source or not binary or not Path(binary).is_file():
+        raise ValueError("proxy_unavailable")
+    response = http_request(source, timeout=45, max_response_bytes=2_097_152)
+    nodes = parse_subscription(response.body.decode("utf-8", "replace"))
+    if not nodes:
+        raise ValueError("subscription_empty")
+    for index, node in enumerate(nodes):
+        if isinstance(node, dict) and f"{node.get('server')}:{node.get('port')}" not in burn:
+            return node, index
+    raise ValueError("no_unburned_nodes")
+
+
+def run_window(keystore: Path, address: str, nonce: str, burn: dict,
+               deadline: float, request_budget: int, args) -> tuple[dict, int]:
+    """One inner window: one node, one nonce, polite replays. Returns record."""
+    status, reason, claim_tx, retry_after = "not_attempted", None, None, None
+    requests = 0
+    node_index = -1
+    try:
+        node, node_index = select_node(burn)
+    except ValueError as exc:
+        return ({"claim": "skipped", "reason": str(exc), "requests": 0}, 0)
+    with tempfile.TemporaryDirectory(prefix="claim-egress-",
+                                      dir=os.environ.get("RUNNER_TEMP") or None) as workdir:
+        box = SingBox(os.environ["OPS_CORE_SINGBOX_BINARY"], node, workdir=workdir)
+        try:
+            box.start()
+        except Exception:
+            return ({"claim": "skipped", "reason": "route_start_failed",
+                     "node_index": node_index, "requests": 0}, 0)
+        try:
+            while time.monotonic() < deadline and requests < request_budget:
+                requests += 1
+                status, reason, used_nonce, retry_after, tx = claim_faucet(
+                    address, keystore, [], datetime.now(timezone.utc),
+                    reconcile_nonce=nonce, proxy_url=proxy_url(),
+                )
+                claim_tx = tx or claim_tx
+                if status == "finalized":
+                    break
+                if status in {"pending", "unknown"}:
+                    delay = max(args.min_retry_delay, retry_after or 0)
+                    if time.monotonic() + delay > deadline:
+                        break
+                    sleep_jitter(delay, delay + 8)
+                    continue
+                if status == "skipped" and reason in TRANSIENT_HOLDS:
+                    if time.monotonic() + 120 > deadline:
+                        break
+                    sleep_jitter(90, 150)
+                    continue
+                # Definitive for this window (and possibly the route).
+                break
+        finally:
+            box.stop()
+    record = {"claim": status, "reason": reason, "requests": requests,
+              "node_index": node_index, "claim_tx": claim_tx,
+              "retry_after_s": retry_after}
+    if status == "refused" and reason in EDGE_REJECTIONS:
+        key = f"{node.get('server')}:{node.get('port')}"
+        burn[key] = {"ts": time.time(), "reason": "edge_rejected"}
+        save_burn(burn)
+        record["reason"] = f"{reason}_route_retired"
+        record["route_retired"] = True
+    return record, requests
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--wallet-keystore", required=True)
-    parser.add_argument("--deadline-seconds", type=int, default=DEFAULT_DEADLINE_SECONDS)
-    parser.add_argument("--max-requests", type=int, default=DEFAULT_MAX_REQUESTS)
+    parser.add_argument("--total-deadline-seconds", type=int, default=TOTAL_DEADLINE_SECONDS)
+    parser.add_argument("--total-max-requests", type=int, default=TOTAL_MAX_REQUESTS)
+    parser.add_argument("--window-seconds", type=int, default=WINDOW_SECONDS)
+    parser.add_argument("--window-max-requests", type=int, default=WINDOW_MAX_REQUESTS)
     parser.add_argument("--min-retry-delay", type=int, default=MIN_RETRY_DELAY)
     args = parser.parse_args()
 
@@ -60,54 +166,43 @@ def main() -> int:
         print(final_line(claim="failed", reason="wallet_address_missing"))
         return 0
 
-    deadline = time.monotonic() + args.deadline_seconds
-    requests = 0
-    claim_status = "not_attempted"
-    claim_reason: str | None = None
-    claim_nonce: str | None = None
-    claim_tx: str | None = None
-    last_retry_after: int | None = None
+    hard_deadline = time.monotonic() + args.total_deadline_seconds
+    requests_total = 0
+    windows = 0
+    claim_status, claim_reason, claim_tx = "not_attempted", None, None
+    burn = load_burn()
     balance: int | None = None
 
-    nonce = str(int(time.time() * 1000))
-    try:
-        with fixed_faucet_egress() as proxy:
-            while time.monotonic() < deadline and requests < args.max_requests:
-                requests += 1
-                status, reason, used_nonce, retry_after, tx = claim_faucet(
-                    address, keystore, [], datetime.now(timezone.utc),
-                    reconcile_nonce=nonce, proxy_url=proxy,
-                )
-                claim_status, claim_reason = status, reason
-                claim_nonce = used_nonce or claim_nonce
-                claim_tx = tx or claim_tx
-                last_retry_after = retry_after
-                if status == "finalized":
-                    break
-                if status in {"pending", "unknown"}:
-                    # Pending work or an uncertain outcome (the 503 queue gate):
-                    # replay the exact same signed payload after Retry-After.
-                    delay = max(args.min_retry_delay, retry_after or 0)
-                    if time.monotonic() + delay > deadline:
-                        break
-                    sleep_jitter(delay, delay + 8)
-                    continue
-                if status == "skipped" and reason in {
-                    "faucet_signing_held", "faucet_stale", "faucet_indexer_unavailable",
-                }:
-                    # A global signing hold is a server-side toggle, not a
-                    # rejection of this address: keep the window open and wait
-                    # for the hold to lift before replaying the same payload.
-                    if time.monotonic() + 120 > deadline:
-                        break
-                    sleep_jitter(90, 150)
-                    continue
-                # Every other skipped / rate_limited / refused / failed outcome
-                # is definitive for this window: honor the stop, record, end.
-                break
-    except Exception:
-        claim_status = "failed"
-        claim_reason = "window_environment_error"
+    while (time.monotonic() < hard_deadline
+           and requests_total < args.total_max_requests and windows < 6):
+        window_deadline = min(time.monotonic() + args.window_seconds, hard_deadline)
+        budget = min(args.window_max_requests,
+                     args.total_max_requests - requests_total)
+        nonce = str(int(time.time() * 1000))
+        record, used = run_window(keystore, address, nonce, burn,
+                                  window_deadline, budget, args)
+        windows += 1
+        requests_total += used
+        claim_status = record.get("claim", claim_status)
+        claim_reason = record.get("reason", claim_reason)
+        claim_tx = record.get("claim_tx") or claim_tx
+        print("window %d: %s" % (windows, final_line(**{
+            "claim": record.get("claim"), "reason": record.get("reason"),
+            "requests": record.get("requests"), "node_index": record.get("node_index"),
+        })))
+        if claim_status == "finalized":
+            break
+        if record.get("claim") == "refused" and not record.get("route_retired"):
+            break  # application-level refusal: stop the whole run
+        if claim_status == "skipped" and claim_reason in {
+            "proxy_unavailable", "subscription_empty", "no_unburned_nodes",
+            "faucet_closed", "faucet_unfunded", "faucet_metadata_invalid",
+            "claim_nonce_retired",
+        }:
+            break  # hard states: stop the whole run
+        if time.monotonic() >= hard_deadline or requests_total >= args.total_max_requests:
+            break
+        sleep_jitter(20, 45)
 
     try:
         balance = read_balance(address)
@@ -119,10 +214,11 @@ def main() -> int:
         "recorded_at_utc": utc_now_iso(),
         "claim": claim_status,
         "reason": claim_reason,
-        "claim_nonce": claim_nonce,
         "claim_tx": claim_tx,
-        "requests": requests,
-        "retry_after_s": last_retry_after,
+        "requests": requests_total,
+        "windows": windows,
+        "routes_retired": sum(1 for v in burn.values()
+                              if time.time() - v.get("ts", 0) < BURN_TTL_SECONDS),
         "owner_free_planck": str(balance) if balance is not None else None,
         "funded": funded,
     }
@@ -130,18 +226,18 @@ def main() -> int:
     with STATE_LOG.open("a", encoding="utf-8") as handle:
         handle.write(
             final_line(
-                claim=claim_status, reason=claim_reason, nonce=claim_nonce, tx=claim_tx,
-                requests=requests, balance=balance, funded=str(funded).lower(),
+                claim=claim_status, reason=claim_reason, tx=claim_tx,
+                requests=requests_total, windows=windows, balance=balance,
+                funded=str(funded).lower(),
             )
             + "\n"
         )
-    STATE_JSON.write_text(json.dumps(record, indent=2) + "\n")
-    print(
-        final_line(
-            claim=claim_status, reason=claim_reason, nonce=claim_nonce, tx=claim_tx,
-            requests=requests, balance=balance, funded=str(funded).lower(),
-        )
-    )
+    STATE_JSON.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
+    print(final_line(
+        claim=claim_status, reason=claim_reason, tx=claim_tx,
+        requests=requests_total, windows=windows, balance=balance,
+        funded=str(funded).lower(),
+    ))
     return 0
 
 

@@ -105,7 +105,7 @@ jobs:
           fi
           git config user.name github-actions[bot]
           git config user.email 41898282+github-actions[bot]@users.noreply.github.com
-          git add -f state/claim-loop.log state/claim-window.json 2>/dev/null || true
+          git add -f state/claim-loop.log state/claim-window.json state/proxy-burned.json 2>/dev/null || true
           if git diff --cached --quiet; then
             echo 'No new window record to commit.'
             exit 0
