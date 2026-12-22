@@ -28,7 +28,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Install pinned runtime dependencies
-        run: python -m pip install --disable-pip-version-check PyNaCl==1.5.0 base58==2.1.1
+        run: python -m pip install --disable-pip-version-check PyNaCl==1.5.0 substrate-interface==1.9.0
       - name: Materialize temporary wallet
         if: inputs.target != 'delegate'
         env:
@@ -51,6 +51,7 @@ jobs:
           from datetime import datetime, timezone
           from pathlib import Path
           from nacl.signing import SigningKey
+          from substrateinterface import Keypair, KeypairType
           from flopops.credentials import wallet_signing_seed
 
           target = os.environ.get("CLAIM_TARGET", "owner")
@@ -72,11 +73,10 @@ jobs:
               if len(seed_hex) != 64 or any(
                       c not in "0123456789abcdefABCDEF" for c in seed_hex):
                   raise SystemExit("delegate_secret_missing")
-              signing_key = SigningKey(bytes.fromhex(seed_hex))
-              payload = bytes([42]) + bytes(signing_key.verify_key)
-              checksum = hashlib.blake2b(b"SS58PRE" + payload,
-                                         digest_size=2).digest()
-              address = base58.b58encode(payload + checksum).decode()
+              delegate_key = Keypair.create_from_seed(bytes.fromhex(seed_hex),
+                                                     crypto_type=KeypairType.ED25519,
+                                                     ss58_format=42)
+              address = delegate_key.ss58_address
               if address != registration.get("delegate"):
                   raise SystemExit("delegate_address_mismatch")
               seed = bytes.fromhex(seed_hex)
