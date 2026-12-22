@@ -1,0 +1,15 @@
+{
+  "attempts": [
+    {
+      "block": 1825724,
+      "result": "ok",
+      "tx": "0x48de0ce8cc0b6a9bc84d7a98b419edebe9d9dd989d468604a778f28edef2073c",
+      "value_planck": "1908958831080101144"
+    }
+  ],
+  "delegate": "5Es3Efg7WcuH3hz6ifaACTd5dwqLztaQspbTL7p55HqyJ4r9",
+  "delegate_free_planck": "0",
+  "owner": "5CvpfskrK48MtfqmH1NQnXHfGWTRBM8Vwo4YzCkQwvKuEbfq",
+  "registration_survives": true,
+  "status": "drained"
+}
