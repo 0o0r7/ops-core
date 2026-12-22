@@ -92,8 +92,16 @@ def main() -> int:
                         break
                     sleep_jitter(delay, delay + 8)
                     continue
-                # skipped / rate_limited / refused / failed are definitive for
-                # this window: honor the stop, record the reason, end.
+                if status == "skipped" and reason in {"faucet_signing_held", "faucet_stale"}:
+                    # A global signing hold is a server-side toggle, not a
+                    # rejection of this address: keep the window open and wait
+                    # for the hold to lift before replaying the same payload.
+                    if time.monotonic() + 120 > deadline:
+                        break
+                    sleep_jitter(90, 150)
+                    continue
+                # Every other skipped / rate_limited / refused / failed outcome
+                # is definitive for this window: honor the stop, record, end.
                 break
     except Exception:
         claim_status = "failed"

@@ -110,8 +110,12 @@ jobs:
             echo 'No new window record to commit.'
             exit 0
           fi
+          git pull --rebase --autostash origin main || true
           git commit -m 'faucet: record bounded claim-window outcome'
-          git push origin main
+          if ! git push origin main 2>/dev/null; then
+            git pull --rebase --autostash origin main
+            git push origin main
+          fi
       - name: Dispatch delegate top-up and hunter when funded
         if: always() && steps.outcome.outputs.funded == 'true'
         env:
