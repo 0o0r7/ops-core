@@ -1,8 +1,9 @@
 {
   "network": "testnet",
-  "address": "5CvpfskrK48MtfqmH1NQnXHfGWTRBM8Vwo4YzCkQwvKuEbfq",
-  "nonce": "1797944125758",
-  "signature": "0x07da82d6394f5b7639c35e5b55b6077146ee6f989697ada4cbb1bf2105d8505033ab0aa65bce1b940ffa40e813f293f1024b1b28dbcf66349f21762d394efd08",
-  "created_at_utc": "2026-12-22T12:55:26Z",
+  "target": "delegate",
+  "address": "5Es3Efg7WcuH3hz6ifaACTd5dwqLztaQspbTL7p55HqyJ4r9",
+  "nonce": "1797956513443",
+  "signature": "0x6d900d2666d5e8e5447fa2a4e982ef8bd59d7151eecf21375a445b33df949290150dadf090830d2a5f5479f2f7fb65775948da69db11e302f191d34c7e8f0102",
+  "created_at_utc": "2026-12-22T16:21:53Z",
   "note": "Public single-claim authorization: one address, one nonce; replayable only as the documented same-nonce reconciliation. Not a key: it authorizes exactly one faucet grant."
 }
