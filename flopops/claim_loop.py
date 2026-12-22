@@ -92,7 +92,9 @@ def main() -> int:
                         break
                     sleep_jitter(delay, delay + 8)
                     continue
-                if status == "skipped" and reason in {"faucet_signing_held", "faucet_stale"}:
+                if status == "skipped" and reason in {
+                    "faucet_signing_held", "faucet_stale", "faucet_indexer_unavailable",
+                }:
                     # A global signing hold is a server-side toggle, not a
                     # rejection of this address: keep the window open and wait
                     # for the hold to lift before replaying the same payload.
