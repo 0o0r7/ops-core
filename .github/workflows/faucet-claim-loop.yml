@@ -57,13 +57,23 @@ jobs:
         id: precheck
         run: |
           python3 - <<'PY'
-          import os
+          import os, time
           OWNER = "5CvpfskrK48MtfqmH1NQnXHfGWTRBM8Vwo4YzCkQwvKuEbfq"
           THRESHOLD = 2_600_000_000_000_000_000
           from substrateinterface import SubstrateInterface
-          sub = SubstrateInterface(url="https://testnet.flop.network/")
-          account = sub.query("System", "Account", [OWNER]).value
-          free = int(account["data"]["free"]) if account else 0
+          sub, free = None, 0
+          for attempt in range(8):
+              try:
+                  if sub is None:
+                      sub = SubstrateInterface(url="https://testnet.flop.network/")
+                  account = sub.query("System", "Account", [OWNER]).value
+                  free = int(account["data"]["free"]) if account else 0
+                  break
+              except Exception as exc:
+                  print(f"precheck retry {attempt}: {type(exc).__name__}")
+                  time.sleep(6)
+          # A failed probe must not fail the run: default to running the claim
+          # window, which re-reads the balance on-chain itself.
           funded = free >= THRESHOLD
           print(f"owner_free={free} funded={funded}")
           with open(os.environ["GITHUB_OUTPUT"], "a") as handle:
