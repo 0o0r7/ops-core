@@ -1,0 +1,122 @@
+name: faucet-room-request
+
+on:
+  workflow_dispatch:
+    inputs:
+      targets:
+        description: 'Comma-separated: owner,delegate'
+        required: false
+        default: 'delegate,owner'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: faucet-room-request
+  cancel-in-progress: true
+
+jobs:
+  request:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Materialize temporary identity
+        env:
+          IDENTITY_PEM_MAIN: ${{ secrets.IDENTITY_PEM_MAIN }}
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -m 700 -- "$RUNNER_TEMP/room-req"
+          printf '%s' "$IDENTITY_PEM_MAIN" > "$RUNNER_TEMP/room-req/identity.pem"
+          chmod 600 "$RUNNER_TEMP/room-req/identity.pem"
+      - name: Post signed faucet requests and watch balances
+        env:
+          DID_PASSPHRASE: ${{ secrets.DID_PASSPHRASE }}
+          ROOM_TARGETS: ${{ inputs.targets || 'delegate,owner' }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import base64, hashlib, json, os, subprocess, tempfile, time, urllib.error, urllib.parse, urllib.request
+          from pathlib import Path
+
+          TECHNOCORE = "https://technocore.chat"
+          ROOM = "flop-testnet-faucet"
+          RPC = "https://testnet.flop.network/"
+          # Precomputed System.Account storage keys (xxh128(pallet)+xxh128(item)+blake2_128_concat(pubkey))
+          ACCOUNT_KEYS = {
+              "owner": "0x26aa394eea5630e07c48ae0c9558cef7b99d880ec681799c0cf30e8886371da908b0106d289cfd6f869440d4d34ebbba263935395ac888865745f6b4e3213b0acc165f1e39f195fc7fc1c7e5b2be0a54",
+              "delegate": "0x26aa394eea5630e07c48ae0c9558cef7b99d880ec681799c0cf30e8886371da97b5e5c577a1f2d960b0fc87d5492bb457bcefdf4aa3a17953f02eb5743bcafcb5ae28348f2b71ab86f47b652401e62c9",
+          }
+          secret_dir = Path(os.environ["RUNNER_TEMP"]) / "room-req"
+          pem = secret_dir / "identity.pem"
+          did = json.loads(Path("identity/did.json").read_text())["id"]
+          registration = json.loads(Path("state/session-registration.json").read_text())
+
+          def sign(room: str, nonce: str, text: str) -> str:
+              with tempfile.NamedTemporaryFile(prefix="msg-", dir=secret_dir,
+                                               mode="wb", delete=False) as h:
+                  h.write(f"{room}|{nonce}|{text}".encode("utf-8"))
+                  payload_path = Path(h.name)
+              try:
+                  result = subprocess.run(
+                      ["openssl", "pkeyutl", "-sign", "-rawin", "-inkey", str(pem),
+                       "-passin", "env:DID_PASSPHRASE", "-in", str(payload_path)],
+                      capture_output=True, check=False, timeout=15)
+              finally:
+                  payload_path.unlink(missing_ok=True)
+              if result.returncode != 0 or len(result.stdout) != 64:
+                  raise SystemExit("room_sign_failed")
+              return base64.urlsafe_b64encode(result.stdout).decode().rstrip("=")
+
+          def say_signed(nonce: str, text: str):
+              sig = sign(ROOM, nonce, text)
+              path = "/r/{}/{}/{}/{}/{}".format(
+                  urllib.parse.quote(ROOM, safe=""), urllib.parse.quote(did, safe=""),
+                  urllib.parse.quote(sig, safe=""), urllib.parse.quote(nonce, safe=""),
+                  urllib.parse.quote(text, safe=""))
+              req = urllib.request.Request(TECHNOCORE + path, method="POST", data=b"",
+                                           headers={"User-Agent": "flop-ops/1.2"})
+              try:
+                  with urllib.request.urlopen(req, timeout=20) as resp:
+                      return resp.status, resp.read().decode("utf-8", "replace")[:300]
+              except urllib.error.HTTPError as e:
+                  return e.code, e.read().decode("utf-8", "replace")[:300]
+
+          targets = [t.strip() for t in os.environ.get("ROOM_TARGETS", "delegate").split(",") if t.strip()]
+          wallets = {"owner": registration["owner"], "delegate": registration["delegate"]}
+          for target in targets:
+              wallet = wallets[target]
+              nonce = str(int(time.time() * 1000))
+              text = f"!faucet request {wallet} {nonce}"
+              code, body = say_signed(nonce, text)
+              print(f"ROOM|target={target}|HTTP={code}|{body}")
+              time.sleep(20)
+
+          # watch balances for 10 minutes for any grant landing
+          def acct_free(key: str) -> int:
+              body = json.dumps({"jsonrpc": "2.0", "id": 1,
+                                 "method": "state_getStorage", "params": [key]}).encode()
+              with urllib.request.urlopen(urllib.request.Request(
+                      RPC, data=body, headers={"Content-Type": "application/json"}),
+                      timeout=20) as resp:
+                  h = json.load(resp)["result"]
+              if not h:
+                  return 0
+              return int.from_bytes(bytes.fromhex(h[2:])[16:32], "little")
+
+          for round_no in range(10):
+              time.sleep(60)
+              try:
+                  o = acct_free(ACCOUNT_KEYS["owner"])
+                  d = acct_free(ACCOUNT_KEYS["delegate"])
+                  print(f"BAL|t+{(round_no + 1) * 60}s|owner={o/1e18:.6f}|delegate={d/1e18:.6f}")
+              except Exception as exc:
+                  print(f"BAL|round={round_no}|error={type(exc).__name__}")
+          PY
+      - name: Remove temporary identity
+        if: always()
+        run: rm -rf -- "$RUNNER_TEMP/room-req"
