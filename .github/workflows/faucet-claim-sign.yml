@@ -1,7 +1,12 @@
 name: faucet-claim-sign
 
 on:
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      target:
+        description: 'Whose claim to stage: owner or delegate'
+        required: false
+        default: 'owner'
 
 permissions:
   contents: write
@@ -23,8 +28,9 @@ jobs:
         with:
           python-version: '3.12'
       - name: Install pinned runtime dependencies
-        run: python -m pip install --disable-pip-version-check PyNaCl==1.5.0
+        run: python -m pip install --disable-pip-version-check PyNaCl==1.5.0 base58==2.1.1
       - name: Materialize temporary wallet
+        if: inputs.target != 'delegate'
         env:
           DID_WALLET_KEYSTORE_JSON: ${{ secrets.DID_WALLET_KEYSTORE_JSON }}
         run: |
@@ -36,30 +42,50 @@ jobs:
       - name: Stage one signed claim request
         env:
           DID_PASSPHRASE: ${{ secrets.DID_PASSPHRASE }}
+          SESSION_KEY_SEED_HEX: ${{ secrets.SESSION_KEY_SEED_HEX }}
+          CLAIM_TARGET: ${{ inputs.target || 'owner' }}
         run: |
           set -euo pipefail
           python3 - <<'PY'
-          import json, os, time
+          import base58, hashlib, json, os, time
           from datetime import datetime, timezone
           from pathlib import Path
           from nacl.signing import SigningKey
           from flopops.credentials import wallet_signing_seed
 
-          keystore = Path(os.environ["RUNNER_TEMP"]) / "claim-sign" / "wallet-keystore.json"
-          wallet = json.loads(keystore.read_text(encoding="utf-8"))
-          address = wallet.get("address", "")
-          if not address:
-              raise SystemExit("wallet_address_missing")
+          target = os.environ.get("CLAIM_TARGET", "owner")
+          if target not in ("owner", "delegate"):
+              raise SystemExit("claim_target_invalid")
+          genesis = "0x918abd58fb16306b30ef3886514cfaebffecb4de43e82b6f8ec4795c43cfd800"
+          registration = json.loads(Path("state/session-registration.json")
+                                    .read_text(encoding="utf-8"))
+          if target == "owner":
+              keystore = (Path(os.environ["RUNNER_TEMP"]) / "claim-sign"
+                          / "wallet-keystore.json")
+              wallet = json.loads(keystore.read_text(encoding="utf-8"))
+              address = wallet.get("address", "")
+              if not address or address != registration.get("owner"):
+                  raise SystemExit("owner_address_mismatch")
+              seed = wallet_signing_seed(keystore)
+          else:
+              seed_hex = os.environ.get("SESSION_KEY_SEED_HEX", "")
+              if len(seed_hex) != 64 or any(
+                      c not in "0123456789abcdefABCDEF" for c in seed_hex):
+                  raise SystemExit("delegate_secret_missing")
+              signing_key = SigningKey(bytes.fromhex(seed_hex))
+              payload = bytes([42]) + bytes(signing_key.verify_key)
+              checksum = hashlib.blake2b(b"SS58PRE" + payload,
+                                         digest_size=2).digest()
+              address = base58.b58encode(payload + checksum).decode()
+              if address != registration.get("delegate"):
+                  raise SystemExit("delegate_address_mismatch")
+              seed = bytes.fromhex(seed_hex)
           nonce = str(int(time.time() * 1000))
-          seed = wallet_signing_seed(keystore)
-          message = (
-              "flop-faucet-agent/v1|"
-              "0x918abd58fb16306b30ef3886514cfaebffecb4de43e82b6f8ec4795c43cfd800"
-              f"|{address}|{nonce}"
-          ).encode("utf-8")
+          message = f"flop-faucet-agent/v1|{genesis}|{address}|{nonce}".encode("utf-8")
           signature = "0x" + SigningKey(seed).sign(message).signature.hex()
           record = {
               "network": "testnet",
+              "target": target,
               "address": address,
               "nonce": nonce,
               "signature": signature,
@@ -71,7 +97,7 @@ jobs:
           }
           Path("state/claim-request.json").write_text(
               json.dumps(record, indent=2) + "\n", encoding="utf-8")
-          print("FINAL|claim_request=staged|nonce=" + nonce)
+          print("FINAL|claim_request=staged|target=" + target + "|nonce=" + nonce)
           PY
       - name: Commit the staged claim request
         run: |
