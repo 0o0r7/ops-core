@@ -1,0 +1,39 @@
+name: m49-delegate-self-drain
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: m49-delegate-self-drain
+  cancel-in-progress: false
+
+jobs:
+  drain:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned runtime dependencies
+        run: python3 -m pip install --disable-pip-version-check PyNaCl==1.5.0 substrate-interface==1.9.0
+      - name: Drain delegate balance to the owner (one-shot, exact zero)
+        env:
+          SESSION_KEY_SEED_HEX: ${{ secrets.SESSION_KEY_SEED_HEX }}
+        run: python3 flopops/delegate_drain.py
+      - name: Preserve drain outcome
+        if: always()
+        run: |
+          if [ ! -f state/delegate-self-drain.json ]; then exit 0; fi
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add -f state/delegate-self-drain.json
+          git commit -m 'state: record delegate self-drain outcome'
+          if git push origin main; then echo pushed; else echo 'push race; pulling and retrying once'; git pull --rebase -q origin main && git push origin main; fi
