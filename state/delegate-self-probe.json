@@ -1,0 +1,12 @@
+{
+  "block_number": 1825434,
+  "delegate": "5Es3Efg7WcuH3hz6ifaACTd5dwqLztaQspbTL7p55HqyJ4r9",
+  "delegate_after_planck": "2134260276825101144",
+  "dust_planck": "10000000000000000",
+  "fee_paid_planck": "220632445740000000",
+  "finalized_hash": "0x58f879f1a9289c401613f59e36cb21d7e29482b516ec2c44776e33bbc9721382",
+  "owner": "5CvpfskrK48MtfqmH1NQnXHfGWTRBM8Vwo4YzCkQwvKuEbfq",
+  "owner_after_planck": "101651757097078608",
+  "status": "success",
+  "tx_hash": "0xc6508abfdabb362b22166f7791277da393a7d7f1f0c54a13a1d45fa4645281d3"
+}
