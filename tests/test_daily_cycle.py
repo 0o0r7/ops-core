@@ -1,4 +1,5 @@
 import datetime as dt
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -54,7 +55,23 @@ class DailyCycleTests(unittest.TestCase):
                              "claim_reason": "http_503", "claim_nonce": "1797345241000"}]
         self.assertEqual(_claim_cooldown(ambiguous_legacy, now), "claim_requires_reconciliation")
         later = dt.datetime(2026, 12, 18, tzinfo=dt.timezone.utc)
-        self.assertIsNone(_claim_cooldown(ambiguous_legacy, later))
+        # The committed reconciliation evidence is live state and is rewritten
+        # by every unlock cycle; pin it to a fixture so the cooldown semantics
+        # are tested independently of which nonce was last retired.
+        fixture = {
+            "resolution": "not_landed", "genesis_hash": TESTNET_GENESIS,
+            "claim_nonce": "1797345241000",
+            "samples": [
+                {"timestamp": "2026-12-14T00:00:00Z", "free_planck": "1", "nonce": 15},
+                {"timestamp": "2026-12-16T00:00:00Z", "free_planck": "1", "nonce": 15},
+                {"timestamp": "2026-12-17T00:00:00Z", "free_planck": "1", "nonce": 15},
+            ],
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            evidence = Path(directory) / "faucet-reconciliation.json"
+            evidence.write_text(json.dumps(fixture), encoding="utf-8")
+            with patch.object(cycle, "RECONCILIATION_EVIDENCE", evidence):
+                self.assertIsNone(_claim_cooldown(ambiguous_legacy, later))
         with patch.object(cycle, "RECONCILIATION_EVIDENCE", Path("/tmp/missing-faucet-evidence")):
             self.assertEqual(_claim_cooldown(ambiguous_legacy, later),
                              "claim_requires_reconciliation")
