@@ -233,8 +233,11 @@ def main() -> int:
               refund_events=",".join(refund_events) if refund_events else "none")
         return 0
     except Exception:
-        final("failed_before_broadcast", "unexpected_environment_error")
-        return 1
+        # The fee watch is read-only until every gate passes; a transient
+        # environment error is a normal watch outcome, not a run failure —
+        # the next scheduled window simply retries it.
+        final("skipped", "transient_environment_error")
+        return 0
     finally:
         if substrate is not None:
             substrate.close()

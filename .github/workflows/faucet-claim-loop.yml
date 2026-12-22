@@ -1,0 +1,143 @@
+name: faucet-claim-loop
+
+on:
+  workflow_dispatch: {}
+  schedule:
+    # One bounded same-nonce claim window every three hours. Each window is a
+    # single logical claim replayed while the faucet's global queue gate answers
+    # 503 + Retry-After; see flopops/claim_loop.py for the stop conditions.
+    - cron: '37 */3 * * *'
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: faucet-claim-loop
+  cancel-in-progress: true
+
+jobs:
+  window:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned runtime dependencies
+        run: python -m pip install --disable-pip-version-check PyNaCl==1.5.0 substrate-interface==1.9.0
+      - name: Install pinned fixed-egress client
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "${RUNNER_TEMP}/fixed-egress"
+          curl --fail --silent --show-error --location --max-time 60 \
+            https://github.com/SagerNet/sing-box/releases/download/v1.11.15/sing-box-1.11.15-linux-amd64.tar.gz \
+            -o "${RUNNER_TEMP}/fixed-egress/sing-box.tar.gz"
+          echo '950af37eb2d7e55dddae34a18411cd617303fd99d2dc75bc76b6dd9fcd97d9c5  '"${RUNNER_TEMP}/fixed-egress/sing-box.tar.gz" | sha256sum --check --status
+          tar -xzf "${RUNNER_TEMP}/fixed-egress/sing-box.tar.gz" \
+            -C "${RUNNER_TEMP}/fixed-egress" \
+            --strip-components=1 sing-box-1.11.15-linux-amd64/sing-box
+          chmod 700 "${RUNNER_TEMP}/fixed-egress/sing-box"
+          printf 'OPS_CORE_SINGBOX_BINARY=%s/fixed-egress/sing-box\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
+      - name: Materialize temporary wallet
+        env:
+          DID_WALLET_KEYSTORE_JSON: ${{ secrets.DID_WALLET_KEYSTORE_JSON }}
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -m 700 -- "$RUNNER_TEMP/claim-window"
+          printf '%s' "$DID_WALLET_KEYSTORE_JSON" > "$RUNNER_TEMP/claim-window/wallet-keystore.json"
+          chmod 600 "$RUNNER_TEMP/claim-window/wallet-keystore.json"
+      - name: Check whether the owner already needs no claim
+        id: precheck
+        run: |
+          python3 - <<'PY'
+          import os
+          OWNER = "5CvpfskrK48MtfqmH1NQnXHfGWTRBM8Vwo4YzCkQwvKuEbfq"
+          THRESHOLD = 2_600_000_000_000_000_000
+          from substrateinterface import SubstrateInterface
+          sub = SubstrateInterface(url="https://testnet.flop.network/")
+          account = sub.query("System", "Account", [OWNER]).value
+          free = int(account["data"]["free"]) if account else 0
+          funded = free >= THRESHOLD
+          print(f"owner_free={free} funded={funded}")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as handle:
+              handle.write(f"funded={'true' if funded else 'false'}\n")
+          PY
+      - name: Run bounded same-nonce claim window
+        if: steps.precheck.outputs.funded != 'true'
+        env:
+          DID_PASSPHRASE: ${{ secrets.DID_PASSPHRASE }}
+          PROXY_SUB_URL: ${{ secrets.PROXY_SUB_URL }}
+        run: python3 -m flopops.claim_loop --wallet-keystore "$RUNNER_TEMP/claim-window/wallet-keystore.json"
+      - name: Evaluate funding outcome
+        id: outcome
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          funded = os.environ.get("PRECHECK_FUNDED") == "true"
+          state = Path("state/claim-window.json")
+          if state.is_file():
+              try:
+                  funded = json.loads(state.read_text()).get("funded") is True
+              except ValueError:
+                  pass
+          with open(os.environ["GITHUB_OUTPUT"], "a") as handle:
+              handle.write(f"funded={'true' if funded else 'false'}\n")
+          print(f"window_funded={funded}")
+          PY
+        env:
+          PRECHECK_FUNDED: ${{ steps.precheck.outputs.funded }}
+      - name: Record sanitized window state
+        if: always()
+        run: |
+          set -euo pipefail
+          if [ ! -s state/claim-loop.log ]; then
+            echo 'No sanitized window record was produced.'
+            exit 0
+          fi
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add -f state/claim-loop.log state/claim-window.json 2>/dev/null || true
+          if git diff --cached --quiet; then
+            echo 'No new window record to commit.'
+            exit 0
+          fi
+          git commit -m 'faucet: record bounded claim-window outcome'
+          git push origin main
+      - name: Dispatch delegate top-up and hunter when funded
+        if: always() && steps.outcome.outputs.funded == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, urllib.request
+          from pathlib import Path
+          repo = "https://api.github.com/repos/" + os.environ["GITHUB_REPOSITORY"]
+          token = os.environ["GH_TOKEN"]
+          def dispatch(workflow):
+              req = urllib.request.Request(
+                  f"{repo}/actions/workflows/{workflow}/dispatches", method="POST",
+                  data=json.dumps({"ref": "main"}).encode(),
+                  headers={"Authorization": "Bearer " + token,
+                           "Accept": "application/vnd.github+json"})
+              with urllib.request.urlopen(req) as response:
+                  print(f"dispatch {workflow}: {response.status}")
+          # The delegate top-up is strictly one-shot: never re-dispatch it after
+          # its intent state file exists, whatever its status is.
+          if not Path("state/m49-v8-funding.json").is_file():
+              dispatch("m49-v8-funding.yml")
+          dispatch("m49-hunter.yml")
+          print("FINAL|funding_and_hunter=dispatched")
+          PY
+      - name: Remove temporary wallet
+        if: always()
+        run: rm -rf -- "$RUNNER_TEMP/claim-window" "${RUNNER_TEMP}/fixed-egress"
