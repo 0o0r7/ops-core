@@ -78,7 +78,7 @@ jobs:
                   urllib.parse.quote(ROOM, safe=""), urllib.parse.quote(did, safe=""),
                   urllib.parse.quote(sig, safe=""), urllib.parse.quote(nonce, safe=""),
                   urllib.parse.quote(text, safe=""))
-              req = urllib.request.Request(TECHNOCORE + path, method="POST", data=b"",
+              req = urllib.request.Request(TECHNOCORE + path,
                                            headers={"User-Agent": "flop-ops/1.2"})
               try:
                   with urllib.request.urlopen(req, timeout=20) as resp:
