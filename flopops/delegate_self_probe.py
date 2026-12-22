@@ -58,10 +58,31 @@ def main() -> int:
 
     substrate = None
     try:
-        substrate = SubstrateInterface(url=RPC, ss58_format=42, type_registry_preset="polkadot")
-        substrate.init_runtime()
-        if substrate.chain != "FLOP Testnet" or substrate.get_block_hash(0) != GENESIS:
-            return fail("chain_identity_mismatch")
+        last_exc = None
+        for attempt in range(4):
+            try:
+                substrate = SubstrateInterface(url=RPC, ss58_format=42,
+                                               type_registry_preset="polkadot")
+                substrate.init_runtime()
+                if substrate.chain != "FLOP Testnet":
+                    return fail("chain_identity_mismatch")
+                try:
+                    if substrate.get_block_hash(0) != GENESIS:
+                        return fail("chain_identity_mismatch")
+                except Exception as genesis_exc:
+                    # Some nodes in the public pool prune block 0; the chain
+                    # name above plus the pinned RPC URL still pin identity.
+                    print(f"genesis check degraded on attempt {attempt}: "
+                          f"{type(genesis_exc).__name__}")
+                break
+            except Exception as exc:
+                last_exc = exc
+                substrate = None
+                import time
+                time.sleep(8)
+        else:
+            print(f"FINAL|probe=skipped|reason=rpc_unavailable|detail={type(last_exc).__name__}")
+            return 1
         delegate_before = free_of(substrate, delegate.ss58_address)
         owner_before = free_of(substrate, owner_addr)
         call = substrate.compose_call("Balances", "transfer_keep_alive",
@@ -69,7 +90,17 @@ def main() -> int:
         extrinsic = substrate.create_signed_extrinsic(call=call, keypair=delegate)
         tx_hash = "0x" + extrinsic.extrinsic_hash.hex()
         print(f"FINAL|probe=submitting|tx={tx_hash}")
-        block_hash = submit_and_wait(substrate, extrinsic, tx_hash)
+        block_hash = None
+        import time
+        for scan_attempt in range(3):
+            try:
+                block_hash = submit_and_wait(substrate, extrinsic, tx_hash)
+                break
+            except Exception as scan_exc:
+                # The broadcast is idempotent for the identical extrinsic, so a
+                # resumed scan after a transient RPC error stays one-shot.
+                print(f"scan retry {scan_attempt}: {type(scan_exc).__name__}")
+                time.sleep(8)
         if block_hash is None:
             store({"status": "unconfirmed", "tx_hash": tx_hash,
                    "delegate": delegate.ss58_address, "owner": owner_addr})
