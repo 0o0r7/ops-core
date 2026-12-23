@@ -29,6 +29,9 @@ Multi-wallet / farming is permanently out of scope.
 5. Browser "Claim capacity full" mitigation strategy documented. DONE.
 6. State file sanitized, synced to remote; GitHub token revocation reminder
    delivered. DONE (reminder pending in final report).
+7. Base44 coding round initiated: `docs/BASE44-TASK.md` handoff brief pushed to
+   `origin/main`; copy-paste prompt delivered to user. PENDING (awaiting Base44
+   stable signal, then reviewer pull + review per §F.5).
 
 ## C. PROJECT ARCHITECTURE
 
@@ -63,6 +66,12 @@ Multi-wallet / farming is permanently out of scope.
 - Local clone of this repo: 292 commits behind origin/main with a stale dirty
   tree (leftover workflow patches already superseded remotely). Remote is
   authoritative; local tree is not a delivery surface.
+- Recheck 2026-12-23T03:22Z: `indexerReady=true`; `agent.queue` accepting=true,
+  waiting≈99; `pendingGrants≈140` (backlog drained from 1733); refill pool
+  ≈46.23M; sponsor block returned empty `{}` (was positions_full at 03:10Z) —
+  treat as volatile. Flopscan API recovered (both addresses `liveBalance=true`,
+  balances unchanged). Sync audit: all 299 staging files byte-identical on
+  `origin/main`; only workflow-owned `state/*` files are remote-newer.
 
 ## E. COMPLETED MILESTONES
 
@@ -87,16 +96,20 @@ Multi-wallet / farming is permanently out of scope.
    sessions to raise voucher-yielding compute.
 3. Channel-pattern hypothesis validation on our own settlements only (see I).
 4. Re-evaluate spend path when `sponsor.miner.status` leaves positions_full.
+5. Base44 coding round (brief: `docs/BASE44-TASK.md`): after the stable
+   signal per the documented method, pull the diff and review — no secrets,
+   tests green, HANDOFF appended, §L updated with verified facts only; then
+   integrate and resume the claim/spend loop.
 
 ## G. BLOCKERS
 
-- CLASS 3 (external): agent queue `accepting=false`, grant backlog 1733 —
-  refill claim cannot be forwarded now; monitor continues.
-- CLASS 3 (external): sponsor miner positions_full — inference spend gate
-  cannot find sponsored capacity; blocks the spend->refill chain of evidence.
-- CLASS 3 (external): user's browser claims refused with "Claim capacity full.
-  This attempt was not forwarded. Retry in 32 seconds." — same saturation on
-  the browser path, not an IP ban (ipGrantsPerDay=3, ipCooldownSeconds=10).
+- CLASS 3 (external): agent queue backlog swings (pendingGrants 261→1733→≈140
+  within hours); browser claims refused with "Claim capacity full. This
+  attempt was not forwarded. Retry in 32 seconds." — saturation semantics, not
+  an IP ban (ipGrantsPerDay=3, ipCooldownSeconds=10).
+- CLASS 3 (external): sponsor miner positions_full at 03:10Z; sponsor block
+  empty at 03:22Z — inference-spend gate impaired; blocks the spend→refill
+  chain of evidence.
 - Information: x.com post 2135488600821145704 is behind a login wall; tweet
   claims unverified pending user-provided screenshots. Repo itself verified.
 
@@ -168,8 +181,9 @@ Multi-wallet / farming is permanently out of scope.
 ## L. ON-CHAIN EXECUTION RECORD
 
 - Owner DID: 2.010610588177179752 FLOP (planck verified via flopscan,
-  2026-12-23T02:01Z, liveBalance=true).
-- Delegate: 5.0 FLOP, nonce 0 / 6 txs per explorer, unchanged today.
+  2026-12-23T02:01Z, liveBalance=true; re-verified 03:22Z).
+- Delegate: 5.0 FLOP, nonce 0 / 6 txs per explorer, unchanged today
+  (re-verified 03:22Z, liveBalance=true).
 - Recorded settled inference spend to date: 0.765 FLOP (airdrop metric).
 - No new claim tx and no new settled channel since the 2026-12-22 report.
 - Pending evidence: refill claim tx hash + finalized block; next settled
@@ -179,6 +193,11 @@ Multi-wallet / farming is permanently out of scope.
 
 - Authoritative branch: `origin/main` (public repo `0o0r7/ops-core`);
   workflows append sanitized state commits.
+- Sync audit 2026-12-23T03:22Z: staging payload (302 files) vs remote — 299
+  byte-identical, 0 missing; 3 workflow-owned `state/*` files remote-newer
+  (left untouched); remote extras: this file, `knowledge/daily/2026-12-23T004032Z.*`.
+- `docs/BASE44-TASK.md` (added 2026-12-23): single source of truth for the
+  Base44 coding round; the chat prompt delivered to the user is a copy of it.
 - This state file is maintained at repo root and synced to `origin/main`;
   the stale local dirty clone is not used for delivery.
 - Credential hygiene: GitHub token is used only for authenticated API reads
@@ -187,12 +206,14 @@ Multi-wallet / farming is permanently out of scope.
 
 ## N. NEXT ACTION
 
-Poll faucet limits (scheduled job 583673). When `agent.queue.accepting=true`
-and `pendingGrants` has drained materially, run the single refill claim via
-the faucet-claim-loop path; then verify delegate balance change and record
-tx hash + finalized block in `state/claim-window.json` and Section L.
-If `sponsor.miner.status` returns to low_balance/available, reassess the
-spend gate (F) for the spend->refill evidence chain.
+1. Scheduled monitoring (job 583673) continues; when queue conditions hold
+   (accepting=true, backlog drained), the faucet-claim-loop path lands the
+   10 FLOP refill; record tx hash + finalized block in §L and
+   `state/claim-window.json`.
+2. Wait for the Base44 stable signal per the documented method; then pull,
+   review per §F.5, and integrate per the documented branch/PR flow.
+3. Re-evaluate the spend gate when the sponsor block repopulates and leaves
+   positions_full (F/T1, F.4).
 
 ## O. COMPLETION STATUS
 
@@ -200,3 +221,5 @@ spend gate (F) for the spend->refill evidence chain.
 - Criterion 4: pending on external queue reopening (CLASS 3); monitoring in
   place; nothing fabricated in the meantime.
 - Criterion 6: complete once the token-revocation reminder reaches the user.
+- Criterion 7 (Base44 round): initiated — brief pushed; awaiting stable
+  signal.
