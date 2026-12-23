@@ -23,15 +23,23 @@ Multi-wallet / farming is permanently out of scope.
    identified; nothing fabricated. DONE.
 3. Channel-pattern observation registered as a testable hypothesis with a
    verification method. DONE.
-4. Claim landing tracked: delegate balance increase recorded with real tx hash
-   and finalized block, OR external blocker documented with continued
-   read-only monitoring. PENDING (external queue state).
+4. Claim landing tracked: first-time 5 FLOP starter claim for the owner (per
+   the faucet rules in §J; the delegate already received its starter on
+   2026-12-22) recorded with real tx hash and finalized block, OR external
+   blocker documented with continued read-only monitoring. PENDING (next
+   scheduled window 15:37Z on the merged claim code).
 5. Browser "Claim capacity full" mitigation strategy documented. DONE.
 6. State file sanitized, synced to remote; GitHub token revocation reminder
    delivered. DONE (reminder pending in final report).
-7. Base44 coding round: brief pushed (`docs/BASE44-TASK.md`); round v8 (T1–T7)
-   implemented on the working branch with tests green and
-   `docs/HANDOFF_append_v8.md` appended. PENDING reviewer pull + review per §F.5.
+7. Base44 coding round: brief pushed (`docs/BASE44-TASK.md`); rounds v8–v10
+   implemented, PR #78 merged to main (`1fc6e23`, 2026-12-23T12:57Z); reviewer
+   pulled and reviewed per §F.5 on 2026-12-23T13:05Z–13:30Z — secrets scan
+   clean, no workflow/schedule change in the diff, tests re-verified locally
+   (79 python + 42 node), fail-closed gates confirmed by the live 13:20Z run.
+   DONE.
+8. Reviewer round actions: first v8-path settled channel verified and recorded
+   (§L, tx `0xa63ef08f…`, finalized block 1873434); stale-hunter cancel request
+   evaluated and resolved as NO-CANCEL with rationale (§D.0). DONE.
 
 ## C. PROJECT ARCHITECTURE
 
@@ -51,6 +59,61 @@ Multi-wallet / farming is permanently out of scope.
   workflow triggers.
 
 ## D. CURRENT PROJECT STATUS
+
+### D.0 Latest verified reading (2026-12-23T13:17Z–13:22Z, reviewer round)
+
+- First v8-path settled channel, landed by the scheduled m49-hunter attempt 2
+  (run 51308875166, executing merged code after its in-loop
+  `git pull --rebase`): channelId
+  `0x8edf8f3283546722031eb5fdb52d580acf82927fe529a16cfffbe091f83ff335`, miner
+  `5FqdsYTxJxWh1AukQ4fLfnnecHQrd2x8XzgGUVgqiZUrbor9`, escrow 0.5 FLOP,
+  `minerPaid` 0.425 FLOP, `paymentStatus=PAID`, opened block 1873310
+  (13:07:12Z), settled at finalized block 1873434 (13:10:50Z), extrinsic
+  `0xa63ef08f996a1cb6a5f085200608c848ccab57a2f26ba2364507a7630d6fc776`
+  (index 147, event `computeChannel.Settled`, `observationHead=finalized`,
+  `timeoutPath=claimed_before_timeout`) — flopscan compute-channels API,
+  13:17:33Z. The hunter's own state record still reads
+  `unknown/settlement_block_not_found` (finality lag at write time); the
+  on-chain facts supersede it and the reconciliation is recorded in §L.
+- Balances 13:17:33Z (flopscan, `liveBalance=true`): owner
+  1.510610588177179752 FLOP, nonce 15 (was 2.010610588177179752 at 12:15Z —
+  the 0.5 FLOP escrow of the settled channel moved without an owner-signed
+  extrinsic; owner nonce is unchanged); delegate 3.63037105225 FLOP, nonce 1
+  (was 5.0 / nonce 0 — exactly one signed settlement extrinsic; the observed
+  100.0x `NextFeeMultiplier` is the known fee consumer, per-tx fees not yet
+  itemized from the delegate tx history).
+- Total settled `minerPaid` across the owner's compute channels: 1.5555 FLOP
+  (0.3655 + 0.765 + 0.425) — the 0.425 FLOP minimum is exceeded 3.7x.
+- `m49-settlement-v8` 13:20Z run (first scheduled run on merged code, sha
+  3eea018): v8 gate fail-closed `FINAL|status=waiting|reason=session_budget`,
+  head 1873803, epoch_end 1959710, remaining budget 0.4 FLOP < 0.5 FLOP
+  escrow floor, multiplier 100.0x; no tx, no state write. The session epoch
+  boundary sits at block 1873310 (= 1959710 − 86400 epoch length, the same
+  block the channel opened at); the 0.5 escrow consumed the fresh allowance,
+  leaving 0.4. Next epoch end 1959710 (≈ 86k blocks; ≈ 38 h at the measured
+  ~1.6 s/block — estimate, re-read before relying on it).
+- Old hunter run 51308875166 (started 10:24Z on pre-merge sha 0cbc3e3):
+  still in_progress; the queued 13:03Z m49-hunter run waits on the
+  `m49-hunter` concurrency group (wait-mode, `cancel-in-progress: false`).
+  Reviewer decision (supersedes the Base44 cancel recommendation, which was
+  written before attempt 2 settled): DO NOT CANCEL — the run re-pulls main
+  at the top of every loop iteration (attempt 2 already executed merged
+  code), the session-budget gate now fail-closes further attempts, Actions
+  minutes are free on this public repo, and a mid-loop cancel risks
+  orphaning in-flight state. The run self-terminates at its
+  `timeout-minutes: 350` (≈ 16:24Z) at the latest, then the queued run
+  takes over on merged code.
+- Faucet `/limits` 13:21:44Z: `status=open`, `funded=true`, queue
+  waiting 312 / 2800, `accepting=true`; `signingHeld` / `indexerReady` /
+  `pendingGrants` fields absent from the response (B2 volatility — parsers
+  must stay tolerant) and the sponsor block returned `{}` — re-read
+  immediately before any action.
+- `state/claim-window.json`: last record 2026-12-23T07:57:29Z,
+  `claim=unknown`, `reason=http_status_503`, `funded=false`; the 09:41Z and
+  12:42Z claim runs crashed on the pre-v9 defect (no record written, fixed
+  by the merged v9). Next scheduled window 15:37Z (faucet-claim-loop cron
+  `37 */3 * * *`) — the first window on the merged v9/v10 claim code; the
+  owner is starter-eligible (never granted, lifetime spend 1.5555 ≥ 0.425).
 
 ### D.1b Latest verified reading (2026-12-23T12:47Z–12:57Z)
 
@@ -163,10 +226,10 @@ Multi-wallet / farming is permanently out of scope.
 
 ## F. ACTIVE TASKS
 
-1. Track claim landing: when `agent.queue.accepting=true` and queue drains,
-   one signed refill claim via the existing faucet-claim-loop path (single
-   request, honor Retry-After / cooldowns). Verify delegate balance +10 FLOP
-   via flopscan, record tx hash + finalized block.
+1. Track claim landing: next scheduled claim window 15:37Z (owner
+   starter-eligible) on the merged v9/v10 claim code — one signed request
+   path, honor Retry-After / cooldowns per the faucet's real rules. Verify
+   the owner's +5 FLOP via flopscan, record tx hash + finalized block.
 2. Adopt from kfa (design only, no code yet; all compatible with HANDOFF):
    refund-ratio miner filter, capacity re-read immediately before channel
    open, finality wait before opening, expiry-based refund recovery
@@ -174,19 +237,14 @@ Multi-wallet / farming is permanently out of scope.
    sessions to raise voucher-yielding compute.
 3. Channel-pattern hypothesis validation on our own settlements only (see I).
 4. Re-evaluate spend path when `sponsor.miner.status` leaves positions_full.
-5. Base44 round v8 is implemented on the working branch (T1–T7; evidence and
-   rollback in `docs/HANDOFF_append_v8.md`): review the diff — no secrets, tests
-   green, HANDOFF appended, §D/§L updated with verified facts only — then
-   integrate and resume the claim/spend loop.
-5a. v9 (`docs/HANDOFF_append_v9.md`): review and merge the claim-loop
-   transient-error fix (`flopops/claim_loop.py`, `tests/test_claim_loop.py`)
-   so the scheduled claim window keeps its state record on a metadata
-   network blip.
-5b. v10 (`docs/HANDOFF_append_v10.md`): review and merge the claim-rule
-   correction and discovery fixes (`daily_cycle.py`, `claim_loop.py`,
-   `independent_pick.py`, tests) so the scheduled claim window and the v8
-   settlement workflow use the faucet's real rules and can see the 0.5 FLOP
-   offers.
+5. Base44 round v8–v10: IMPLEMENTED, MERGED (PR #78, `1fc6e23`) and REVIEWED
+   (2026-12-23T13:05Z–13:30Z) — no secrets in the diff (gitleaks in CI +
+   manual scan), no workflow/schedule changes, `state/claim-window.json`
+   schema unchanged, tests green (CI + local: 79 python, 42 node), HANDOFF
+   appendices v8/v9/v10 present, §D/§L facts spot-checked against live
+   endpoints. Review verdict: APPROVED. The claim/spend loop resumed on the
+   merged code (first v8-path settlement recorded in §L; spend now gated by
+   the session budget until the epoch roll at block 1959710).
 6. After 10 of our own resolved sessions, run
    `node flopops/channel_pattern_report.mjs` over
    `state/base44/channel-pattern.jsonl` and record the hypothesis verdict. Keep
@@ -199,27 +257,33 @@ Multi-wallet / farming is permanently out of scope.
   attempt was not forwarded. Retry in 32 seconds." — saturation semantics, not
   an IP ban (ipGrantsPerDay=3, ipCooldownSeconds=10).
 - CLASS 3 (external): sponsor miner positions_full at 03:10Z; sponsor block
-  empty at 03:22Z — inference-spend gate impaired; blocks the spend→refill
-  chain of evidence. At 12:27Z sponsor reports `automatic_full` with
-  `freePositions=25042`, so the capacity gate is not the blocker now.
-- CLASS 1 (fixed on branch) 12:57Z: the false `no_candidate` was a discovery
-  bug — `/api/miners` default page 77/711 and mailbox default 20/~5.7k rows
-  hid every ≤0.9 FLOP offer. `all=1` + mailbox paging + 0.5 floor fixed; live
-  discovery now selects a 0.5 FLOP offer. Needs merge to main for the v8
-  workflow to use it.
-- CLASS 3 (external): `NextFeeMultiplier` at the 100x ceiling (timeout-recovery
-  fee gate ≤23x unmet); the v8 gate ceiling is 100x. Policy migration to
-  3.5/4/9 is prohibited until post-revocation counter retention is proven
-  (HANDOFF T6). The registered 0.9/0.9/9 policy still fits a 0.5 FLOP offer
-  (0.9 FLOP daily available after the epoch roll).
-- CLASS 1 (fixed on branch) 12:53Z: the claim gate logic contradicted the
+  empty at 03:22Z and again at 13:21Z — inference-spend gate impaired; blocks
+  the spend→refill chain of evidence. At 12:27Z sponsor reported
+  `automatic_full` with `freePositions=25042`, so the capacity gate is not
+  the blocker now.
+- CLASS 1 (fixed and MERGED, verified live) 12:57Z: the false `no_candidate`
+  was a discovery bug — `/api/miners` default page 77/711 and mailbox default
+  20/~5.7k rows hid every ≤0.9 FLOP offer. `all=1` + mailbox paging + 0.5
+  floor fixed; the merged code selected the offer that settled in §L
+  (block 1873310→1873434).
+- CLASS 3 (external, NEW 13:20Z): session budget gate — remaining daily
+  budget 0.4 FLOP < 0.5 FLOP escrow floor until the session epoch rolls at
+  block 1959710 (≈ 38 h at ~1.6 s/block — estimate); `m49-settlement-v8`
+  and the hunter fail closed meanwhile. Policy migration to 3.5/4/9 is
+  prohibited until post-revocation counter retention is proven (HANDOFF T6).
+- CLASS 3 (external): `NextFeeMultiplier` still at the 100.0x ceiling
+  (re-read 13:20Z; timeout-recovery fee gate ≤23x unmet; v8 gate ceiling
+  100x). The one delegate-signed settle extrinsic consumed ≈1.37 FLOP in
+  fees at this multiplier (delegate 5.0 → 3.63, nonce 0 → 1) — fee
+  economics favor waiting for a multiplier dip before further spend rounds.
+- CLASS 1 (fixed and MERGED) 12:53Z: the claim gate logic contradicted the
   faucet rules (24h cooldown after finalized, 24h reconciliation park after a
-  503 "not forwarded"). Corrected per HANDOFF_append_v10; needs merge to main.
-- CLASS 1 (fixed on branch) 12:32Z: `claim_loop` aborted the whole window on a
-  pre-request `HTTPClientError` from `fetch_faucet_metadata` (run 51300541672,
-  09:41Z) and wrote no state; fixed in `flopops/claim_loop.py` with
-  `tests/test_claim_loop.py` (HANDOFF_append_v9). Needs review + merge to main
-  for the scheduled workflow to use it.
+  503 "not forwarded"). Corrected per HANDOFF_append_v10; first merged-code
+  window is 15:37Z.
+- CLASS 1 (fixed and MERGED) 12:32Z: `claim_loop` aborted the whole window on
+  a pre-request `HTTPClientError` from `fetch_faucet_metadata` (runs 51300541672
+  09:41Z and the 12:42Z window; no state written). Fixed in
+  `flopops/claim_loop.py` with `tests/test_claim_loop.py` (HANDOFF_append_v9).
 - Information: x.com post 2135488600821145704 is behind a login wall; tweet
   claims unverified pending user-provided screenshots. Repo itself verified.
 
@@ -295,6 +359,25 @@ Multi-wallet / farming is permanently out of scope.
 
 ## L. ON-CHAIN EXECUTION RECORD
 
+- Verified 2026-12-23T13:17:33Z via the flopscan channel index for the owner:
+  a THIRD settled channel, the first on the merged v8/v10 spend path (m49
+  hunter attempt 2, run 51308875166). Channel
+  `0x8edf8f3283546722031eb5fdb52d580acf82927fe529a16cfffbe091f83ff335`, miner
+  `5FqdsYTxJxWh1AukQ4fLfnnecHQrd2x8XzgGUVgqiZUrbor9`, model qwen/qwen3-14b,
+  escrow 0.5 FLOP, `minerPaid` 0.425 FLOP, `paymentStatus=PAID`, opened
+  block 1873310 (2026-12-23T13:07:12Z), settled extrinsic
+  `0xa63ef08f996a1cb6a5f085200608c848ccab57a2f26ba2364507a7630d6fc776`
+  (index 147, blockHash
+  `0xce4df60fe0a6a78864b8b995e65f912c54b19167b15e65984f5d432962a2f1da`) at
+  finalized block 1873434 (2026-12-23T13:10:50Z), event
+  `computeChannel.Settled`, `observationHead=finalized`,
+  `timeoutPath=claimed_before_timeout`. Combined settled `minerPaid`:
+  1.5555 FLOP (0.3655 @ 1745106 + 0.765 @ 1096605 + 0.425 @ 1873434).
+- Balances 13:17:33Z (flopscan, `liveBalance=true`): owner
+  1.510610588177179752 FLOP (nonce 15, unchanged — the 0.5 escrow moved
+  without an owner-signed extrinsic); delegate 3.63037105225 FLOP (nonce 1,
+  up from 0 — the settle extrinsic above; ≈1.37 FLOP fee at the 100.0x
+  multiplier).
 - Verified 2026-12-23T12:20:37Z via the flopscan channel index for the owner: two
   settled channels with `minerPaid` 0.3655 FLOP at block 1745106 (extrinsic
   `0x258e00804d32a69e0ec21ef4bedfa389fd6aa923414df80a99f8bbc90bf185cb`,
@@ -319,14 +402,22 @@ Multi-wallet / farming is permanently out of scope.
 - Recorded settled inference spend to date: 1.1305 FLOP across two settled
   channels (supersedes the earlier 0.765 FLOP single-channel figure); the
   0.425 FLOP refill minimum is satisfied by this spend.
-- No new claim tx and no new settled channel since the 2026-12-22 report.
-- Pending evidence: refill claim tx hash + finalized block; next settled
-  session tx hash + finalized block.
+- No new claim tx yet (last claim-window record 07:57:29Z, unknown 503); the
+  15:37Z window is the first on the merged claim code.
+- Pending evidence: first-time 5 FLOP starter claim tx hash + finalized block
+  (owner); next settled session after the epoch roll (block 1959710).
 
 ## M. GIT AND DELIVERY STATE
 
 - Authoritative branch: `origin/main` (public repo `0o0r7/ops-core`);
   workflows append sanitized state commits.
+- Base44 rounds v8–v10 merged via PR #78 (`1fc6e23`, 2026-12-23T12:57Z,
+  branch `maximize-flop-vouchers`); ci-gate green on the merge commit.
+  Reviewer verification 2026-12-23T13:05Z–13:30Z: fresh clone, secret scan of
+  the full diff (clean), no `.github/` change in the diff, local test runs
+  matching ci-gate (compileall + 79 python tests; npm ci + node --check +
+  42 node tests), web vitest suites covered by Base44 evidence and not
+  re-run locally (read-only dashboard surface).
 - Sync audit 2026-12-23T03:22Z: staging payload (302 files) vs remote — 299
   byte-identical, 0 missing; 3 workflow-owned `state/*` files remote-newer
   (left untouched); remote extras: this file, `knowledge/daily/2026-12-23T004032Z.*`.
@@ -340,21 +431,26 @@ Multi-wallet / farming is permanently out of scope.
 
 ## N. NEXT ACTION
 
-1. Scheduled monitoring (job 583673) continues; when queue conditions hold
-   (accepting=true, backlog drained), the faucet-claim-loop path lands the
-   10 FLOP refill; record tx hash + finalized block in §L and
-   `state/claim-window.json`.
-2. Review and integrate the v8 round (T1–T7) per §F.5; the branch is pushed
-   with tests green and no secrets in the diff.
-3. Re-evaluate the spend gate when the sponsor block repopulates and leaves
+1. Claim window 15:37Z (faucet-claim-loop, merged v9/v10 code): the owner's
+   first-time 5 FLOP starter claim — one signed request path; on landing,
+   record tx hash + finalized block in §L and `state/claim-window.json`.
+   Read-only monitoring continues (3 h cron + a one-time post-window check).
+2. Spend path waits for the session epoch roll (block 1959710, ≈38 h —
+   estimate) or a fee-multiplier dip below the ceiling; the settlement
+   workflows and hunter fail closed until then, by design.
+3. Reconcile the hunter's `unknown/settlement_block_not_found` state record
+   with the on-chain facts already verified in §L (block 1873434) if the
+   automation's own reconciliation pass does not pick it up first.
+4. Hunter succession: the 10:24Z run self-terminates by ≈16:24Z
+   (`timeout-minutes: 350`); the queued new-code run then takes the
+   `m49-hunter` group. No manual cancel (rationale in §D.0).
+5. Re-evaluate the spend gate when the sponsor block repopulates and leaves
    positions_full (F/T1, F.4).
 
 ## O. COMPLETION STATUS
 
-- Criteria 1, 2, 3, 5: verified complete.
-- Criterion 4: pending on external queue reopening (CLASS 3); monitoring in
-  place; nothing fabricated in the meantime.
+- Criteria 1, 2, 3, 5, 7, 8: verified complete (Base44 round v8–v10 merged
+  and reviewed; first v8-path settled channel recorded in §L).
+- Criterion 4: pending the 15:37Z claim window (owner starter 5 FLOP) on the
+  merged claim code; monitoring in place; nothing fabricated in the meantime.
 - Criterion 6: complete once the token-revocation reminder reaches the user.
-- Criterion 7 (Base44 round): round v8 implemented on the working branch
-  (T1–T7, tests green, `docs/HANDOFF_append_v8.md`); awaiting reviewer pull and
-  review per §F.5.
