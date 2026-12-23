@@ -1,1 +1,1 @@
-{"admission":"signed_offer_plus_live_endpoint_proof","offer_source":"independent_miner_registry_verified_offline","status":"unknown","reason":"session_reconciliation_required","sdk_error":"supplied_offer_nonce_used"}
+{"admission":"signed_offer_plus_live_endpoint_proof","offer_source":"independent_miner_registry_verified_offline","status":"unknown","reason":"settlement_block_not_found","tx_hash":"0xa63ef08f996a1cb6a5f085200608c848ccab57a2f26ba2364507a7630d6fc776"}
