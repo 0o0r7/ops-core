@@ -23,13 +23,14 @@ Multi-wallet / farming is permanently out of scope.
    identified; nothing fabricated. DONE.
 3. Channel-pattern observation registered as a testable hypothesis with a
    verification method. DONE.
-4. Claim landing tracked: first-time 5 FLOP starter claim for the owner (per
-   the faucet rules in §J; the delegate already received its starter on
-   2026-12-22) recorded with real tx hash and finalized block, OR external
-   blocker documented with continued read-only monitoring. PENDING — the
-   15:37Z window proved the single-node loop cannot win (80 requests pinned
-   to one burned exit, §D.0); the private repo's winning rotation strategy is
-   now ported into the claim loop and a dispatched run on it is next.
+4. Claim landing tracked: DONE — the owner received a **10 FLOP qualifying
+   refill** at 2026-12-23T17:17:17Z, block 1882996 (FINALIZED), tx
+   `0x387e606b0b5182071fe146840f2e187b4f79f50d6ec1803aaee20f5a6a6e0f9c`,
+   landed by rotation run 51387331653 on the ported private-repo strategy
+   (commit 1f3294c; routes_retired 2), recorded in §L/§D.0b. The pre-claim
+   assumption "owner never granted → first-time 5 FLOP starter" was wrong:
+   the owner had grants on 2026-12-05 (1 FLOP) and 2026-12-09 (10 FLOP) per
+   the flopscan grant history, so today's landing is a refill (2x/min-10).
 5. Browser "Claim capacity full" mitigation strategy documented. DONE.
 6. State file sanitized, synced to remote; GitHub token revocation reminder
    delivered. DONE (reminder pending in final report).
@@ -62,7 +63,36 @@ Multi-wallet / farming is permanently out of scope.
 
 ## D. CURRENT PROJECT STATUS
 
-### D.0 Latest verified reading (2026-12-23T13:17Z–13:22Z, reviewer round)
+### D.0b Latest verified reading (2026-12-23T17:08Z–17:44Z — owner refill LANDED)
+
+- CLAIM LANDED (criterion 4 complete): owner `5Cvpfskr…uEbfq` received a
+  **10 FLOP qualifying refill** at 2026-12-23T17:17:17Z, block 1882996,
+  FINALIZED (finalized head 1884292 at ~17:52Z), extrinsic/tx
+  `0x387e606b0b5182071fe146840f2e187b4f79f50d6ec1803aaee20f5a6a6e0f9c`
+  (faucet signer `5CcDr5Bc…ttgXtw`, `utility.batchAll` → `balances.transferKeepAlive`,
+  blockHash `0xc4ef903c…1652c78`). Owner free after landing: 11.510610588177179752 FLOP
+  (RPC + flopscan, nonce 15).
+- Attribution: the dispatched rotation run **51387331653** (merged claim-loop
+  strategy on 1f3294c) captured the landing tx in its own sanitized record
+  (`state/claim-window.json`, 17:44:03Z, commit dcee305): windows 3, requests
+  80, **routes_retired 2**, funded=true — the ported private-repo mechanism
+  (fresh subscription → clean exit IP → rotate on edge burns → same-nonce
+  persistence) is what landed it. Contrast: the 15:37Z single-node run pinned
+  every window to `node_index=0` and burned 80 requests with nothing.
+- Parallel manual round (sandbox direct egress, `scripts/manual_claim.py` +
+  `scripts/monitor_claim.py`, no proxy): 5 windows, 46 same-nonce attempts,
+  every response 503/502-gated with the faucet's own Retry-After honored;
+  recorded in `state/claim-window-manual.json`. No tx captured on this path.
+- Grant history corrected via the flopscan transactions API: owner grants
+  2026-12-05 1 FLOP (`0x88d3868a…`), 2026-12-09 10 FLOP (`0x6fe272a7…` — the
+  private repo's winning claim), 2026-12-23 10 FLOP (`0x387e606b…`). Next
+  refill requires ≥ 0.425 FLOP finalized minerPaid spend after the 17:17Z
+  grant (2x gross, min 10, 100/24h cap).
+- Workflow consequences: the 18:37Z cron precheck sees owner 11.51 ≥ 2.6 →
+  claim window auto-skips; the completed run dispatched the delegate top-up
+  (m49-v8-funding) and the hunter on its funded path.
+
+### D.0c Verified reading (2026-12-23T13:17Z–13:22Z, reviewer round)
 
 - 15:37Z claim window (run 51371873247, first on the merged v9/v10 code):
   precheck `owner_free=1510610588177179752 funded=False`; four windows, 80
@@ -242,10 +272,10 @@ Multi-wallet / farming is permanently out of scope.
 
 ## F. ACTIVE TASKS
 
-1. Track claim landing: ONE workflow_dispatch run of faucet-claim-loop on
-   the ported rotation code (owner starter-eligible; the private repo's
-   winning strategy, HANDOFF_append_v11). Verify the owner's +5 FLOP via
-   flopscan, record tx hash + finalized block.
+1. DONE — claim landed 2026-12-23T17:17:17Z: owner refill 10 FLOP, block
+   1882996 (finalized), tx `0x387e606b…`, via the ported rotation strategy
+   (run 51387331653). Next refill needs ≥ 0.425 FLOP finalized minerPaid
+   spend AFTER the 17:17Z grant (§D.0b).
 2. Adopt from kfa (design only, no code yet; all compatible with HANDOFF):
    refund-ratio miner filter, capacity re-read immediately before channel
    open, finality wait before opening, expiry-based refund recovery
@@ -271,7 +301,9 @@ Multi-wallet / farming is permanently out of scope.
 - CLASS 3 (external): agent queue backlog swings (pendingGrants 261→1733→≈140
   within hours); browser claims refused with "Claim capacity full. This
   attempt was not forwarded. Retry in 32 seconds." — saturation semantics, not
-  an IP ban (ipGrantsPerDay=3, ipCooldownSeconds=10).
+  an IP ban (ipGrantsPerDay=3, ipCooldownSeconds=10). RELIEVED 17:17Z: the
+  gate let the owner's refill through (§D.0b); backlog swings remain a factor
+  for the NEXT refill (needs ≥ 0.425 spend after the 17:17Z grant).
 - CLASS 3 (external): sponsor miner positions_full at 03:10Z; sponsor block
   empty at 03:22Z and again at 13:21Z — inference-spend gate impaired; blocks
   the spend→refill chain of evidence. At 12:27Z sponsor reported
@@ -345,6 +377,9 @@ Multi-wallet / farming is permanently out of scope.
   gate (not forwarded). Owner (never granted; lifetime spend 1.1305 FLOP) is
   eligible for the 5 FLOP starter; the delegate already received its 5 FLOP
   starter at 2026-12-22T16:21Z. One signed request per attempt.
+  CORRECTED 2026-12-23T17:55Z: the owner was NOT never-granted — flopscan
+  history shows grants 2026-12-05 (1 FLOP) and 2026-12-09 (10 FLOP); the
+  2026-12-23 landing is a 10 FLOP qualifying refill (§D.0b, §L).
 - Channel pattern observation registered as HYPOTHESIS (not fact): higher
   settlement success observed for `openChannel`/profiled proposals with two
   evidence txs vs `forceOpen`/`forceAck`. Verification method: classify our
@@ -380,6 +415,17 @@ Multi-wallet / farming is permanently out of scope.
 
 ## L. ON-CHAIN EXECUTION RECORD
 
+- LANDED 2026-12-23T17:17:17Z — owner refill **10 FLOP** at block **1882996**
+  (FINALIZED; finalized head 1884292 at ~17:52Z), tx
+  `0x387e606b0b5182071fe146840f2e187b4f79f50d6ec1803aaee20f5a6a6e0f9c`,
+  blockHash `0xc4ef903ce975f5ed5b6d4486c53ad79d9eed91fd2d47654f81e8144801652c78`,
+  faucet signer `5CcDr5BcVWGqdyk7EK3S43PPd4E1yTFHPMGjtjqvRLttgXtw`,
+  `utility.batchAll` → `balances.transferKeepAlive` (flopscan transactions
+  API + RPC header read). Owner free after: **11.510610588177179752 FLOP**
+  (nonce 15). Landed by rotation run 51387331653 (3 windows, 80 requests,
+  routes_retired 2 — the ported private-repo strategy, commit 1f3294c).
+  Owner grant history (flopscan): 2026-12-05 1 FLOP `0x88d3868a…`,
+  2026-12-09 10 FLOP `0x6fe272a7…`, 2026-12-23 10 FLOP `0x387e606b…`.
 - Verified 2026-12-23T13:17:33Z via the flopscan channel index for the owner:
   a THIRD settled channel, the first on the merged v8/v10 spend path (m49
   hunter attempt 2, run 51308875166). Channel

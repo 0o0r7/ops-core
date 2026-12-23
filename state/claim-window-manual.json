@@ -1,0 +1,21 @@
+{
+  "recorded_at_utc": "2026-12-23T17:55:00Z",
+  "mode": "manual-direct-egress (sandbox)",
+  "summary": {
+    "windows": 5,
+    "attempts": 46,
+    "same_nonce_per_window": true,
+    "retry_after_honored": true,
+    "egress": "direct sandbox egress (no proxy)",
+    "outcomes": "every attempt 503/502-gated or indexer-held; no tx captured on this path"
+  },
+  "reconciliation": {
+    "landed_tx": "0x387e606b0b5182071fe146840f2e187b4f79f50d6ec1803aaee20f5a6a6e0f9c",
+    "amount_flop": 10,
+    "block": 1882996,
+    "finalized": true,
+    "landed_at_utc": "2026-12-23T17:17:17Z",
+    "attribution": "rotation run 51387331653 (ported private-repo strategy) captured the tx in its own record; manual windows ran in parallel without receiving a tx response",
+    "owner_free_planck_after": "11510610588177179752"
+  }
+}
