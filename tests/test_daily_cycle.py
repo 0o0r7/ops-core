@@ -45,15 +45,32 @@ class DailyCycleTests(unittest.TestCase):
         )
         self.assertEqual(result, {"status": "skipped", "reason": "endpoint_ad_missing"})
 
-    def test_claim_cooldown_and_unknown_reconciliation(self):
+    def test_claim_cooldown_honors_the_faucet_retry_after_only(self):
         now = dt.datetime(2026, 12, 15, tzinfo=dt.timezone.utc)
+        # Qualifying refills have no address cooldown (faucet root text).
         recent = [{"timestamp": "2026-12-14T23:59:00Z", "claim": "finalized"}]
-        self.assertEqual(_claim_cooldown(recent, now), "claim_cooldown")
+        self.assertIsNone(_claim_cooldown(recent, now))
+        # A 503 capacity/balance refusal was not forwarded: honor Retry-After.
+        refused = [{"timestamp": "2026-12-14T23:59:00Z", "claim": "unknown",
+                    "claim_reason": "http_status_503", "claim_retry_after_s": "33"}]
+        self.assertEqual(_claim_cooldown(
+            refused, dt.datetime(2026, 12, 14, 23, 59, 20, tzinfo=dt.timezone.utc)),
+            "claim_retry_after")
+        self.assertIsNone(_claim_cooldown(refused, now))
+        # 429 daily_cap carries its own Retry-After (a minute or more).
+        limited = [{"timestamp": "2026-12-14T23:59:00Z", "claim": "rate_limited",
+                    "claim_reason": "retry_after", "claim_retry_after_s": "90"}]
+        self.assertEqual(_claim_cooldown(
+            limited, dt.datetime(2026, 12, 15, 0, 0, 10, tzinfo=dt.timezone.utc)),
+            "claim_retry_after")
+        self.assertIsNone(_claim_cooldown(
+            limited, dt.datetime(2026, 12, 15, 0, 1, 31, tzinfo=dt.timezone.utc)))
+        # A transport outcome without an HTTP status may have been forwarded.
         unknown = [{"timestamp": "2026-12-01T00:00:00Z", "claim": "unknown"}]
         self.assertEqual(_claim_cooldown(unknown, now), "claim_requires_reconciliation")
-        ambiguous_legacy = [{"timestamp": "2026-12-01T00:00:00Z", "claim": "refused",
-                             "claim_reason": "http_503", "claim_nonce": "1797345241000"}]
-        self.assertEqual(_claim_cooldown(ambiguous_legacy, now), "claim_requires_reconciliation")
+        transport = [{"timestamp": "2026-12-14T23:59:00Z", "claim": "unknown",
+                      "claim_reason": "timeout", "claim_nonce": "1797345241000"}]
+        self.assertEqual(_claim_cooldown(transport, now), "claim_requires_reconciliation")
         later = dt.datetime(2026, 12, 18, tzinfo=dt.timezone.utc)
         # The committed reconciliation evidence is live state and is rewritten
         # by every unlock cycle; pin it to a fixture so the cooldown semantics
@@ -71,9 +88,9 @@ class DailyCycleTests(unittest.TestCase):
             evidence = Path(directory) / "faucet-reconciliation.json"
             evidence.write_text(json.dumps(fixture), encoding="utf-8")
             with patch.object(cycle, "RECONCILIATION_EVIDENCE", evidence):
-                self.assertIsNone(_claim_cooldown(ambiguous_legacy, later))
+                self.assertIsNone(_claim_cooldown(transport, later))
         with patch.object(cycle, "RECONCILIATION_EVIDENCE", Path("/tmp/missing-faucet-evidence")):
-            self.assertEqual(_claim_cooldown(ambiguous_legacy, later),
+            self.assertEqual(_claim_cooldown(transport, later),
                              "claim_requires_reconciliation")
 
     def test_faucet_readiness_reads_nested_status_and_fails_closed(self):
@@ -83,6 +100,11 @@ class DailyCycleTests(unittest.TestCase):
             "faucet": {"status": "open", "funded": True,
                        "agent": {"claimPath": "/v1/testnet/agent-claims"}},
         }
+        self.assertEqual(faucet_readiness(limits), "open")
+        limits["faucet"]["agent"]["queue"] = {"waiting": 3000, "capacity": 2800,
+                                              "accepting": False}
+        self.assertEqual(faucet_readiness(limits), "queue_full")
+        limits["faucet"]["agent"]["queue"]["accepting"] = True
         self.assertEqual(faucet_readiness(limits), "open")
         limits["stale"] = True
         self.assertEqual(faucet_readiness(limits), "stale")

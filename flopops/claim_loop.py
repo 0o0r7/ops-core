@@ -26,15 +26,19 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 try:
-    from .daily_cycle import claim_faucet, read_balance
+    from .balance_sources import read_balance_with_fallback
+    from .claim_outcome import classify
+    from .daily_cycle import claim_faucet
     from .humanize import sleep_jitter
-    from .http_helper import request as http_request
+    from .http_helper import HTTPClientError, request as http_request
     from .singbox import SingBox, proxy_url
     from .subparse import parse_subscription
 except ImportError:  # Direct execution from the flopops directory.
-    from daily_cycle import claim_faucet, read_balance
+    from balance_sources import read_balance_with_fallback
+    from claim_outcome import classify
+    from daily_cycle import claim_faucet
     from humanize import sleep_jitter
-    from http_helper import request as http_request
+    from http_helper import HTTPClientError, request as http_request
     from singbox import SingBox, proxy_url
     from subparse import parse_subscription
 
@@ -50,6 +54,7 @@ BURN_PATH = Path("state/proxy-burned.json")
 BURN_TTL_SECONDS = 2 * 3600  # an edge-blocked exit route heals in a few hours
 TRANSIENT_HOLDS = {
     "faucet_signing_held", "faucet_stale", "faucet_indexer_unavailable",
+    "faucet_queue_full",
 }
 EDGE_REJECTIONS = {"http_403", "http_1015"}
 
@@ -84,7 +89,10 @@ def select_node(burn: dict) -> tuple[dict, int]:
     binary = os.environ.get("OPS_CORE_SINGBOX_BINARY", "")
     if not source or not binary or not Path(binary).is_file():
         raise ValueError("proxy_unavailable")
-    response = http_request(source, timeout=45, max_response_bytes=2_097_152)
+    try:
+        response = http_request(source, timeout=45, max_response_bytes=2_097_152)
+    except HTTPClientError:
+        raise ValueError("proxy_unavailable") from None
     nodes = parse_subscription(response.body.decode("utf-8", "replace"))
     if not nodes:
         raise ValueError("subscription_empty")
@@ -115,14 +123,22 @@ def run_window(keystore: Path, address: str, nonce: str, burn: dict,
         try:
             while time.monotonic() < deadline and requests < request_budget:
                 requests += 1
-                status, reason, used_nonce, retry_after, tx = claim_faucet(
-                    address, keystore, [], datetime.now(timezone.utc),
-                    reconcile_nonce=nonce, proxy_url=proxy_url(),
-                )
+                try:
+                    status, reason, used_nonce, retry_after, tx = claim_faucet(
+                        address, keystore, [], datetime.now(timezone.utc),
+                        reconcile_nonce=nonce, proxy_url=proxy_url(),
+                    )
+                except HTTPClientError as exc:
+                    # The pre-request faucet metadata read failed before any
+                    # signed payload was sent. Treat it as a transient window
+                    # condition and retry politely instead of aborting the run
+                    # without a state record.
+                    status, reason, retry_after, tx = (
+                        "unknown", exc.reason, exc.retry_after_seconds, None)
                 claim_tx = tx or claim_tx
                 if status == "finalized":
                     break
-                if status in {"pending", "unknown"}:
+                if status in {"pending", "unknown", "rate_limited"}:
                     delay = max(args.min_retry_delay, retry_after or 0)
                     if time.monotonic() + delay > deadline:
                         break
@@ -202,14 +218,21 @@ def main() -> int:
             break  # hard states: stop the whole run
         if time.monotonic() >= hard_deadline or requests_total >= args.total_max_requests:
             break
-        sleep_jitter(20, 45)
+        wait = max(20, int(record.get("retry_after_s") or 0))
+        sleep_jitter(wait, wait + 25)
 
     try:
-        balance = read_balance(address)
+        reading = read_balance_with_fallback(address)
+        balance = reading.free_planck
+        balance_source = reading.source
     except Exception:
         balance = None
+        balance_source = "unavailable"
 
     funded = balance is not None and balance >= FUNDING_THRESHOLD_PLANCK
+    # Same key set as before: the outcome classification lands in `reason`
+    # (forwarded / skipped:<reason> / http_status_<n>) with `claim` unchanged.
+    claim_reason = classify(claim_status, claim_reason)
     record = {
         "recorded_at_utc": utc_now_iso(),
         "claim": claim_status,
@@ -228,7 +251,7 @@ def main() -> int:
             final_line(
                 claim=claim_status, reason=claim_reason, tx=claim_tx,
                 requests=requests_total, windows=windows, balance=balance,
-                funded=str(funded).lower(),
+                balance_source=balance_source, funded=str(funded).lower(),
             )
             + "\n"
         )

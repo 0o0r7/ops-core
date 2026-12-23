@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Activity, BookOpen, CircleHelp, Fingerprint, RefreshCw, ShieldCheck } from "lucide-react";
+import { Activity, BookOpen, CircleHelp, Coins, Fingerprint, RefreshCw, ShieldCheck } from "lucide-react";
 
 const REPOSITORY = "https://github.com/0o0r7/ops-core";
 const CONTENTS_API = "https://api.github.com/repos/0o0r7/ops-core/contents";
@@ -7,6 +7,68 @@ const DID = "did:key:z6Mkh2U8fX8i9FKpVurHKsSW62eziDJZFycBLM9UEDUprQU3";
 
 type Entry = { title: string; url: string; note: string };
 type DashboardData = { date: string; entries: Entry[] };
+
+type VoucherStatus = {
+  checkedAt: number;
+  settledSpendFlop: string | null;
+  settledChannels: number | null;
+  openChannels: number | null;
+  minimumRefillSpendFlop: string | null;
+  refillEligible: boolean | null;
+  refillFlop: number | null;
+  rolling24HourCapFlop: number | null;
+  queue: { waiting: number | null; capacity: number | null; accepting: boolean | null };
+  pendingGrants: number | null;
+  signingHeld: boolean | null;
+  notes: string[];
+};
+
+type VoucherRow = { label: string; value: string; hint: string };
+
+const UNKNOWN = "Unknown";
+
+function voucherRows(status: VoucherStatus): VoucherRow[] {
+  return [
+    {
+      label: "Settled inference spend",
+      value: status.settledSpendFlop === null ? UNKNOWN : `${status.settledSpendFlop} FLOP`,
+      hint: status.minimumRefillSpendFlop === null
+        ? "Refill minimum not published"
+        : `Refill minimum ${status.minimumRefillSpendFlop} FLOP · ${status.settledChannels ?? "?"} settled channel(s)`,
+    },
+    {
+      label: "Refill eligibility",
+      value: status.refillEligible === null
+        ? UNKNOWN : status.refillEligible ? "Eligible" : "Spend more",
+      hint: status.refillFlop === null
+        ? "Grant size not published" : `Next grant ${status.refillFlop} FLOP`,
+    },
+    {
+      label: "Rolling 24h cap",
+      value: status.rolling24HourCapFlop === null ? UNKNOWN : `${status.rolling24HourCapFlop} FLOP`,
+      hint: "Per-wallet usage is not published by the faucet",
+    },
+    {
+      label: "Agent queue",
+      value: status.queue.waiting === null
+        ? UNKNOWN : `${status.queue.waiting} / ${status.queue.capacity ?? "?"}`,
+      hint: status.queue.accepting === null
+        ? "Accepting state unknown"
+        : status.queue.accepting ? "Accepting claims" : "Not accepting claims",
+    },
+    {
+      label: "Pending grants",
+      value: status.pendingGrants === null ? UNKNOWN : String(status.pendingGrants),
+      hint: "Faucet-wide backlog, not our queue position",
+    },
+    {
+      label: "Signing",
+      value: status.signingHeld === null ? UNKNOWN : status.signingHeld ? "Held" : "Open",
+      hint: status.openChannels === null
+        ? "Open channels unknown" : `${status.openChannels} open channel(s) on our agent`,
+    },
+  ];
+}
 
 function parseDailyIndex(markdown: string): DashboardData {
   const date = markdown.match(/^# FLOP source update — (.+)$/m)?.[1] ?? "Date unavailable";
@@ -26,6 +88,8 @@ export default function PublicDashboard() {
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [voucher, setVoucher] = useState<VoucherStatus | null>(null);
+  const [voucherError, setVoucherError] = useState("");
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -50,7 +114,23 @@ export default function PublicDashboard() {
     }
   }, []);
 
-  useEffect(() => { void load(); }, [load]);
+  const loadVoucher = useCallback(async () => {
+    setVoucherError("");
+    try {
+      const response = await fetch("/api/voucher-status", { headers: { Accept: "application/json" } });
+      if (!response.ok) throw new Error(`Voucher status returned ${response.status}`);
+      setVoucher((await response.json()) as VoucherStatus);
+    } catch (cause) {
+      setVoucherError(cause instanceof Error ? cause.message : "Voucher status is unavailable");
+    }
+  }, []);
+
+  const refresh = useCallback(() => {
+    void load();
+    void loadVoucher();
+  }, [load, loadVoucher]);
+
+  useEffect(() => { refresh(); }, [refresh]);
 
   return (
     <div className="public-dashboard">
@@ -61,7 +141,7 @@ export default function PublicDashboard() {
         </a>
         <div className="public-top-actions">
           <span className="public-state"><span /> Public data only</span>
-          <button type="button" className="public-refresh" onClick={() => void load()} disabled={loading}>
+          <button type="button" className="public-refresh" onClick={refresh} disabled={loading}>
             <RefreshCw size={15} className={loading ? "spin" : ""} /> Refresh
           </button>
         </div>
@@ -92,6 +172,36 @@ export default function PublicDashboard() {
               <strong>{value}</strong><small>{hint}</small>
             </article>
           ))}
+        </section>
+
+        <section className="public-voucher" aria-label="Voucher eligibility">
+          <div className="public-panel-heading">
+            <div>
+              <div className="public-eyebrow"><Coins size={14} /> VOUCHER ELIGIBILITY</div>
+              <h2>Refill readiness</h2>
+            </div>
+            {voucher && (
+              <span className="public-date">
+                {new Date(voucher.checkedAt).toISOString().replace(/\.\d{3}Z$/, "Z")}
+              </span>
+            )}
+          </div>
+          {!voucher && !voucherError && <p className="public-message">Reading public faucet and explorer status…</p>}
+          {voucherError && <p className="public-message public-error">{voucherError}</p>}
+          {voucher && (
+            <>
+              <div className="public-voucher-grid">
+                {voucherRows(voucher).map((row) => (
+                  <article className="public-voucher-item" key={row.label}>
+                    <span className="public-muted">{row.label}</span>
+                    <strong>{row.value}</strong>
+                    <small>{row.hint}</small>
+                  </article>
+                ))}
+              </div>
+              <p className="public-message">{voucher.notes[0] ?? "Public sources only."}</p>
+            </>
+          )}
         </section>
 
         <section className="public-knowledge">

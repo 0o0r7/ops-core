@@ -162,6 +162,9 @@ def faucet_readiness(limits: dict[str, Any]) -> str:
         return "unfunded"
     if claim_service.get("indexerReady") is not True:
         return "indexer_unavailable"
+    queue = agent.get("queue")
+    if isinstance(queue, dict) and queue.get("accepting") is False:
+        return "queue_full"
     return "open"
 
 
@@ -186,20 +189,34 @@ def _claim_reconciled_not_landed(prior: dict[str, str], now: dt.datetime) -> boo
         return False
 
 
+MIN_CLAIM_RETRY_SECONDS = 30
+
+
 def _claim_cooldown(records: list[dict[str, str]], now: dt.datetime) -> str | None:
+    """Honor the faucet's own gate, not a self-imposed day-long park.
+
+    The faucet documents (https://faucet.flop.network/): qualifying refills
+    have no address cooldown; a 429 daily_cap or the 503 capacity/balance gate
+    says the attempt was not forwarded and asks for the Retry-After, then one
+    request. Only a transport outcome where the request may have been
+    forwarded (no HTTP status observed, or a pending receipt) needs the
+    same-nonce reconciliation replay before a new claim.
+    """
     attempted = {"finalized", "pending", "unknown", "rate_limited", "refused", "failed"}
     prior = next((record for record in reversed(records) if record.get("claim") in attempted), None)
     if not prior:
         return None
-    if prior.get("claim") in {"pending", "unknown"} or (
-            prior.get("claim") == "refused" and prior.get("claim_reason", "").startswith("http_5")):
+    claim = prior.get("claim")
+    reason = prior.get("claim_reason", "")
+    if claim in {"pending", "unknown"} and not reason.startswith("http_"):
         if _claim_reconciled_not_landed(prior, now):
             return None
         return "claim_requires_reconciliation"
     retry_text = prior.get("claim_retry_after_s", "0")
     retry = int(retry_text) if retry_text.isdecimal() else 0
     age = _age_seconds(prior, now)
-    return "claim_cooldown" if age is not None and age < max(86_400, retry) else None
+    wait = max(MIN_CLAIM_RETRY_SECONDS, retry)
+    return "claim_retry_after" if age is not None and age < wait else None
 
 
 def claim_faucet(address: str, keystore_path: Path, records: list[dict[str, str]],
