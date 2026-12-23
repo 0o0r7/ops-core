@@ -1,11 +1,11 @@
 {
-  "recorded_at_utc": "2026-12-23T07:57:29Z",
+  "recorded_at_utc": "2026-12-23T16:49:09Z",
   "claim": "unknown",
   "reason": "http_status_503",
   "claim_tx": null,
   "requests": 80,
   "windows": 4,
   "routes_retired": 0,
-  "owner_free_planck": null,
+  "owner_free_planck": "1510610588177179752",
   "funded": false
 }
