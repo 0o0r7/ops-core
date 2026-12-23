@@ -1,3 +1,4 @@
 FINAL|mode=claim-window|claim=skipped|reason=faucet_indexer_unavailable|nonce=1797938949483|requests=11|balance=91651757097078608|funded=false
 FINAL|mode=claim-window|claim=refused|reason=http_403|nonce=1797939582197|requests=10|balance=91651757097078608|funded=false
 FINAL|mode=claim-window|claim=unknown|reason=http_status_503|requests=80|windows=4|balance=2010610588177179752|funded=false
+FINAL|mode=claim-window|claim=skipped|reason=faucet_signing_held|requests=69|windows=6|balance=2010610588177179752|funded=false
