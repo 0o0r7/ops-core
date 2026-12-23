@@ -14,6 +14,8 @@ import { sdkDistDirectory } from "./sdk_dist.mjs";
 import { offerRuntime, deriveChannelSeed, restoreChannelKey } from "./offer_key.mjs";
 import { assertUnusedChannel } from "./channel_recovery.mjs";
 import { sessionChallengeAvailable } from "./session_challenge.mjs";
+import { buildPatternRecord, recordChannelPattern } from "./channel_pattern.mjs";
+import { describeSdkSupport, multiTurnEnabled, planTurns } from "./multi_turn.mjs";
 
 const FINAL = (status, reason, extra = {}) => {
   process.stdout.write(`${JSON.stringify({ ...(process.env.FLOP_M49_OFFER_PROOF === "true" ? { admission: "signed_offer_plus_live_endpoint_proof", ...(process.env.FLOP_SUPPLIED_OFFER_PATH ? { offer_source: process.env.FLOP_INDEPENDENT === "1" ? "independent_miner_registry_verified_offline" : "supervisor_supplied_verified_offline" } : {}) } : {}), status, ...(reason ? { reason } : {}), ...extra })}\n`);
@@ -116,6 +118,9 @@ let api;
 let provider;
 let stage = "configuration";
 let gateFailure;
+// Set only once every pre-escrow gate has passed and the open is being submitted;
+// it is what the channel-pattern record classifies.
+let openedWith = null;
 
 function sameBytes(a, b) {
   return Buffer.from(a).equals(Buffer.from(b));
@@ -276,6 +281,25 @@ async function main() {
   if (substitute && (miner !== (independent ? independentMiner : M49.miner) || model !== M49.model || policy.maxFlop !== "0.9"
       || spendBudget <= 0n || spendBudget > M49.maxEscrow
       || spendBudget > policyBudget(limits, policy))) return FINAL("skipped", "m49_policy_mismatch");
+
+  // T2: the multi-turn plan is computed and reported, never silently assumed.
+  // SDK 0.17.1 exposes exactly one in-channel turn, so the plan describes the
+  // budget-bounded sequential sessions a claim cycle could fund; the live loop
+  // itself stays operator-gated.
+  let turnPlan = { enabled: false, planned: 1, reason: "flag_off", inChannelTurns: null };
+  if (multiTurnEnabled()) {
+    turnPlan = {
+      ...planTurns({
+        enabled: true, perTx: policy.perTx, dailyRemaining: limits.dailyRemaining,
+        lifetimeRemaining: limits.lifetimeRemaining, escrow: spendBudget,
+      }),
+      inChannelTurns: null,
+    };
+    try {
+      const source = await fs.readFile(resolve(sdkDist, "compute-channel/direct-session.js"), "utf8");
+      turnPlan.inChannelTurns = describeSdkSupport(source).inChannelTurns;
+    } catch { /* SDK layout changed: the evidence stays unknown */ }
+  }
 
   let endpointAd;
   let adFields;
@@ -486,17 +510,38 @@ async function main() {
         policy_lifetime: policy.sessionCap.toString(), gates_verified: true,
       }) + "\n");
     }
+    openedWith = method;
   };
-  const result = await direct.runDirectSession({
-    ...options, channelSeed,
-    prompt: substitute ? "Say hello." : "Reply with exactly: FLOP Testnet session check.",
-  }, baseRuntime);
+  // T5: classify this attempt's channel path and outcome into our own sample set.
+  // Best-effort only; the record never changes the settlement result.
+  const patternOutcome = (outcome, extra = {}) => recordChannelPattern(buildPatternRecord({
+    method: openedWith, outcome, offerNonce: selectedNonce, miner,
+    escrowPlanck: selectedEscrow, ...extra,
+  }));
+  let result;
+  try {
+    result = await direct.runDirectSession({
+      ...options, channelSeed,
+      prompt: substitute ? "Say hello." : "Reply with exactly: FLOP Testnet session check.",
+    }, baseRuntime);
+  } catch (error) {
+    // The open may already be on-chain: an unknown outcome is not a failure.
+    if (HEX_32.test(error?.txHash ?? "")) await patternOutcome("unknown", { txHash: error.txHash });
+    else await patternOutcome("failed");
+    throw error;
+  }
   if (!result.settlement?.cooperative || !HEX_32.test(result.settleTx)) {
+    await patternOutcome("unknown",
+      HEX_32.test(result.settleTx ?? "") ? { txHash: result.settleTx } : {});
     return FINAL("unknown", "settlement_evidence_unknown",
       HEX_32.test(result.settleTx ?? "") ? { tx_hash: result.settleTx } : {});
   }
   const block = await findFinalizedBlock(api, result.settleTx);
-  if (block === null) return FINAL("unknown", "settlement_block_not_found", { tx_hash: result.settleTx });
+  if (block === null) {
+    await patternOutcome("unknown", { txHash: result.settleTx });
+    return FINAL("unknown", "settlement_block_not_found", { tx_hash: result.settleTx });
+  }
+  await patternOutcome("settled", { txHash: result.settleTx, blockNumber: block });
   return FINAL("settled", null, {
     tx_hash: result.settleTx,
     block_number: block,
@@ -505,6 +550,10 @@ async function main() {
     ...(substitute ? { admission: "signed_offer_plus_live_endpoint_proof", offer_nonce: selectedNonce.toString(), escrow_planck: selectedEscrow.toString() } : {}),
     miner_paid_planck: result.settlement.minerPaid.toString(),
     burned_planck: result.settlement.burned.toString(),
+    ...(turnPlan.enabled ? {
+      turns_planned: turnPlan.planned, turns_reason: turnPlan.reason,
+      turns_in_channel: turnPlan.inChannelTurns,
+    } : {}),
   });
 }
 

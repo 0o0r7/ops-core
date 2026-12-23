@@ -17,6 +17,11 @@ import os
 import sys
 import urllib.request
 
+try:
+    from .miner_selection import candidate_rank, refund_ratio, refund_ratio_exceeds
+except ImportError:  # Direct execution from the flopops directory.
+    from miner_selection import candidate_rank, refund_ratio, refund_ratio_exceeds
+
 MODEL_HASH = "0x4f8fcb1427199f8eaeaab751b6df123366a5792d021a695223c2c78e9e2634ce"
 MODEL_ID = "qwen/qwen3-14b"
 MAX_ESCROW_PLANCK = 900_000_000_000_000_000
@@ -165,6 +170,11 @@ def main():
         reliability = facts.get("reliability") or {}
         if int(reliability.get("settledCount") or 0) < 100:
             continue
+        # Refund-ratio filter (Tier-3 design, evaluated on public facts only): drop
+        # a miner whose measured refund share is above the cap. An unmeasured miner
+        # is kept and merely ranked below a measured, low-refund one.
+        if refund_ratio_exceeds(facts):
+            continue
         candidates.append({
             "escrow": min_escrow,
             "miner": miner,
@@ -172,6 +182,8 @@ def main():
             "row": row,
             "settled": int(reliability.get("settledCount") or 0),
             "open_failed": int(reliability.get("offerOpenFailedCount") or 0),
+            "refund_ratio": refund_ratio(facts),
+            "expiry": int(offer["expiry"]),
         })
 
     if not candidates:
@@ -185,10 +197,11 @@ def main():
         candidate["fits"] = fits_cache[miner]
     # Prefer miners with free capacity: a full-capacity miner fails the runner's
     # capacity gate after the expensive verification stages.
-    candidates.sort(key=lambda c: (not c["fits"], c["escrow"], c["open_failed"]))
+    candidates.sort(key=candidate_rank)
     chosen = candidates[0]
-    print("independent_pick=capacity fits=%s chosen=%s of=%d" % (
-        chosen["fits"], chosen["miner"][:12], sum(1 for v in fits_cache.values() if v)))
+    print("independent_pick=capacity fits=%s chosen=%s of=%d refund_ratio=%s" % (
+        chosen["fits"], chosen["miner"][:12],
+        sum(1 for v in fits_cache.values() if v), chosen["refund_ratio"]))
     escrow_planck = max(chosen["escrow"], MIN_V7_ESCROW_PLANCK)
     if escrow_planck > MAX_ESCROW_PLANCK:
         print("independent_pick=escrow_cap_exceeded")

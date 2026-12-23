@@ -29,9 +29,9 @@ Multi-wallet / farming is permanently out of scope.
 5. Browser "Claim capacity full" mitigation strategy documented. DONE.
 6. State file sanitized, synced to remote; GitHub token revocation reminder
    delivered. DONE (reminder pending in final report).
-7. Base44 coding round initiated: `docs/BASE44-TASK.md` handoff brief pushed to
-   `origin/main`; copy-paste prompt delivered to user. PENDING (awaiting Base44
-   stable signal, then reviewer pull + review per §F.5).
+7. Base44 coding round: brief pushed (`docs/BASE44-TASK.md`); round v8 (T1–T7)
+   implemented on the working branch with tests green and
+   `docs/HANDOFF_append_v8.md` appended. PENDING reviewer pull + review per §F.5.
 
 ## C. PROJECT ARCHITECTURE
 
@@ -50,7 +50,34 @@ Multi-wallet / farming is permanently out of scope.
   claim-window, owner/delegate balances; no writes, no proxy rotation, no
   workflow triggers.
 
-## D. CURRENT PROJECT STATUS (verified 2026-12-23T02:01Z)
+## D. CURRENT PROJECT STATUS
+
+### D.1 Latest verified reading (2026-12-23T12:15Z–12:21Z)
+
+- Faucet `/limits` (12:15:47Z): `status=open`, `indexerReady=true`, `funded=true`,
+  `signingHeld=false`; `agent.queue` waiting 221 / capacity 2800,
+  `accepting=true`; `pendingGrants=512`. Re-read at 12:20Z: waiting 27,
+  `pendingGrants=281` — the backlog is volatile (B1), so every attempt re-reads it.
+- Pools: refill remaining 46,290,520 FLOP; ordinaryStarter 4,067,780;
+  chatStarter 99,785.
+- `sponsor.miner.status=automatic_full` with `reason=auto_miner_cap_full`,
+  `freePositions=25119`, `asOf=2026-12-23T12:15:07.339Z`. This is a different
+  shape from the `positions_full` block seen at 03:10Z, so the sponsor section
+  itself stays volatile (B2) and must be re-read immediately before any spend.
+- Owner DID `5Cvpfskr…uEbfq`: 2.010610588177179752 FLOP, nonce 15, 16 txs,
+  `liveBalance=true` (flopscan account API, 12:15:47Z).
+- Delegate `5Es3Efg7…J4r9`: 5.0 FLOP, nonce 0, 6 txs, `liveBalance=true`
+  (same source and time); no refill has landed.
+- Explorer channel index for the owner (12:20:37Z): two settled channels with a
+  combined `minerPaid` of 1.1305 FLOP (0.3655 + 0.765), and two channels still
+  listed `open`, including the retired v7 channel `0x800598…2069`.
+- `state/claim-window.json`: last snapshot 2026-12-23T07:57:29Z, claim unknown,
+  reason `http_status_503`, funded=false.
+- Base44 round v8 (T1–T7) implemented and tested in code; details, evidence and
+  rollback in `docs/HANDOFF_append_v8.md`. That round performed no claim, spend,
+  transfer, refund, migration or workflow dispatch.
+
+### D.2 Earlier reading (2026-12-23T02:01Z, rechecked 03:22Z)
 
 - Faucet: `status=open`, `funded=true`; daily cap remaining 45.13M FLOP;
   `agent.queue`: waiting 1350 / capacity 2800, `accepting=false` (was true at
@@ -96,10 +123,14 @@ Multi-wallet / farming is permanently out of scope.
    sessions to raise voucher-yielding compute.
 3. Channel-pattern hypothesis validation on our own settlements only (see I).
 4. Re-evaluate spend path when `sponsor.miner.status` leaves positions_full.
-5. Base44 coding round (brief: `docs/BASE44-TASK.md`): after the stable
-   signal per the documented method, pull the diff and review — no secrets,
-   tests green, HANDOFF appended, §L updated with verified facts only; then
+5. Base44 round v8 is implemented on the working branch (T1–T7; evidence and
+   rollback in `docs/HANDOFF_append_v8.md`): review the diff — no secrets, tests
+   green, HANDOFF appended, §D/§L updated with verified facts only — then
    integrate and resume the claim/spend loop.
+6. After 10 of our own resolved sessions, run
+   `node flopops/channel_pattern_report.mjs` over
+   `state/base44/channel-pattern.jsonl` and record the hypothesis verdict. Keep
+   `FLOP_MULTI_TURN` unset until the operator approves a sequential-session loop.
 
 ## G. BLOCKERS
 
@@ -180,11 +211,23 @@ Multi-wallet / farming is permanently out of scope.
 
 ## L. ON-CHAIN EXECUTION RECORD
 
+- Verified 2026-12-23T12:20:37Z via the flopscan channel index for the owner: two
+  settled channels with `minerPaid` 0.3655 FLOP at block 1745106 (extrinsic
+  `0x258e00804d32a69e0ec21ef4bedfa389fd6aa923414df80a99f8bbc90bf185cb`,
+  event `computeChannel.Settled`) and 0.765 FLOP from the 2026-12-08 session;
+  combined 1.1305 FLOP. Two channels are still listed `open`, including the
+  retired v7 channel `0x800598…2069`.
+- Balances 2026-12-23T12:15:47Z (flopscan account API, `liveBalance=true`):
+  owner 2.010610588177179752 FLOP (nonce 15, 16 txs); delegate 5.0 FLOP
+  (nonce 0, 6 txs).
+
 - Owner DID: 2.010610588177179752 FLOP (planck verified via flopscan,
   2026-12-23T02:01Z, liveBalance=true; re-verified 03:22Z).
 - Delegate: 5.0 FLOP, nonce 0 / 6 txs per explorer, unchanged today
   (re-verified 03:22Z, liveBalance=true).
-- Recorded settled inference spend to date: 0.765 FLOP (airdrop metric).
+- Recorded settled inference spend to date: 1.1305 FLOP across two settled
+  channels (supersedes the earlier 0.765 FLOP single-channel figure); the
+  0.425 FLOP refill minimum is satisfied by this spend.
 - No new claim tx and no new settled channel since the 2026-12-22 report.
 - Pending evidence: refill claim tx hash + finalized block; next settled
   session tx hash + finalized block.
@@ -210,8 +253,8 @@ Multi-wallet / farming is permanently out of scope.
    (accepting=true, backlog drained), the faucet-claim-loop path lands the
    10 FLOP refill; record tx hash + finalized block in §L and
    `state/claim-window.json`.
-2. Wait for the Base44 stable signal per the documented method; then pull,
-   review per §F.5, and integrate per the documented branch/PR flow.
+2. Review and integrate the v8 round (T1–T7) per §F.5; the branch is pushed
+   with tests green and no secrets in the diff.
 3. Re-evaluate the spend gate when the sponsor block repopulates and leaves
    positions_full (F/T1, F.4).
 
@@ -221,5 +264,6 @@ Multi-wallet / farming is permanently out of scope.
 - Criterion 4: pending on external queue reopening (CLASS 3); monitoring in
   place; nothing fabricated in the meantime.
 - Criterion 6: complete once the token-revocation reminder reaches the user.
-- Criterion 7 (Base44 round): initiated — brief pushed; awaiting stable
-  signal.
+- Criterion 7 (Base44 round): round v8 implemented on the working branch
+  (T1–T7, tests green, `docs/HANDOFF_append_v8.md`); awaiting reviewer pull and
+  review per §F.5.
