@@ -1,11 +1,11 @@
 {
-  "recorded_at_utc": "2026-12-23T04:56:13Z",
-  "claim": "skipped",
-  "reason": "faucet_signing_held",
+  "recorded_at_utc": "2026-12-23T07:57:29Z",
+  "claim": "unknown",
+  "reason": "http_status_503",
   "claim_tx": null,
-  "requests": 54,
-  "windows": 6,
-  "routes_retired": 1,
-  "owner_free_planck": "2010610588177179752",
+  "requests": 80,
+  "windows": 4,
+  "routes_retired": 0,
+  "owner_free_planck": null,
   "funded": false
 }
