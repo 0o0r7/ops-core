@@ -52,6 +52,37 @@ Multi-wallet / farming is permanently out of scope.
 
 ## D. CURRENT PROJECT STATUS
 
+### D.1a Latest verified reading (2026-12-23T12:28Z–12:32Z)
+
+- Chain: finalized head 1,871,879 (best 1,871,882); genesis pinned.
+- Faucet `/limits` (12:31:59Z): `status=open`, `funded=true`, `signingHeld=false`,
+  `indexerReady=true`; `agent.queue` waiting 262 / capacity 2800,
+  `accepting=true`; `pendingGrants=228`; refill pool remaining 46,332,500 FLOP;
+  `sponsor.miner.status=automatic_full` (`reason=auto_miner_cap_full`,
+  `freePositions=25042`, `asOf=12:27:30Z`).
+- Owner 2.010610588177179752 FLOP (nonce 15, 16 txs), delegate 5.0 FLOP
+  (nonce 0, 6 txs) — flopscan account API, `liveBalance=true` (12:15:47Z,
+  unchanged at 12:30Z).
+- Compute channels for the owner: 2 settled (1.1305 FLOP total `minerPaid`),
+  2 open (escrow 0.5 FLOP opened block 1643671; 0.9 FLOP opened block 1267012),
+  6 `timedout`/`REFUNDED` (flopscan compute-channels API, 12:30Z).
+- On-chain session at finalized head: per-tx 0.9 FLOP, daily cap 0.9 FLOP,
+  lifetime cap 9 FLOP, spent 0.93 FLOP, epochSpent 0.43 FLOP, epochStart
+  1744970 (epoch rolled), allowedPallets `ComputeChannel`, expiresAt 2285387,
+  active=true.
+- `NextFeeMultiplier` = 100.0x; timeout-recovery fee gate (≤23x) not met;
+  v8 gate ceiling is 100x.
+- Market discovery read-only (`independent_pick.py`): 77 ready
+  `qwen/qwen3-14b` registry endpoints, 20 mailbox offers → `no_candidate`
+  (12 offers minEscrow > 0.9 FLOP session limit, 8 not in the ready registry).
+  Committed `state/m49-result-v8.json`: `skipped`,
+  `network_fee_recovery_reserve_insufficient`.
+- Scheduled runs on main: `m49-settlement-v8` 12:26Z (gate passed, discovery
+  `discovered=false`, no tx); `m49-timeout-recovery` 12:29Z (fee-gated, no
+  state); `faucet-claim-loop` 09:41Z run FAILED with uncaught
+  `HTTPClientError: network_unavailable` from `fetch_faucet_metadata` and wrote
+  no state record (fixed in `flopops/claim_loop.py`, see HANDOFF_append_v9).
+
 ### D.1 Latest verified reading (2026-12-23T12:15Z–12:21Z)
 
 - Faucet `/limits` (12:15:47Z): `status=open`, `indexerReady=true`, `funded=true`,
@@ -127,6 +158,10 @@ Multi-wallet / farming is permanently out of scope.
    rollback in `docs/HANDOFF_append_v8.md`): review the diff — no secrets, tests
    green, HANDOFF appended, §D/§L updated with verified facts only — then
    integrate and resume the claim/spend loop.
+5a. v9 (`docs/HANDOFF_append_v9.md`): review and merge the claim-loop
+   transient-error fix (`flopops/claim_loop.py`, `tests/test_claim_loop.py`)
+   so the scheduled claim window keeps its state record on a metadata
+   network blip.
 6. After 10 of our own resolved sessions, run
    `node flopops/channel_pattern_report.mjs` over
    `state/base44/channel-pattern.jsonl` and record the hypothesis verdict. Keep
@@ -140,7 +175,18 @@ Multi-wallet / farming is permanently out of scope.
   an IP ban (ipGrantsPerDay=3, ipCooldownSeconds=10).
 - CLASS 3 (external): sponsor miner positions_full at 03:10Z; sponsor block
   empty at 03:22Z — inference-spend gate impaired; blocks the spend→refill
-  chain of evidence.
+  chain of evidence. At 12:27Z sponsor reports `automatic_full` with
+  `freePositions=25042`, so the capacity gate is not the blocker now.
+- CLASS 3 (external) 12:30Z: no spend candidate because every ready
+  `qwen/qwen3-14b` mailbox offer has `minEscrow` above the on-chain session
+  per-tx/daily limit (0.9 FLOP); `NextFeeMultiplier` is at the 100x ceiling
+  (timeout-recovery fee gate ≤23x unmet); policy migration to 3.5/4/9 is
+  prohibited until post-revocation counter retention is proven (HANDOFF T6).
+- CLASS 1 (fixed on branch) 12:32Z: `claim_loop` aborted the whole window on a
+  pre-request `HTTPClientError` from `fetch_faucet_metadata` (run 51300541672,
+  09:41Z) and wrote no state; fixed in `flopops/claim_loop.py` with
+  `tests/test_claim_loop.py` (HANDOFF_append_v9). Needs review + merge to main
+  for the scheduled workflow to use it.
 - Information: x.com post 2135488600821145704 is behind a login wall; tweet
   claims unverified pending user-provided screenshots. Repo itself verified.
 
@@ -220,6 +266,13 @@ Multi-wallet / farming is permanently out of scope.
 - Balances 2026-12-23T12:15:47Z (flopscan account API, `liveBalance=true`):
   owner 2.010610588177179752 FLOP (nonce 15, 16 txs); delegate 5.0 FLOP
   (nonce 0, 6 txs).
+- On-chain session (finalized head 1,871,879, 12:30Z): per-tx 0.9 FLOP,
+  daily cap 0.9 FLOP, lifetime cap 9 FLOP, spent 0.93 FLOP, epochSpent
+  0.43 FLOP, epochStart 1744970, allowedPallets `ComputeChannel`,
+  expiresAt 2285387, active=true; `NextFeeMultiplier` 100.0x.
+- Channel index (flopscan compute-channels API, 12:30Z): 2 settled
+  (1.1305 FLOP), 2 open with escrow locked (0.5 FLOP @ block 1643671,
+  0.9 FLOP @ block 1267012), 6 timedout/REFUNDED. No new settlement.
 
 - Owner DID: 2.010610588177179752 FLOP (planck verified via flopscan,
   2026-12-23T02:01Z, liveBalance=true; re-verified 03:22Z).
