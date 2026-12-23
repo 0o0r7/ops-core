@@ -5,3 +5,4 @@ FINAL|mode=claim-window|claim=skipped|reason=faucet_signing_held|requests=69|win
 FINAL|mode=claim-window|claim=skipped|reason=faucet_signing_held|requests=54|windows=6|balance=2010610588177179752|funded=false
 FINAL|mode=claim-window|claim=unknown|reason=http_status_503|requests=80|windows=4|funded=false
 FINAL|mode=claim-window|claim=unknown|reason=http_status_503|requests=80|windows=4|balance=1510610588177179752|balance_source=flopscan|funded=false
+FINAL|mode=claim-window|claim=unknown|reason=http_status_503|tx=0x387e606b0b5182071fe146840f2e187b4f79f50d6ec1803aaee20f5a6a6e0f9c|requests=80|windows=3|balance=11510610588177179752|balance_source=flopscan|funded=true
