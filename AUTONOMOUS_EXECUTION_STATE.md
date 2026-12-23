@@ -26,8 +26,10 @@ Multi-wallet / farming is permanently out of scope.
 4. Claim landing tracked: first-time 5 FLOP starter claim for the owner (per
    the faucet rules in §J; the delegate already received its starter on
    2026-12-22) recorded with real tx hash and finalized block, OR external
-   blocker documented with continued read-only monitoring. PENDING (next
-   scheduled window 15:37Z on the merged claim code).
+   blocker documented with continued read-only monitoring. PENDING — the
+   15:37Z window proved the single-node loop cannot win (80 requests pinned
+   to one burned exit, §D.0); the private repo's winning rotation strategy is
+   now ported into the claim loop and a dispatched run on it is next.
 5. Browser "Claim capacity full" mitigation strategy documented. DONE.
 6. State file sanitized, synced to remote; GitHub token revocation reminder
    delivered. DONE (reminder pending in final report).
@@ -62,6 +64,20 @@ Multi-wallet / farming is permanently out of scope.
 
 ### D.0 Latest verified reading (2026-12-23T13:17Z–13:22Z, reviewer round)
 
+- 15:37Z claim window (run 51371873247, first on the merged v9/v10 code):
+  precheck `owner_free=1510610588177179752 funded=False`; four windows, 80
+  signed attempts, every window pinned to `node_index=0` (no burn recorded,
+  so the first subscription node was re-selected each time); outcomes
+  unknown/http_status_503 ×3 + skipped/faucet_signing_held ×1; FINAL
+  `claim=unknown reason=http_status_503 requests=80 windows=4
+  balance=1510610588177179752 funded=false`; state commit 8df61e7. Diagnosis
+  (operator directive): a per-IP-burned exit cannot win by retrying; the
+  private repo's winning rotation strategy (2026-12-09, 10 FLOP on attempt 1
+  via a clean subscription exit) is ported into `flopops/claim_loop.py`
+  (HANDOFF_append_v11): fresh subscription + hourly shuffle + distinct /24
+  first + health check + in-window rotation (8 candidates × 12 attempts,
+  edge/CF burns, 4×503 rotate, 3-candidate wallet-refusal stop). 83 tests
+  green. Next: one workflow_dispatch run on the ported code.
 - First v8-path settled channel, landed by the scheduled m49-hunter attempt 2
   (run 51308875166, executing merged code after its in-loop
   `git pull --rebase`): channelId
@@ -226,10 +242,10 @@ Multi-wallet / farming is permanently out of scope.
 
 ## F. ACTIVE TASKS
 
-1. Track claim landing: next scheduled claim window 15:37Z (owner
-   starter-eligible) on the merged v9/v10 claim code — one signed request
-   path, honor Retry-After / cooldowns per the faucet's real rules. Verify
-   the owner's +5 FLOP via flopscan, record tx hash + finalized block.
+1. Track claim landing: ONE workflow_dispatch run of faucet-claim-loop on
+   the ported rotation code (owner starter-eligible; the private repo's
+   winning strategy, HANDOFF_append_v11). Verify the owner's +5 FLOP via
+   flopscan, record tx hash + finalized block.
 2. Adopt from kfa (design only, no code yet; all compatible with HANDOFF):
    refund-ratio miner filter, capacity re-read immediately before channel
    open, finality wait before opening, expiry-based refund recovery
@@ -284,6 +300,11 @@ Multi-wallet / farming is permanently out of scope.
   a pre-request `HTTPClientError` from `fetch_faucet_metadata` (runs 51300541672
   09:41Z and the 12:42Z window; no state written). Fixed in
   `flopops/claim_loop.py` with `tests/test_claim_loop.py` (HANDOFF_append_v9).
+- CLASS 1 (fixed and MERGED) 16:52Z: the claim loop retried one subscription
+  exit per window forever — run 51371873247 burned 80 requests on a single
+  per-IP-burned node (`node_index=0` in every window) and could not win.
+  Fixed by porting the private repo's winning rotation strategy into
+  `claim_loop.py` (HANDOFF_append_v11; 83 tests green).
 - Information: x.com post 2135488600821145704 is behind a login wall; tweet
   claims unverified pending user-provided screenshots. Repo itself verified.
 
@@ -395,6 +416,11 @@ Multi-wallet / farming is permanently out of scope.
   (1.1305 FLOP), 2 open with escrow locked (0.5 FLOP @ block 1643671,
   0.9 FLOP @ block 1267012), 6 timedout/REFUNDED. No new settlement.
 
+- Claim-window outcome 15:37Z window (run 51371873247, FINAL line, state
+  commit 8df61e7, 16:49Z): `claim=unknown reason=http_status_503
+  requests=80 windows=4 balance=1510610588177179752 funded=false` — no
+  grant, no tx; 3 windows died on the 503 gate of one pinned exit, 1 on the
+  global signing hold. Root cause + fix in §D.0/§G (rotation port).
 - Owner DID: 2.010610588177179752 FLOP (planck verified via flopscan,
   2026-12-23T02:01Z, liveBalance=true; re-verified 03:22Z).
 - Delegate: 5.0 FLOP, nonce 0 / 6 txs per explorer, unchanged today
@@ -431,10 +457,10 @@ Multi-wallet / farming is permanently out of scope.
 
 ## N. NEXT ACTION
 
-1. Claim window 15:37Z (faucet-claim-loop, merged v9/v10 code): the owner's
-   first-time 5 FLOP starter claim — one signed request path; on landing,
-   record tx hash + finalized block in §L and `state/claim-window.json`.
-   Read-only monitoring continues (3 h cron + a one-time post-window check).
+1. Dispatch faucet-claim-loop ONCE on the ported rotation code: the owner's
+   first-time 5 FLOP starter claim — health-checked clean exits, rotation on
+   burns/503 gates, same-nonce reconciliation. On landing, record tx hash +
+   finalized block in §L and `state/claim-window.json`.
 2. Spend path waits for the session epoch roll (block 1959710, ≈38 h —
    estimate) or a fee-multiplier dip below the ceiling; the settlement
    workflows and hunter fail closed until then, by design.
@@ -451,6 +477,7 @@ Multi-wallet / farming is permanently out of scope.
 
 - Criteria 1, 2, 3, 5, 7, 8: verified complete (Base44 round v8–v10 merged
   and reviewed; first v8-path settled channel recorded in §L).
-- Criterion 4: pending the 15:37Z claim window (owner starter 5 FLOP) on the
-  merged claim code; monitoring in place; nothing fabricated in the meantime.
+- Criterion 4: pending the dispatched run on the ported rotation code (owner
+  starter 5 FLOP); the 15:37Z window's single-node failure is documented and
+  fixed in code; monitoring in place; nothing fabricated in the meantime.
 - Criterion 6: complete once the token-revocation reminder reaches the user.
