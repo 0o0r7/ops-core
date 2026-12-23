@@ -52,6 +52,26 @@ Multi-wallet / farming is permanently out of scope.
 
 ## D. CURRENT PROJECT STATUS
 
+### D.1b Latest verified reading (2026-12-23T12:47Z–12:57Z)
+
+- Faucet rules re-read from the faucet root text: qualifying refills have no
+  address cooldown; 429 daily_cap → wait Retry-After then ask once; 503 =
+  low_balance or capacity gate ("not forwarded"); starter 5 FLOP = zero balance
+  or ≥ 0.425 lifetime spend; refill ≥ 0.425 spend after the previous grant,
+  2x gross, min 10, 100/24h cap.
+- Owner never received a grant → first-time 5 FLOP starter claim; lifetime
+  finalized minerPaid spend 1.1305 FLOP ≥ 0.425. Delegate received the 5 FLOP
+  starter at 2026-12-22T16:21Z (after the 16:14Z drain to zero; 5.0 FLOP,
+  nonce 0, 6 txs). Owner 2.010610588177179752 FLOP (nonce 15, 16 txs).
+- On-chain session: per-tx 0.9, daily 0.9, lifetime 9 FLOP, spent 0.93,
+  epochSpent 0.43, epochStart 1744970 (epoch rolled), expiresAt 2285387;
+  `NextFeeMultiplier` 100.0x; delegate free 5.0 FLOP.
+- Discovery bug fixed (`independent_pick.py`): registry `all=1` (77→954 rows),
+  mailbox `limit=100` × up to 5 pages (20→500 of ~5.7k), minEscrow ≥ 0.5 floor.
+  Live run: `chosen=5H5ozpqXcJYj of=23` escrow 0.5 FLOP margin 594.
+- Faucet `/limits` 12:53Z: `status=open`, `funded=true`, `signingHeld=false`,
+  `indexerReady=true`, queue 291/2800 accepting=true, `pendingGrants=420`.
+
 ### D.1a Latest verified reading (2026-12-23T12:28Z–12:32Z)
 
 - Chain: finalized head 1,871,879 (best 1,871,882); genesis pinned.
@@ -162,6 +182,11 @@ Multi-wallet / farming is permanently out of scope.
    transient-error fix (`flopops/claim_loop.py`, `tests/test_claim_loop.py`)
    so the scheduled claim window keeps its state record on a metadata
    network blip.
+5b. v10 (`docs/HANDOFF_append_v10.md`): review and merge the claim-rule
+   correction and discovery fixes (`daily_cycle.py`, `claim_loop.py`,
+   `independent_pick.py`, tests) so the scheduled claim window and the v8
+   settlement workflow use the faucet's real rules and can see the 0.5 FLOP
+   offers.
 6. After 10 of our own resolved sessions, run
    `node flopops/channel_pattern_report.mjs` over
    `state/base44/channel-pattern.jsonl` and record the hypothesis verdict. Keep
@@ -177,11 +202,19 @@ Multi-wallet / farming is permanently out of scope.
   empty at 03:22Z — inference-spend gate impaired; blocks the spend→refill
   chain of evidence. At 12:27Z sponsor reports `automatic_full` with
   `freePositions=25042`, so the capacity gate is not the blocker now.
-- CLASS 3 (external) 12:30Z: no spend candidate because every ready
-  `qwen/qwen3-14b` mailbox offer has `minEscrow` above the on-chain session
-  per-tx/daily limit (0.9 FLOP); `NextFeeMultiplier` is at the 100x ceiling
-  (timeout-recovery fee gate ≤23x unmet); policy migration to 3.5/4/9 is
-  prohibited until post-revocation counter retention is proven (HANDOFF T6).
+- CLASS 1 (fixed on branch) 12:57Z: the false `no_candidate` was a discovery
+  bug — `/api/miners` default page 77/711 and mailbox default 20/~5.7k rows
+  hid every ≤0.9 FLOP offer. `all=1` + mailbox paging + 0.5 floor fixed; live
+  discovery now selects a 0.5 FLOP offer. Needs merge to main for the v8
+  workflow to use it.
+- CLASS 3 (external): `NextFeeMultiplier` at the 100x ceiling (timeout-recovery
+  fee gate ≤23x unmet); the v8 gate ceiling is 100x. Policy migration to
+  3.5/4/9 is prohibited until post-revocation counter retention is proven
+  (HANDOFF T6). The registered 0.9/0.9/9 policy still fits a 0.5 FLOP offer
+  (0.9 FLOP daily available after the epoch roll).
+- CLASS 1 (fixed on branch) 12:53Z: the claim gate logic contradicted the
+  faucet rules (24h cooldown after finalized, 24h reconciliation park after a
+  503 "not forwarded"). Corrected per HANDOFF_append_v10; needs merge to main.
 - CLASS 1 (fixed on branch) 12:32Z: `claim_loop` aborted the whole window on a
   pre-request `HTTPClientError` from `fetch_faucet_metadata` (run 51300541672,
   09:41Z) and wrote no state; fixed in `flopops/claim_loop.py` with
@@ -219,9 +252,14 @@ Multi-wallet / farming is permanently out of scope.
 
 - Agent loop signs with the online DID keystore; offline wallet is reserved
   for human cold storage of the owner key (official flow, not a pipeline step).
-- Refill eligibility = at least 0.425 FLOP settled spend since last grant
-  (0.765 FLOP recorded) -> expected refill grant 10 FLOP; rolling 24h cap
-  100 FLOP per wallet; one signed request per attempt.
+- Claim eligibility (faucet root text, 2026-12-23): first-time 5 FLOP starter
+  = zero balance or >= 0.425 FLOP lifetime finalized minerPaid spend; refill =
+  >= 0.425 FLOP spend after the previous grant, 2x gross, min 10 FLOP, 100 FLOP
+  per-account rolling 24h cap; qualifying refills have NO address cooldown;
+  429 daily_cap waits Retry-After then asks once; 503 = low_balance or capacity
+  gate (not forwarded). Owner (never granted; lifetime spend 1.1305 FLOP) is
+  eligible for the 5 FLOP starter; the delegate already received its 5 FLOP
+  starter at 2026-12-22T16:21Z. One signed request per attempt.
 - Channel pattern observation registered as HYPOTHESIS (not fact): higher
   settlement success observed for `openChannel`/profiled proposals with two
   evidence txs vs `forceOpen`/`forceAck`. Verification method: classify our

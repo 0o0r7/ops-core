@@ -71,6 +71,30 @@ class ClaimLoopResilienceTests(unittest.TestCase):
         self.assertEqual(record["requests"], 1)
         self.assertEqual(used, 1)
 
+    def test_rate_limit_retry_after_is_honored_inside_the_window(self):
+        # 429 daily_cap: "wait the Retry-After (a minute or more), then ask once".
+        calls = {"n": 0}
+
+        def limited(*args, **kwargs):
+            calls["n"] += 1
+            if calls["n"] == 1:
+                return "rate_limited", "retry_after", "1", 2, None
+            return "finalized", None, "1", None, TX_HASH
+
+        with patch.dict(os.environ, {"OPS_CORE_SINGBOX_BINARY": "/tmp/sing-box-test"}), \
+             patch.object(claim_loop, "select_node", return_value=(NODE, 0)), \
+             patch.object(claim_loop, "SingBox", _FakeBox), \
+             patch.object(claim_loop, "claim_faucet", side_effect=limited), \
+             patch.object(claim_loop, "sleep_jitter") as sleeper:
+            record, used = claim_loop.run_window(
+                Path("unused"), "5Es3Efg7WcuH3hz6ifaACTd5dwqLztaQspbTL7p55HqyJ4r9",
+                "1", {}, time.monotonic() + 5, 5, _Args(min_retry_delay=0),
+            )
+        self.assertEqual(record["claim"], "finalized")
+        self.assertEqual(used, 2)
+        self.assertEqual(sleeper.call_count, 1)
+        self.assertEqual(sleeper.call_args.args[0], 2)
+
     def test_subscription_fetch_error_reports_proxy_unavailable(self):
         with tempfile.TemporaryDirectory() as directory:
             binary = Path(directory) / "sing-box"

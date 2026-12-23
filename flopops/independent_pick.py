@@ -28,8 +28,36 @@ MAX_ESCROW_PLANCK = 900_000_000_000_000_000
 MIN_V7_ESCROW_PLANCK = 500_000_000_000_000_000
 EXPIRY_MARGIN_BLOCKS = 300
 RPC = "https://testnet.flop.network"
-REGISTRY = "https://flopmesh.com/api/miners?model=" + MODEL_ID
+# all=1 lists every public miner of every operator (the OpenAPI contract); the
+# default response is capped to the least-loaded page (77 of 711 ready rows),
+# which silently hides valid offers whose miner is not on that page.
+REGISTRY = "https://flopmesh.com/api/miners?all=1&model=" + MODEL_ID
 MAILBOX = "https://mailbox.testnet.flop.network/api/session-offers"
+# The mailbox is a firehose (~5.7k standing offers) and the default response is
+# only 20 newest rows; the server caps limit at 100 per page.
+MAILBOX_PAGE_LIMIT = 100
+MAILBOX_MAX_PAGES = 5
+
+
+def mailbox_rows(pages: int = MAILBOX_MAX_PAGES) -> list[dict]:
+    """Newest-first signed offers across bounded mailbox pages."""
+    rows: list[dict] = []
+    seen: set[str] = set()
+    for page in range(pages):
+        url = f"{MAILBOX}?limit={MAILBOX_PAGE_LIMIT}&offset={page * MAILBOX_PAGE_LIMIT}"
+        payload = get_json(url)
+        data = payload.get("data") or []
+        for row in data:
+            offer = row.get("offer") or {}
+            key = f"{offer.get('miner')}:{offer.get('nonce')}"
+            if key in seen:
+                continue
+            seen.add(key)
+            rows.append(row)
+        pagination = payload.get("pagination") or {}
+        if not data or pagination.get("hasMore") is False:
+            break
+    return rows
 
 
 def offer_priority(candidate):
@@ -146,7 +174,7 @@ def main():
 
     used_nonces = attempted_nonces(args.repo_root)
     candidates = []
-    for row in get_json(MAILBOX).get("data", []):
+    for row in mailbox_rows():
         offer = row.get("offer") or {}
         miner = offer.get("miner") or ""
         nonce = str(offer.get("nonce") or "")
@@ -161,7 +189,10 @@ def main():
             max_duration = int(offer["maxDuration"])
         except (KeyError, ValueError, TypeError):
             continue
-        if not 0 < min_escrow <= MAX_ESCROW_PLANCK or max_duration < 1200:
+        # The 0.5 FLOP floor is the escrow policy: 85% of 0.50 FLOP reaches the
+        # 0.425 FLOP refill threshold on a full cooperative payout, and both
+        # settlement workflows compare escrow_planck with the offer minEscrow.
+        if not MIN_V7_ESCROW_PLANCK <= min_escrow <= MAX_ESCROW_PLANCK or max_duration < 1200:
             continue
         if expiry <= head + EXPIRY_MARGIN_BLOCKS:
             continue

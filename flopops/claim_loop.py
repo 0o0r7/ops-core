@@ -54,6 +54,7 @@ BURN_PATH = Path("state/proxy-burned.json")
 BURN_TTL_SECONDS = 2 * 3600  # an edge-blocked exit route heals in a few hours
 TRANSIENT_HOLDS = {
     "faucet_signing_held", "faucet_stale", "faucet_indexer_unavailable",
+    "faucet_queue_full",
 }
 EDGE_REJECTIONS = {"http_403", "http_1015"}
 
@@ -137,7 +138,7 @@ def run_window(keystore: Path, address: str, nonce: str, burn: dict,
                 claim_tx = tx or claim_tx
                 if status == "finalized":
                     break
-                if status in {"pending", "unknown"}:
+                if status in {"pending", "unknown", "rate_limited"}:
                     delay = max(args.min_retry_delay, retry_after or 0)
                     if time.monotonic() + delay > deadline:
                         break
@@ -217,7 +218,8 @@ def main() -> int:
             break  # hard states: stop the whole run
         if time.monotonic() >= hard_deadline or requests_total >= args.total_max_requests:
             break
-        sleep_jitter(20, 45)
+        wait = max(20, int(record.get("retry_after_s") or 0))
+        sleep_jitter(wait, wait + 25)
 
     try:
         reading = read_balance_with_fallback(address)
