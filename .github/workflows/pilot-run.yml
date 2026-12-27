@@ -1,0 +1,110 @@
+name: pilot-run
+
+# Path B single-channel pilot (docs/14 §14.3 item 3, owner-allowed FEE_CAP=20
+# variant), run here because the private repo's Actions budget is exhausted
+# and the Azure VM is unreachable (SSH closed outside Tailscale). The private
+# research repo is cloned inside the runner through a READ-ONLY deploy key
+# (PILOT_DEPLOY_KEY secret); the owner keystore + passphrase come from the
+# existing DID_WALLET_KEYSTORE_JSON / DID_PASSPHRASE secrets. No secret is
+# ever stored in the tree; single-fire marker (pilot-state/) is committed back
+# after every run and restored by checkout on the next dispatch.
+
+on:
+  workflow_dispatch:
+    inputs:
+      max_wait_minutes:
+        description: "Dwell wait window in minutes (10..300)"
+        required: false
+        default: "180"
+      fee_cap:
+        description: "FEE_CAP (owner-allowed max 20)"
+        required: false
+        default: "20"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pilot-single-fire
+  cancel-in-progress: false
+
+jobs:
+  pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Clone private pilot repo (read-only deploy key)
+        env:
+          PILOT_DEPLOY_KEY: ${{ secrets.PILOT_DEPLOY_KEY }}
+        run: |
+          test -n "$PILOT_DEPLOY_KEY" || { echo "PILOT_DEPLOY_KEY missing"; exit 1; }
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$PILOT_DEPLOY_KEY" > ~/.ssh/pilot_key
+          chmod 600 ~/.ssh/pilot_key
+          ssh-keyscan -t ed25519 github.com >> ~/.ssh/known_hosts 2>/dev/null
+          GIT_SSH_COMMAND="ssh -i ~/.ssh/pilot_key -o IdentitiesOnly=yes" \
+            git clone --quiet --depth 1 git@github.com:0o0r7/flop-testnet-agent-research.git pilot
+          test -f pilot/bin/flop-pilot.mjs || { echo "clone incomplete"; exit 1; }
+
+      - name: Prepare signer material (keystore from secret, passfile, role pin)
+        env:
+          DID_PASSPHRASE: ${{ secrets.DID_PASSPHRASE }}
+          DID_WALLET_KEYSTORE_JSON: ${{ secrets.DID_WALLET_KEYSTORE_JSON }}
+        run: |
+          test -n "$DID_PASSPHRASE" || { echo "DID_PASSPHRASE missing"; exit 1; }
+          test -n "$DID_WALLET_KEYSTORE_JSON" || { echo "DID_WALLET_KEYSTORE_JSON missing"; exit 1; }
+          mkdir -p .pilot-secrets pilot-state
+          printf '%s' "$DID_WALLET_KEYSTORE_JSON" > .pilot-secrets/owner-keystore.json
+          printf '%s' "$DID_PASSPHRASE" > .pilot-secrets/keypass
+          printf 'primary-signer' > .pilot-secrets/DEPLOYMENT_ROLE
+          printf 'ALLOW_AUTO=NO\n' > .pilot-secrets/daemon-config.env
+          chmod 700 .pilot-secrets && chmod 600 .pilot-secrets/*
+          node -e "const ks=JSON.parse(require('fs').readFileSync('.pilot-secrets/owner-keystore.json','utf8')); if(ks.address!=='5CvpfskrK48MtfqmH1NQnXHfGWTRBM8Vwo4YzCkQwvKuEbfq'){console.error('keystore address mismatch: '+ks.address); process.exit(1)} console.log('keystore pinned address OK')"
+
+      - name: Install pilot dependencies
+        run: cd pilot && npm ci --no-audit --no-fund
+
+      - name: Read-only pilot status (gates, feeMult, openCostPlanck)
+        env:
+          PILOT_STATE_DIR: ${{ github.workspace }}/pilot-state
+        run: cd pilot && node bin/flop-pilot.mjs status | tail -c 4000
+
+      - name: LIVE pilot (owner-authorized 2026-12-27, at most ONE channel open)
+        env:
+          ALLOW_AUTO: "YES"
+          FEE_CAP: ${{ github.event.inputs.fee_cap || '20' }}
+          OPEN_TIP_FLOP: "0.06"
+          MAX_PER_SESSION: "0.85"
+          MAX_OPEN_FEE: "0.35"
+          MIN_FREE_AFTER: "2.0"
+          PILOT_STATE_DIR: ${{ github.workspace }}/pilot-state
+          STATE_DIR: ${{ github.workspace }}/daemon-state
+          KEYSTORE_PATH: ${{ github.workspace }}/.pilot-secrets/owner-keystore.json
+          FLOP_KEYPASS_FILE: ${{ github.workspace }}/.pilot-secrets/keypass
+          ROLE_FILE: ${{ github.workspace }}/.pilot-secrets/DEPLOYMENT_ROLE
+          DAEMON_CONFIG_PATH: ${{ github.workspace }}/.pilot-secrets/daemon-config.env
+          MAX_WAIT_MINUTES: ${{ github.event.inputs.max_wait_minutes || '180' }}
+        run: |
+          case "$MAX_WAIT_MINUTES" in ''|*[!0-9]*) echo "bad max_wait_minutes"; exit 1;; esac
+          cd pilot
+          node bin/flop-pilot.mjs execute --execute --max-wait-minutes "$MAX_WAIT_MINUTES"
+
+      - name: Persist pilot state (single-fire marker + results; no secrets)
+        if: always()
+        run: |
+          rm -rf .pilot-secrets
+          if [ -d pilot-state ] && git status --porcelain pilot-state | grep -q .; then
+            git config user.name "ops-core agent"
+            git config user.email "agent@sandbox.local"
+            git add pilot-state
+            git commit -m "pilot: state after run $(date -u +%Y%m%dT%H%M%SZ)"
+            git push
+          else
+            echo "no pilot-state changes to commit"
+          fi
