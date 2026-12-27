@@ -1,0 +1,59 @@
+{
+  "updatedAt": "2026-12-27T19:42:23.066Z",
+  "policy": {
+    "maxFeeMult": 20,
+    "maxOpenCostPlanck": "350000000000000000",
+    "maxBudgetPlanck": "1200000000000000000",
+    "escrowCapPlanck": "850000000000000000",
+    "minFreeAfterPlanck": "2000000000000000000",
+    "maxDailyGrossBurnPlanck": "2500000000000000000",
+    "feeDwellChecks": 3,
+    "dwellSamples": 6,
+    "sampleIntervalMs": 20000,
+    "requiredDwellSpanMs": 100000,
+    "sessionSpacingMs": 2700000,
+    "maxFailedOpensPer24h": 1,
+    "turnsTarget": 12,
+    "maxSessionMinutes": 120,
+    "requireFaucetQueueOpen": false,
+    "openTipFlop": "0.06000"
+  },
+  "latest": {
+    "atMs": 1798400539962,
+    "isoAt": "2026-12-27T19:42:19.962Z",
+    "finalizedBlock": "2074662",
+    "genesisHash": "0x918abd58fb16306b30ef3886514cfaebffecb4de43e82b6f8ec4795c43cfd800",
+    "freePlanck": "4036753850702179688",
+    "feeMult": 100,
+    "openFeePlanck": "943112446690000000",
+    "openTipPlanck": "60000000000000000",
+    "nonce": "20",
+    "poolNonce": "20",
+    "unresolvedChannels": 0,
+    "abnormalExits": 0,
+    "fuse": null,
+    "daily": {
+      "grossBurnPlanck": "0",
+      "failedOpens": 0,
+      "settledSessions": 0,
+      "entries": []
+    },
+    "lastOpenAtMs": null,
+    "faucetQueueAccepting": false,
+    "faucetRetryAfterSeconds": null,
+    "qualifying": false,
+    "reasonCodes": [
+      "fee_mult_above_cap",
+      "open_fee_above_cap"
+    ],
+    "openCostPlanck": "1003112446690000000"
+  },
+  "dwell": {
+    "decision": "HOLD",
+    "reasonCodes": [
+      "no_samples"
+    ],
+    "ready": false,
+    "streakLength": 0
+  }
+}
