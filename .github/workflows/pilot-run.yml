@@ -67,8 +67,24 @@ jobs:
           chmod 700 .pilot-secrets && chmod 600 .pilot-secrets/*
           node -e "const ks=JSON.parse(require('fs').readFileSync('.pilot-secrets/owner-keystore.json','utf8')); if(ks.address!=='5CvpfskrK48MtfqmH1NQnXHfGWTRBM8Vwo4YzCkQwvKuEbfq'){console.error('keystore address mismatch: '+ks.address); process.exit(1)} console.log('keystore pinned address OK')"
 
+      - name: Restore vendored KFA modules (gitignored upstream pin, sha256-verified)
+        run: |
+          cd pilot/vendor/kfa
+          C=f5c3a1269afea204ed7a17d3487219a9154fe8b6
+          curl -sSL "https://raw.githubusercontent.com/kriptolia/flop-agent/$C/lib.mjs" -o lib.mjs
+          curl -sSL "https://raw.githubusercontent.com/kriptolia/flop-agent/$C/tasks.mjs" -o tasks.mjs
+          python3 - <<'PY'
+          import hashlib, json
+          up = json.load(open('UPSTREAM.json'))['files']
+          for f in ('lib.mjs', 'tasks.mjs'):
+              d = open(f, 'rb').read().replace(b'\r\n', b'\n').replace(b'\n', b'\r\n')
+              assert hashlib.sha256(d).hexdigest() == up[f]['sha256'] and len(d) == up[f]['bytes'], f
+              open(f, 'wb').write(d)
+              print(f, 'restored', len(d), 'bytes, sha256 verified')
+          PY
+
       - name: Install pilot dependencies
-        run: cd pilot && npm ci --no-audit --no-fund
+        run: cd pilot && npm install --no-audit --no-fund
 
       - name: Read-only pilot status (gates, feeMult, openCostPlanck)
         env:
