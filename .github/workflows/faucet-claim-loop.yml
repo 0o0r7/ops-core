@@ -146,9 +146,12 @@ jobs:
               with urllib.request.urlopen(req) as response:
                   print(f"dispatch {workflow}: {response.status}")
           # The delegate top-up is strictly one-shot: never re-dispatch it after
-          # its intent state file exists, whatever its status is.
-          if not Path("state/m49-v8-funding.json").is_file():
-              dispatch("m49-v8-funding.yml")
+          # its intent state file exists, whatever its status is. v8 is
+          # permanently inapplicable after the owner-directed drain (delegate
+          # balance 0 sits outside the v8 expected band); v9 re-provisions the
+          # drained delegate exactly once, accepting only the drained state.
+          if not Path("state/m49-v9-funding.json").is_file():
+              dispatch("m49-v9-funding.yml")
           dispatch("m49-hunter.yml")
           print("FINAL|funding_and_hunter=dispatched")
           PY

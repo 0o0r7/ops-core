@@ -79,3 +79,33 @@ def v8_funding_gate(*, quoted_fee: int, multiplier_raw: int, owner_free: int,
     if V8_AMOUNT <= existential_deposit:
         raise ValueError("delegate_funding_too_small")
     return bound
+
+
+V9_AMOUNT = 1_600_000_000_000_000_000
+V9_MAX_FEE = 2_000_000_000_000_000_000
+
+
+def v9_funding_gate(*, quoted_fee: int, multiplier_raw: int, owner_free: int,
+                    delegate_free: int, existential_deposit: int) -> int:
+    """One bounded 1.6 FLOP re-provision of the owner-drained delegate.
+
+    The delegate was drained to an exact zero by owner directive (tx
+    0x74fa8ba7..., included in block 2105040, 2026-12-28). This gate accepts
+    only the drained state (zero up to a dust band), so it can never top up a
+    delegate that holds unexpected funds; a delegate that drifted positive
+    must be drained again first. The re-provisioned balance covers the
+    session-spend fee reserve (open + wrapped timeout), not the channel
+    escrow, which is always paid from the owner.
+    """
+    if quoted_fee <= 0 or not 0 < multiplier_raw <= RUNTIME_FEE_MULTIPLIER_CAP:
+        raise ValueError("fee_quote_invalid")
+    bound = worst_case_funding_fee(quoted_fee, multiplier_raw)
+    if bound > V9_MAX_FEE:
+        raise ValueError("funding_fee_cap_exceeded")
+    if not (0 <= delegate_free <= 500_000_000_000_000_000):
+        raise ValueError("delegate_balance_changed")
+    if owner_free <= V9_AMOUNT + bound + existential_deposit:
+        raise ValueError("owner_balance_insufficient")
+    if V9_AMOUNT <= existential_deposit:
+        raise ValueError("delegate_funding_too_small")
+    return bound
