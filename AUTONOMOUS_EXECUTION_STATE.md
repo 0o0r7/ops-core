@@ -63,6 +63,57 @@ Multi-wallet / farming is permanently out of scope.
 
 ## D. CURRENT PROJECT STATUS
 
+### D.0d Latest verified reading (2026-12-28T14:46Z–14:53Z — delegate drain LANDED, claim loop re-armed)
+
+- DELEGATE SELF-DRAIN LANDED (user-directed task complete): tx
+  `0x74fa8ba77cf44fb6f882deda6d24309f15e8f04051f6478209578096a58570e2`
+  (deterministic hash of the 2026-12-28 10:45:14Z broadcast) was included in
+  block **2105040** at **2026-12-28T11:27:42Z** after ≈42 min of pool gossip
+  latency; the drain itself was the unchanged verified method
+  (`Balances.transfer_allow_death`, entire free balance minus quoted fee, to
+  the owner; runs 2–3 resubmitted the identical deterministic extrinsic and
+  the pool deduplicated). Owner delta verified exactly
+  **+3.405069606505000000 FLOP** (2.213556747911943208 → 5.618626354416943208),
+  fee 0.225301445745 FLOP. Delegate account **reaped** (free 0, nonce 0,
+  storage entry removed); `FlopSessionKeys.DelegateSessions` registration
+  verified intact after the reap. Recorded in
+  `state/delegate-self-drain-v2.json` (commits bb21582 / be04165, corrected
+  verdict note). The earlier in-run "finalization_unconfirmed"/"dust_remains"
+  verdicts were read before inclusion; the on-chain facts supersede them.
+- Chain 14:46Z (genesis pinned, freshness gate lag 2): finalized head
+  **2110572**, owner free **5.618626354416943208** (nonce 21, 25 txs),
+  delegate 0 (reaped), `NextFeeMultiplier` **100.0x** — still at the ceiling;
+  the documented fee-economics hold (§G) stands until it dips.
+- Faucet `/limits` 14:47:12Z: `status=open`, faucet `funded=true`,
+  `indexerReady=true`, **`signingHeld=false`**, `agent.queue accepting=true`
+  1156/2800, `pendingGrants=1917`, `agent.pools.refill.remainingFlop`
+  46,052,077 — the monitor go-signal is green, but eligibility is the gate.
+- Refill eligibility verdict: settled `minerPaid` **after** the
+  2026-12-23T17:17Z grant = **0** → a refill attempt today is a wallet-level
+  refusal by the faucet's published rule ("refill ≥ 0.425 spend after the
+  previous grant"), and the ported strategy treats that refusal as permanent
+  (3-candidate stop). Owner channel index (agent-filtered, 14:49Z): the only
+  post-grant channel is `0x43c73c9f42b3…` (escrow 0.82 FLOP, opened
+  2026-12-28T05:03Z by the owner's own manual `openChannel`
+  `0x591f8e79…`) — still `open/LOCKED`; its **settled** `minerPaid ≥ 0.425`
+  is the documented unlock. The 0.425 / 0.3655 / 0.765 settled channels all
+  predate the grant. The drain transfer is not spend and does not qualify.
+- Claim loop re-armed and executed per §N.1: `faucet-claim-loop.yml`
+  re-enabled (was `disabled_manually`), one `workflow_dispatch` run
+  **52319541275** (run 24, 14:52:10Z). Outcome per the documented gates:
+  precheck `owner_free=5618626354416943208 funded=True` → "Run bounded
+  same-nonce claim window" **skipped** (2.6 FLOP funding threshold, exact
+  same skip as the 12-23 18:37Z cron precedent, §D.0b); no state change; the
+  funded-path hunter dispatch answered HTTP 422 (`m49-hunter` still
+  `disabled_manually`) — fail-closed, expected, no side effect.
+- Workflow posture after this round: `faucet-claim-loop` **active** (3h cron
+  posture restored — it skips while funded/not-eligible and fires the
+  winning rotation the moment both gates open), `m49-delegate-self-drain-v2`
+  active with its trigger consumed (one-shot complete), `pilot-run` active;
+  every other faucet/m49 workflow remains `disabled_manually` until its
+  documented gate opens. No claim, spend, proxy burn or signed extrinsic was
+  produced by this round itself.
+
 ### D.0b Latest verified reading (2026-12-23T17:08Z–17:44Z — owner refill LANDED)
 
 - CLAIM LANDED (criterion 4 complete): owner `5Cvpfskr…uEbfq` received a
@@ -415,6 +466,20 @@ Multi-wallet / farming is permanently out of scope.
 
 ## L. ON-CHAIN EXECUTION RECORD
 
+- LANDED 2026-12-28T11:27:42Z — delegate self-drain, block **2105040**
+  (FINALIZED), tx
+  `0x74fa8ba77cf44fb6f882deda6d24309f15e8f04051f6478209578096a58570e2`,
+  blockHash
+  `0x4497b84f98c89dd20fa0821d24ecfcbdd691b141d71e8c3bd7036fc980a66185`,
+  `balances.transferAllowDeath` signed by the delegate
+  `5Es3Efg7WcuH3hz6ifaACTd5dwqLztaQspbTL7p55HqyJ4r9` → owner. Value
+  **3.405069606505000000 FLOP**, fee 0.225301445745 FLOP (run-1 fee_quote
+  matched). Owner free 2.213556747911943208 → **5.618626354416943208**
+  (verified on-chain 14:46Z and via flopscan `liveBalance=true`, nonce 21);
+  delegate reaped (free 0, nonce 0); session registration intact. Script
+  `flopops/delegate_drain.py` (unchanged verified method), one-shot runs
+  recorded in `state/delegate-self-drain-v2.json`; earlier unconfirmed
+  verdicts superseded by inclusion (note in the state file).
 - LANDED 2026-12-23T17:17:17Z — owner refill **10 FLOP** at block **1882996**
   (FINALIZED; finalized head 1884292 at ~17:52Z), tx
   `0x387e606b0b5182071fe146840f2e187b4f79f50d6ec1803aaee20f5a6a6e0f9c`,
@@ -503,19 +568,24 @@ Multi-wallet / farming is permanently out of scope.
 
 ## N. NEXT ACTION
 
-1. Dispatch faucet-claim-loop ONCE on the ported rotation code: the owner's
-   first-time 5 FLOP starter claim — health-checked clean exits, rotation on
-   burns/503 gates, same-nonce reconciliation. On landing, record tx hash +
-   finalized block in §L and `state/claim-window.json`.
-2. Spend path waits for the session epoch roll (block 1959710, ≈38 h —
-   estimate) or a fee-multiplier dip below the ceiling; the settlement
-   workflows and hunter fail closed until then, by design.
-3. Reconcile the hunter's `unknown/settlement_block_not_found` state record
-   with the on-chain facts already verified in §L (block 1873434) if the
-   automation's own reconciliation pass does not pick it up first.
-4. Hunter succession: the 10:24Z run self-terminates by ≈16:24Z
-   (`timeout-minutes: 350`); the queued new-code run then takes the
-   `m49-hunter` group. No manual cancel (rationale in §D.0).
+1. UNLOCK THE NEXT REFILL (the documented chain of evidence, unchanged):
+   a settled `minerPaid ≥ 0.425` AFTER the 2026-12-23T17:17Z grant — the
+   candidate already on-chain is channel `0x43c73c9f42b3…` (escrow 0.82,
+   opened by the owner's manual `openChannel` `0x591f8e79…`, still
+   open/LOCKED): it must go through real inference delivery and settle PAID,
+   or expire-refund (which does NOT qualify). A fresh session-path channel
+   additionally waits for the `NextFeeMultiplier` dip (still 100.0x at
+   14:46Z) and a delegate top-up (delegate reaped after the drain).
+2. The re-armed claim loop (§D.0d) fires the winning rotation
+   automatically once BOTH gates are true: owner free < 2.6 FLOP (precheck)
+   AND refill-eligible. Both are currently false on eligibility and the
+   precheck; every 3h cron run verifies and skips — this is the documented
+   steady state, not a failure.
+3. Keep the read-only 3h monitor (faucet limits, balances, multiplier);
+   report loudly only on signingHeld=true / accepting=false or a
+   multiplier dip below the ceiling.
+4. Reconcile any future hunter/settlement state records with on-chain facts
+   at finalized heads before recording (§D.0d drain precedent).
 5. Re-evaluate the spend gate when the sponsor block repopulates and leaves
    positions_full (F/T1, F.4).
 
