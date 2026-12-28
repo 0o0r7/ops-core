@@ -16,13 +16,13 @@ try:
     from .funding_policy import (FUND_AMOUNT, MAX_FUNDING_FEE, V7_AMOUNT, V8_AMOUNT, V8_EXPECTED_DELEGATE,
                                  V8_MAX_FEE, V9_AMOUNT, V9_MAX_FEE, funding_gate, v7_funding_allowed,
                                  v8_funding_gate, v9_funding_gate)
-    from .funding_rpc import submit_and_wait
+    from .funding_rpc import submit_and_wait, submit_with_pool_retry
 except ImportError:
     from credentials import wallet_decrypt
     from funding_policy import (FUND_AMOUNT, MAX_FUNDING_FEE, V7_AMOUNT, V8_AMOUNT, V8_EXPECTED_DELEGATE,
                                 V8_MAX_FEE, V9_AMOUNT, V9_MAX_FEE, funding_gate, v7_funding_allowed,
                                 v8_funding_gate, v9_funding_gate)
-    from funding_rpc import submit_and_wait
+    from funding_rpc import submit_and_wait, submit_with_pool_retry
 
 
 RPC = "https://testnet.flop.network/"
@@ -50,7 +50,7 @@ def free_balance(substrate: SubstrateInterface, address: str, block_hash: str | 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("stage", choices=("prepare", "sign", "mark", "submit"))
+    parser.add_argument("stage", choices=("prepare", "sign", "mark", "submit", "reconcile"))
     parser.add_argument("--wallet-keystore", type=Path, required=True)
     parser.add_argument("--v7", action="store_true", help="Use the one-time v7 top-up policy")
     parser.add_argument("--v8", action="store_true", help="Use the one-time v8 delegate top-up policy")
@@ -67,7 +67,8 @@ def main() -> int:
     if args.stage == "prepare" and path.exists():
         return fail("funding_attempt_already_exists")
     expected = {"sign": ("pending",), "mark": ("signed", "transport_reconciled_no_broadcast"),
-                "submit": ("broadcast_attempted",)}
+                "submit": ("broadcast_attempted",),
+                "reconcile": ("reconciliation_required", "broadcast_attempted", "signed")}
     binding = {}
     if args.v7 or args.v8 or args.v9:
         run = os.environ.get("GITHUB_RUN_ID", "")
@@ -75,7 +76,10 @@ def main() -> int:
         if not run.isdecimal() or attempt != "1" or os.environ.get("GITHUB_REF") != "refs/heads/main":
             return fail("v7_requires_fresh_main_run")
         binding = {"funding_run_id": run, "funding_run_attempt": attempt}
-        if prior and any(prior.get(k) != v for k, v in binding.items()):
+        # Reconciliation runs in a fresh runner by design: it completes an
+        # already-parked signed attempt, so the same-run binding equality is
+        # relaxed for it while the exact prepared bytes stay mandatory.
+        if args.stage != "reconcile" and prior and any(prior.get(k) != v for k, v in binding.items()):
             return fail("funding_resume_prohibited")
         if args.v7 and not v7_funding_allowed(json.loads(STATE.read_text()), json.loads(REGISTRATION.read_text()), GENESIS):
             return fail("v7_previous_funding_or_registration_invalid")
@@ -116,6 +120,20 @@ def main() -> int:
         existential_deposit = int(substrate.get_constant("Balances", "ExistentialDeposit").value)
         owner_before = free_balance(substrate, owner.ss58_address, head)
         delegate_before = free_balance(substrate, delegate.ss58_address, head)
+        if args.stage == "reconcile":
+            # Finalized reconciliation first: the parked attempt may have been
+            # included after its run ended (drain precedent: a 42-minute pool
+            # inclusion latency). An exact-amount delegate balance proves the
+            # prepared transfer landed; nothing is re-broadcast then.
+            if delegate_before == amount:
+                store(path, {**prior, "status": "funded", "tx_hash": prior.get("tx_hash"),
+                             "observed": "finalized_balance_verdict",
+                             "delegate_free_planck": str(delegate_before),
+                             "owner_free_planck": str(owner_before)})
+                print(f"FINAL|delegate_funding=funded_landed_unobserved|delegate={delegate_before}")
+                return 0
+            if delegate_before > 500_000_000_000_000_000:
+                return fail("delegate_balance_changed_unexpected_funds")
         call = substrate.compose_call("Balances", "transfer_keep_alive", {
             "dest": delegate.ss58_address, "value": amount,
         })
@@ -168,10 +186,13 @@ def main() -> int:
         if tx_hash != prior.get("tx_hash"):
             return fail("signed_transaction_changed")
 
-        if args.v7 or args.v8 or args.v9:
-            # A crash or timeout must leave no locally reusable submission state.
-            store(path, {**prior, "status": "reconciliation_required"})
-        block_hash = submit_and_wait(substrate, extrinsic, tx_hash)
+        if args.stage == "reconcile":
+            block_hash = submit_with_pool_retry(substrate, extrinsic, tx_hash)
+        else:
+            if args.v7 or args.v8 or args.v9:
+                # A crash or timeout must leave no locally reusable submission state.
+                store(path, {**prior, "status": "reconciliation_required"})
+            block_hash = submit_and_wait(substrate, extrinsic, tx_hash)
         if block_hash is None:
             return fail("finalization_unconfirmed")
         receipt = ExtrinsicReceipt(substrate=substrate, extrinsic_hash=tx_hash,

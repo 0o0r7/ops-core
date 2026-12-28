@@ -150,8 +150,14 @@ jobs:
           # permanently inapplicable after the owner-directed drain (delegate
           # balance 0 sits outside the v8 expected band); v9 re-provisions the
           # drained delegate exactly once, accepting only the drained state.
-          if not Path("state/m49-v9-funding.json").is_file():
+          # A parked reconciliation_required v9 attempt (pool capacity drops,
+          # or finality observed after the run ended) is completed by the
+          # bounded reconcile workflow instead of a new top-up.
+          v9_state = Path("state/m49-v9-funding.json")
+          if not v9_state.is_file():
               dispatch("m49-v9-funding.yml")
+          elif json.loads(v9_state.read_text()).get("status") == "reconciliation_required":
+              dispatch("m49-v9-funding-reconcile.yml")
           dispatch("m49-hunter.yml")
           print("FINAL|funding_and_hunter=dispatched")
           PY
