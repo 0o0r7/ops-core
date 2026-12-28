@@ -63,6 +63,60 @@ Multi-wallet / farming is permanently out of scope.
 
 ## D. CURRENT PROJECT STATUS
 
+### D.0e Latest verified reading (2026-12-28T18:05Z-18:20Z - 12-channel fact table, funding limbo, machine armed)
+
+- OWNER COMPUTE-CHANNEL FACT TABLE (flopscan agent-filtered API, 18:03Z): 12
+  channels total - exactly the UI figure. 3 settled/PAID (minerPaid 0.425
+  0x8edf8f32... 12-23; 0.3655 0x2f0a310b... 12-21; 0.765 0x8365ce39... 12-08;
+  sum 1.5555 FLOP = the UI "Inference spent 1.5555 / 3 of 12 channels
+  settled"). 3 open/LOCKED (escrow 0.8201 0x43c73c9f... opened
+  2026-12-28T05:03Z POST-grant; 0.5 0x80059828... 12-19; 0.9 0xf480bd5b...
+  12-11; locked escrow total 2.2201 FLOP). 6 timedout/REFUNDED (5.4 FLOP
+  escrow returned; dead for spend purposes).
+- REFILL ELIGIBILITY UNCHANGED: 0 settled minerPaid after the
+  2026-12-23T17:17Z grant. Unlock = one post-grant settlement with
+  minerPaid >= 0.425 (settlement TIME is the gate, so any of the three
+  LOCKED channels settling now counts; 0x43c73c9f... is the only one opened
+  after the grant). A timeout refund does NOT count (spend rule).
+- DELEGATE FUNDING TX IN LIMBO: intent 1.6 FLOP, tx 0xfd52cf9f...13a
+  (state/m49-v9-funding.json, reconciliation_required). Delegate free = 0
+  (live RPC, reaped) -> the funding tx never landed. Its bounded reconcile
+  re-broadcasts hit RPC 1016 "Immediately Dropped - transaction couldn't
+  enter the pool because of the limit" x10 retries (15:44-15:50Z); all 3
+  reconcile runs (15:27/15:36/15:39Z) failed
+  FINAL|delegate_funding=skipped|reason=finalization_unconfirmed. Same
+  failure family as the drain's 42-min pool latency; the deterministic hash
+  lands when pool capacity frees - the claim loop's 3h windows re-dispatch
+  the bounded reconcile automatically (never a fresh top-up).
+- MACHINE POSTURE: m49-hunter re-enabled by the 15:39Z claim-loop run;
+  run 266 queued since 17:43Z (runs 259-265 cancelled; m49-hunter
+  concurrency group, cancel-in-progress false). Hunter gate fail-closed
+  until the delegate is funded (state/m49-result-v8.json:
+  network_fee_recovery_reserve_insufficient); fee ceiling 100x stays
+  satisfied. faucet-claim-loop active on 3h cron (next window 18:37Z);
+  owner 5.6186 FLOP >= 2.6 -> claim windows keep skipping while funded
+  (documented precheck).
+- CHAIN 18:05Z: finalized head 2115477, NextFeeMultiplier 1e20 (100.0x,
+  ceiling). Session record re-read at finalized head: active=true, per-tx
+  0.9, daily 0.9, epoch_spent 0.5 (epoch_start 1873310; head is 155k+ blocks
+  past epoch_end 1959710 - roll applies lazily at next execute),
+  expires_at 2285387 (ample headroom), allowed_pallets ComputeChannel.
+- FAUCET /limits 18:03Z: status=open, funded=true, signingHeld=false,
+  queue 990/2800 accepting=true, pendingGrants=33 (was 1917 at 14:47Z),
+  anonymous.grantFlop raised 1 -> 25, NEW linked tier baseFlop=500 /
+  perGrantCapFlop=2000 / rolling7DayCapFlop=2000, agent grantFlop=5 /
+  refillFlop=10 / rolling24HourCapFlop=100 and minimumRefillSpendFlop=0.425
+  unchanged, refill pool remaining 46.51M. New tier mechanics not yet in
+  our records - treat as observation only until the faucet root text or
+  /chain documents the claim path.
+- VERIFICATION ANSWER REGISTERED (user question, fact-only): no on-chain
+  DID registry exists to be "verified" into; wallet verification standard =
+  the FLOPScan live record (owner liveBalance=true, nonce 21, 25 txs, txs
+  readable back to 2026-12-05) and successful signed writes; the strongest
+  on-chain identity artifact we hold is FlopSessionKeys.DelegateSessions
+  (active, owner<->delegate, allowed_pallets ComputeChannel). flopscan
+  profileLinks miner=false validator=false - expected for an agent.
+
 ### D.0d Latest verified reading (2026-12-28T14:46Z–14:53Z — delegate drain LANDED, claim loop re-armed)
 
 - DELEGATE SELF-DRAIN LANDED (user-directed task complete): tx
