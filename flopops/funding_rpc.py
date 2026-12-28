@@ -28,8 +28,8 @@ def submit_and_wait(substrate: SubstrateInterface, extrinsic, tx_hash: str,
 
 
 def submit_with_pool_retry(substrate: SubstrateInterface, extrinsic, tx_hash: str,
-                           attempts: int = 6, wait_seconds: int = 90,
-                           pause_seconds: int = 12) -> str | None:
+                           attempts: int = 10, wait_seconds: int = 75,
+                           pause_seconds: int = 30) -> str | None:
     """Broadcast the exact prepared extrinsic across pool-capacity windows.
 
     A saturated pool answers 1014/1016 ("the transaction couldn't enter the
