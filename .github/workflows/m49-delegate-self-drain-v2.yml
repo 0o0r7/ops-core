@@ -1,0 +1,56 @@
+name: m49-delegate-self-drain-v2
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'state/drain-request-v2.json'
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: m49-delegate-self-drain-v2
+  cancel-in-progress: false
+
+jobs:
+  drain:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - id: guard
+        name: One-shot trigger guard
+        run: |
+          if [ -f state/drain-request-v2.json ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "trigger file absent; skipping (one-shot guard)"
+          fi
+      - uses: actions/setup-python@v5
+        if: steps.guard.outputs.run == 'true'
+        with:
+          python-version: '3.12'
+      - name: Install pinned runtime dependencies
+        if: steps.guard.outputs.run == 'true'
+        run: python3 -m pip install --disable-pip-version-check PyNaCl==1.5.0 substrate-interface==1.9.0
+      - name: Drain delegate balance to the owner (one-shot, exact zero)
+        if: steps.guard.outputs.run == 'true'
+        env:
+          SESSION_KEY_SEED_HEX: ${{ secrets.SESSION_KEY_SEED_HEX }}
+        run: python3 flopops/delegate_drain.py
+      - name: Preserve drain outcome and consume the trigger
+        if: always() && steps.guard.outputs.run == 'true'
+        run: |
+          if [ ! -f state/delegate-self-drain.json ]; then exit 0; fi
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          cp state/delegate-self-drain.json state/delegate-self-drain-v2.json
+          git add -f state/delegate-self-drain.json state/delegate-self-drain-v2.json
+          git rm -f state/drain-request-v2.json
+          git commit -m 'state: record delegate self-drain v2 outcome and consume drain request'
+          if git push origin main; then echo pushed; else echo 'push race; pulling and retrying once'; git pull --rebase -q origin main && git push origin main; fi
