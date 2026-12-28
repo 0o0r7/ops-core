@@ -1,26 +1,23 @@
 {
   "attempts": [
     {
-      "post_free_planck": "3630371052250000000",
-      "result": "unconfirmed",
-      "tx": "0x74fa8ba77cf44fb6f882deda6d24309f15e8f04051f6478209578096a58570e2"
-    },
-    {
-      "post_free_planck": "3630371052250000000",
-      "result": "unconfirmed",
-      "tx": "0x74fa8ba77cf44fb6f882deda6d24309f15e8f04051f6478209578096a58570e2"
-    },
-    {
-      "post_free_planck": "3630371052250000000",
-      "result": "unconfirmed",
-      "tx": "0x74fa8ba77cf44fb6f882deda6d24309f15e8f04051f6478209578096a58570e2"
+      "block": 2105040,
+      "block_hash": "0x4497b84f98c89dd20fa0821d24ecfcbdd691b141d71e8c3bd7036fc980a66185",
+      "block_time_utc": "2026-12-28T11:27:42Z",
+      "result": "ok",
+      "tx": "0x74fa8ba77cf44fb6f882deda6d24309f15e8f04051f6478209578096a58570e2",
+      "value_planck": "3405069606505000000"
     }
   ],
   "delegate": "5Es3Efg7WcuH3hz6ifaACTd5dwqLztaQspbTL7p55HqyJ4r9",
-  "delegate_free_planck": "3630371052250000000",
+  "delegate_free_planck": "0",
+  "delegate_reaped": true,
   "landed_unobserved": false,
+  "note": "CORRECTED VERDICT (2026-12-28 ~14:00Z): the run-1 broadcast (10:45:14Z) was included in block 2105040 at 11:27:42Z after ~42 min of pool gossip latency; the in-run 'finalization_unconfirmed'/'dust_remains' verdicts were read before inclusion. Runs 2-3 resubmitted the identical deterministic extrinsic (pool dedup, no double send). Owner balance moved 2213556747911943208 -> 5618626354416943208, delta exactly 3405069606505000000 (the drained value); fee 225301445745000000 matches the run-1 fee_quote. Delegate account reaped (free=0, storage entry removed). FlopSessionKeys.DelegateSessions registration verified intact after the reap.",
   "owner": "5CvpfskrK48MtfqmH1NQnXHfGWTRBM8Vwo4YzCkQwvKuEbfq",
+  "owner_free_planck_after": "5618626354416943208",
+  "owner_free_planck_before": "2213556747911943208",
   "registration_survives": true,
-  "script": "flopops/delegate_drain_v3.py",
-  "status": "dust_remains"
+  "script": "flopops/delegate_drain.py",
+  "status": "drained"
 }
