@@ -1,0 +1,30 @@
+{
+  "action": "delegate_self_drain_v2",
+  "authorization": {
+    "directive_date": "2026-12-28",
+    "note": "Owner instructed re-execution of the previously proven delegate self-drain so faucet funds deducted from the anchor wallet return to it. Proven prior run: tx 0x48de0ce8, block 1825724, recovered 1.908959 FLOP.",
+    "owner_address": "5CvpfskrK48MtfqmH1NQnXHfGWTRBM8Vwo4YzCkQwvKuEbfq",
+    "source": "owner_directive"
+  },
+  "executor": {
+    "delegate": "5Es3Efg7WcuH3hz6ifaACTd5dwqLztaQspbTL7p55HqyJ4r9",
+    "method": "Balances.transfer_allow_death to owner, exact zero after fee, max 3 dust retries",
+    "script": "flopops/delegate_drain.py",
+    "secret": "SESSION_KEY_SEED_HEX (unchanged encrypted repo secret)"
+  },
+  "expected_outcome": {
+    "delegate_free_after": 0,
+    "registration_survives": true,
+    "result_state_file": "state/delegate-self-drain-v2.json"
+  },
+  "preconditions_observed": {
+    "delegate_free_planck": "3630371052249999997",
+    "genesis": "0x918abd58fb16306b30ef3886514cfaebffecb4de43e82b6f8ec4795c43cfd800",
+    "owner_free_planck": "2213556747911943208",
+    "registration_tx": "0xb904477ab91df00a70480d360d711a34c12f75e414ddfa2e7352493d1cf5b456",
+    "session_registration": "state/session-registration.json"
+  },
+  "requested_at": "2026-12-28T11:20:00Z",
+  "retry_note": "Third attempt: identical drain method via flopops/delegate_drain_v3.py which adds submission diagnostics and a finalized-balance verdict, because attempts 1-2 (tx 0x74fa8b, deterministic hash) never landed on the heterogeneous RPC pool (nonce still 1).",
+  "retry_of": "0x74fa8ba77cf44fb6f882deda6d24309f15e8f04051f6478209578096a58570e2"
+}

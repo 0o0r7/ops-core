@@ -42,7 +42,7 @@ jobs:
         if: steps.guard.outputs.run == 'true'
         env:
           SESSION_KEY_SEED_HEX: ${{ secrets.SESSION_KEY_SEED_HEX }}
-        run: python3 flopops/delegate_drain.py
+        run: python3 flopops/delegate_drain_v3.py
       - name: Preserve drain outcome and consume the trigger
         if: always() && steps.guard.outputs.run == 'true'
         run: |
