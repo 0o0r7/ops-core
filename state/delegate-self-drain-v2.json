@@ -1,6 +1,26 @@
 {
-  "attempts": [],
+  "attempts": [
+    {
+      "post_free_planck": "3630371052250000000",
+      "result": "unconfirmed",
+      "tx": "0x74fa8ba77cf44fb6f882deda6d24309f15e8f04051f6478209578096a58570e2"
+    },
+    {
+      "post_free_planck": "3630371052250000000",
+      "result": "unconfirmed",
+      "tx": "0x74fa8ba77cf44fb6f882deda6d24309f15e8f04051f6478209578096a58570e2"
+    },
+    {
+      "post_free_planck": "3630371052250000000",
+      "result": "unconfirmed",
+      "tx": "0x74fa8ba77cf44fb6f882deda6d24309f15e8f04051f6478209578096a58570e2"
+    }
+  ],
   "delegate": "5Es3Efg7WcuH3hz6ifaACTd5dwqLztaQspbTL7p55HqyJ4r9",
-  "last_tx": "0x74fa8ba77cf44fb6f882deda6d24309f15e8f04051f6478209578096a58570e2",
-  "status": "unconfirmed"
+  "delegate_free_planck": "3630371052250000000",
+  "landed_unobserved": false,
+  "owner": "5CvpfskrK48MtfqmH1NQnXHfGWTRBM8Vwo4YzCkQwvKuEbfq",
+  "registration_survives": true,
+  "script": "flopops/delegate_drain_v3.py",
+  "status": "dust_remains"
 }
