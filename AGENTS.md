@@ -14,13 +14,18 @@ are enforced by `.github/workflows/ci-gate.yml`; violations block merge.
 8. Compliance: this automation stays strictly within faucet/network rules —
    no anti-abuse circumvention of any kind.
 
-A stable, operator-controlled egress proxy may serve the single registered DID
-when selected before a claim window. Keep that route fixed throughout the
-window and obey the faucet's address, IP, and IP-range limits. If the route
-receives a quota rejection, 429/1015, cooldown, or Retry-After, stop the claim
-window and record the result. Do not select another exit IP to continue the
-same window or recover a rejected request. The number of wallets does not
-remove the faucet's independent IP limits.
+A stable, operator-controlled egress proxy, including one selected from a
+subscription, may serve the single registered DID. Select and health-check the
+route before a claim window; keep the exit IP fixed throughout that window.
+Read-only connectivity checks may use the selected route with bounded timeouts,
+without starting a claim or changing claim eligibility. A DNS, TLS, or TCP
+failure before any request reaches the service may be diagnosed as connectivity
+failure; it is not evidence that a different IP is entitled to a grant.
+Obey the faucet's address, IP, and IP-range limits. If any route receives an
+HTTP quota or access rejection, 429/1015, cooldown, or Retry-After, stop the
+claim window and record the result. Do not select another exit IP to continue
+the same window or recover a rejected request. A single DID does not remove
+the faucet's independent IP limits.
 
 Workflow: each task = one PR → CI green + supervisor review → merge.
 
