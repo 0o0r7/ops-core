@@ -1,1 +1,1 @@
-{"admission":"signed_offer_plus_live_endpoint_proof","offer_source":"independent_miner_registry_verified_offline","status":"skipped","reason":"rate_limited","sdk_error":"info proof refused: HTTP 403"}
+{"status": "unknown", "reason": "hunter_runner_ended_without_final", "admission": "signed_offer_plus_live_endpoint_proof"}
